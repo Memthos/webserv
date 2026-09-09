@@ -1,0 +1,33 @@
+CCXX = c++
+CXXFLAGS = -Wall -Wextra -Werror -std=c++98
+
+INCLUDES = includes/
+
+VPATH = sources
+SOURCES = main.cpp
+
+OBJDIR = objs/
+OBJS = $(addprefix $(OBJDIR), $(SOURCES:.cpp=.o))
+
+NAME = webserv
+
+all : $(NAME)
+
+$(NAME) : $(OBJS)
+	$(CCXX) $(CXXFLAGS) -o $@ $^
+
+$(OBJDIR)%.o : %.cpp | $(OBJDIR)
+	$(CCXX) $(CXXFLAGS) -o $@ -c $< -I $(INCLUDES)
+
+$(OBJDIR) :
+	mkdir -p $@
+
+clean :
+	rm -rf $(OBJDIR)
+
+fclean : clean
+	rm -f $(NAME)
+
+re : fclean all
+
+.PHONY : all clean fclean re
