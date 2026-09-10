@@ -14,4 +14,6 @@
 # include <cstring>
 # include <cerrno>
 
+# include <map>
+
 #endif
