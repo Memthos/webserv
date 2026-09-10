@@ -1,6 +1,9 @@
 #ifndef WEBSERV_HPP
 # define WEBSERV_HPP
 
+# include <iostream>
+# include <map>
+
 # include <unistd.h>
 # include <fcntl.h>
 # include <signal.h>
@@ -14,6 +17,5 @@
 # include <cstring>
 # include <cerrno>
 
-# include <map>
 
 #endif
