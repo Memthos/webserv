@@ -16,7 +16,7 @@ int	main()
 		return (1);
 	}
 	std::cout << "Successfully created socket: " << sock << std::endl;
-	
+
 	struct sockaddr_in sin = {
 		.sin_family = AF_INET,
 		.sin_port = htons(port),
@@ -24,7 +24,7 @@ int	main()
 			.s_addr = htonl(address)
 		}
 	};
-	
+
 	if (0 != bind(sock, (struct sockaddr *)&sin, sizeof(sin)))
 	{
 		std::cout << "bin() failed: "  << strerror(errno) << std::endl;
@@ -55,14 +55,12 @@ int	main()
 		}
 		std::cout << "Successfully accepted socket: " << sock << " to: " << new_sock << std::endl;
 
-		char	buf[BUFFER_SIZE];
+		std::string	line;
 		while (true)
 		{
-			std::memset(buf, 0, sizeof(buf));
-			if (read(new_sock, buf, BUFFER_SIZE) < 1)
-				break;
-			std::cout << buf;
-			if (0 == std::strcmp(buf, "exit\n"))
+			std::getline(std::cin, line);
+			std::cout << line;
+			if (line == "exit")
 			{
 				close(new_sock);
 				close(sock);
