@@ -6,72 +6,99 @@
 
 int	main()
 {
-	unsigned int		address = 0b01111111000000000000000000000001; //127.0.0.1
-	unsigned short int	port = 6969;
+	int				status;
+	char			buf[1024] = {0};
+	struct pollfd	fds[1];
 
-	int	sock = socket(AF_INET, SOCK_STREAM, 0);
-	if (-1 == sock)
+	fds[0].fd = 0;
+	fds[0].events = POLLIN;
+	for (size_t i = 0; i < 3; ++i)
 	{
-		std::cout << "socket() failed: "  << strerror(errno) << std::endl;
-		return (1);
-	}
-	std::cout << "Successfully created socket: " << sock << std::endl;
-	
-	struct sockaddr_in sin = {
-		.sin_family = AF_INET,
-		.sin_port = htons(port),
-		.sin_addr = {
-			.s_addr = htonl(address)
+		status = poll(fds, 1, 3000);
+		if (-1 == status)
+		{
+			std::cout << strerror(errno) << std::endl;
+			continue;
 		}
-	};
-	
-	if (0 != bind(sock, (struct sockaddr *)&sin, sizeof(sin)))
-	{
-		std::cout << "bin() failed: "  << strerror(errno) << std::endl;
-		return (1);
+		if (0 == status)
+		{
+			std::cout << "Timed out" << std::endl;
+			continue;
+		}
+		if (fds[0].revents & POLLIN)
+		{
+			read(fds[0].fd, buf, 1024);
+			std::cout << "buf: " << buf << std::endl;
+		}
 	}
-	std::cout << "Successfully bound socket: " << sock << std::endl;
+	return (0);
 
-	// int	enable = 1;
-	// if (0 != setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
+	// unsigned int		address = 0x7f000001; //127.0.0.1
+	// unsigned short int	port = 6969;
+
+	// int	server_socket = socket(AF_INET, SOCK_STREAM, 0);
+	// if (-1 == server_socket)
 	// {
-	// 	std::cout << strerror(errno) << std::endl;
+	// 	std::cout << "socket() failed: "  << strerror(errno) << std::endl;
+	// 	return (1);
+	// }
+	// std::cout << "Successfully created socket: " << server_socket << std::endl;
+	
+	// struct sockaddr_in sin = {
+	// 	.sin_family = AF_INET,
+	// 	.sin_port = htons(port),
+	// 	.sin_addr = {
+	// 		.s_addr = htonl(address)
+	// 	}
+	// };
+	
+	// if (0 != bind(server_socket, (struct sockaddr *)&sin, sizeof(sin)))
+	// {
+	// 	std::cout << "bin() failed: "  << strerror(errno) << std::endl;
+	// 	return (1);
+	// }
+	// std::cout << "Successfully bound socket: " << server_socket << std::endl;
+
+	// // int	enable = 1;
+	// // if (0 != setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
+	// // {
+	// // 	std::cout << strerror(errno) << std::endl;
+	// // 	return (1);
+	// // }
+
+	// if (0 != listen(server_socket, 1))
+	// {
+	// 	std::cout << "listen() failed: " << strerror(errno) << std::endl;
 	// 	return (1);
 	// }
 
-	if (0 != listen(sock, 1))
-	{
-		std::cout << "listen() failed: " << strerror(errno) << std::endl;
-		return (1);
-	}
+	// while (true)
+	// {
+	// 	int	client_socket = accept(server_socket, NULL, NULL);
+	// 	if (-1 == client_socket)
+	// 	{
+	// 		std::cout << "accept() failed: "  << strerror(errno) << std::endl;
+	// 		return (1);
+	// 	}
+	// 	std::cout << "Successfully accepted socket: " << client_socket << " from: " << server_socket << std::endl;
 
-	while (true)
-	{
-		int	new_sock = accept(sock, NULL, NULL);
-		if (-1 == new_sock)
-		{
-			std::cout << "accept() failed: "  << strerror(errno) << std::endl;
-			return (1);
-		}
-		std::cout << "Successfully accepted socket: " << sock << " to: " << new_sock << std::endl;
-
-		char	buf[BUFFER_SIZE];
-		while (true)
-		{
-			std::memset(buf, 0, sizeof(buf));
-			if (read(new_sock, buf, BUFFER_SIZE) < 1)
-				break;
-			std::cout << buf;
-			if (0 == std::strcmp(buf, "exit\n"))
-			{
-				close(new_sock);
-				close(sock);
-				return (0);
-			}
-		}
-		close(new_sock);
-	}
-	close(sock);
-	std::cout << std::endl;
+	// 	char	buf[BUFFER_SIZE];
+	// 	while (true)
+	// 	{
+	// 		std::memset(buf, 0, sizeof(buf));
+	// 		if (read(client_socket, buf, BUFFER_SIZE) < 1)
+	// 			break;
+	// 		std::cout << buf;
+	// 		if (0 == std::strcmp(buf, "exit\n"))
+	// 		{
+	// 			close(client_socket);
+	// 			close(server_socket);
+	// 			return (0);
+	// 		}
+	// 	}
+	// 	close(client_socket);
+	// }
+	// close(server_socket);
+	// std::cout << std::endl;
 	return (0);
 }
