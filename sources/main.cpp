@@ -30,6 +30,8 @@ int	main()
 			read(fds[0].fd, buf, 1024);
 			std::cout << "buf: " << buf << std::endl;
 		}
+		std::cout << "socket() failed: "  << strerror(errno) << std::endl;
+		return (1);
 	}
 	return (0);
 
@@ -82,14 +84,22 @@ int	main()
 	// 	}
 	// 	std::cout << "Successfully accepted socket: " << client_socket << " from: " << server_socket << std::endl;
 
-	// 	char	buf[BUFFER_SIZE];
+	// while (true)
+	// {
+	// 	int	client_socket = accept(server_socket, NULL, NULL);
+	// 	if (-1 == client_socket)
+	// 	{
+	// 		std::cout << "accept() failed: "  << strerror(errno) << std::endl;
+	// 		return (1);
+	// 	}
+	// 	std::cout << "Successfully accepted socket: " << server_socket << " to: " << client_socket << std::endl;
+
+	// 	std::string	line;
 	// 	while (true)
 	// 	{
-	// 		std::memset(buf, 0, sizeof(buf));
-	// 		if (read(client_socket, buf, BUFFER_SIZE) < 1)
-	// 			break;
-	// 		std::cout << buf;
-	// 		if (0 == std::strcmp(buf, "exit\n"))
+	// 		std::getline(std::cin, line);
+	// 		std::cout << line;
+	// 		if (line == "exit")
 	// 		{
 	// 			close(client_socket);
 	// 			close(server_socket);
