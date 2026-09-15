@@ -4,7 +4,7 @@ CXXFLAGS = -Wall -Wextra -Werror -std=c++98
 INCLUDES = includes/
 
 VPATH = sources
-SOURCES = main.cpp Server.cpp utils.cpp
+SOURCES = main.cpp Server.cpp Client.cpp utils.cpp
 
 OBJDIR = objs/
 OBJS = $(addprefix $(OBJDIR), $(SOURCES:.cpp=.o))
