@@ -73,7 +73,7 @@ int	Server::Listen()
 
 int	Server::Run()
 {
-	// while (true)
+	while (true)
 	{
 		int					client_socket;
 		struct sockaddr_in	client_sin;
@@ -87,6 +87,24 @@ int	Server::Run()
 		}
 		Client	client(client_socket, client_sin);
 		std::cout << client << std::endl;
+
+		int			received;
+		std::string	data;
+		while (true)
+		{
+			received = Receive(client, data);
+			if (received <= 0)
+				break;
+			if (received)
+			{
+				std::cout << data << std::endl;
+				if (0 == data.compare("stop\n"))
+					break;
+				if (0 == data.compare("exit\n"))
+					return (0);
+			}
+		}
+		std::cout << "\nConnection with\n" << client << "\nhas been shutdown.\n" << std::endl;
 		close(client_socket);
 	}
 	return (0);
@@ -94,35 +112,54 @@ int	Server::Run()
 
 int	Server::Send(const std::string &data) const
 {
-	if (send(_socket, reinterpret_cast<char*>(htons(data.length())), sizeof(short int), 0) != sizeof(short int))
+	ssize_t	sent_size;
+
+	sent_size = send(_socket, reinterpret_cast<char*>(htons(data.length())), sizeof(short int), 0);
+	if (sent_size != sizeof(short int))
 		return (1);
-	if (send(_socket, data.c_str(), data.length(), 0) != data.length())
+	sent_size = send(_socket, data.c_str(), data.length(), 0);
+	if (sent_size < 0 || (size_t)sent_size != data.length())
 		return (1);
 	return (0);
 }
 
-int	Server::Receive(std::string &data) const
+int	Server::Receive(const Client &client, std::string &data) const
 {
 	unsigned short int	expected_size;
-	int	pending = recv(_socket, &expected_size, sizeof(short int), 0);
-	if (pending < 0 || pending != sizeof(short int))
-		return (1);
+	int	pending = recv(client.getSocket(), &expected_size, sizeof(short int), 0);
+	if (pending < 0)
+	{
+		std::cout << "Server: failed to receive data: " << strerror(errno) << std::endl;
+		return (-1);
+	}
+	if (0 == pending)
+		return (0);
+	if (pending != sizeof(short int))
+	{
+		std::cout << "Server: received wrong amount of byte" << std::endl;
+		return (-1);
+	}
 
 	expected_size = ntohs(expected_size);
+	std::cout << "Waiting to receive " << expected_size << " bytes" << std::endl;
+	data.clear();
 	data.resize(expected_size);
 	
 	int	received_size = 0;
-	do
+	while (received_size < expected_size)
 	{
-		int ret = recv(_socket, (void *)(data.c_str() + received_size), expected_size - received_size, 0);
-		if ( ret <= 0 )
+		int tmp = recv(client.getSocket(), (void *)(data.c_str() + received_size), expected_size - received_size, 0);
+		if (tmp < 0)
 		{
+			std::cout << "Server: failed to receive data: " << strerror(errno) << std::endl;
 			data.clear();
-			return (1);
+			return (-1);
 		}
-		received_size += ret;
-	} while ( received_size < expected_size );
-	return (0);
+		if (0 == tmp)
+			return (0);
+		received_size += tmp;
+	}
+	return (received_size);
 }
 
 unsigned int		Server::getAddress() const
