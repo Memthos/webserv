@@ -60,7 +60,11 @@ Client	&Client::operator=(const Client &other)
 	return (*this);
 }
 
-Client::~Client(){}
+Client::~Client()
+{
+	close(_socket);
+	return ;
+}
 
 unsigned int	Client::getAddress() const
 {
