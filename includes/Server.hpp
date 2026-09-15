@@ -24,6 +24,9 @@ class Server : public IDevice
 
 		int	Run();
 
+		int	Send(const std::string &data) const;
+		int	Receive(std::string &data) const;
+
 		unsigned int		getAddress() const;
 		unsigned short int	getPort() const;
 		int					getSocket() const;

@@ -92,6 +92,39 @@ int	Server::Run()
 	return (0);
 }
 
+int	Server::Send(const std::string &data) const
+{
+	if (send(_socket, reinterpret_cast<char*>(htons(data.length())), sizeof(short int), 0) != sizeof(short int))
+		return (1);
+	if (send(_socket, data.c_str(), data.length(), 0) != data.length())
+		return (1);
+	return (0);
+}
+
+int	Server::Receive(std::string &data) const
+{
+	unsigned short int	expected_size;
+	int	pending = recv(_socket, &expected_size, sizeof(short int), 0);
+	if (pending < 0 || pending != sizeof(short int))
+		return (1);
+
+	expected_size = ntohs(expected_size);
+	data.resize(expected_size);
+	
+	int	received_size = 0;
+	do
+	{
+		int ret = recv(_socket, (void *)(data.c_str() + received_size), expected_size - received_size, 0);
+		if ( ret <= 0 )
+		{
+			data.clear();
+			return (1);
+		}
+		received_size += ret;
+	} while ( received_size < expected_size );
+	return (0);
+}
+
 unsigned int		Server::getAddress() const
 {
 	return (_address);
