@@ -44,10 +44,9 @@ int	Server::GenerateSocket()
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (-1 == _socket)
 	{
-		std::cerr << "Server failed to generate its socket: "  << strerror(errno) << std::endl;
+		std::cerr << "Server: failed to generate socket: "  << strerror(errno) << std::endl;
 		return (-1);
 	}
-	std::cout << "Server successfully created its socket: " << _socket << std::endl;
 	return (_socket);
 }
 
@@ -55,10 +54,9 @@ int	Server::BindSocket()
 {
 	if (0 != bind(_socket, (struct sockaddr *)&_sin, sizeof(_sin)))
 	{
-		std::cerr << "Server failed to bind its socket: "  << strerror(errno) << std::endl;
+		std::cerr << "Server: failed to bind socket to " << iptos(_address) << " on port " << _port << ": " << strerror(errno) << std::endl;
 		return (1);
 	}
-	std::cout << "Server successfully bound its socket" << std::endl;
 	return (0);
 }
 
@@ -66,7 +64,7 @@ int	Server::Listen()
 {
 	if (0 != listen(_socket, 1))
 	{
-		std::cerr << "Server failed to listen: " << strerror(errno) << std::endl;
+		std::cerr << "Server: failed to listen: " << strerror(errno) << std::endl;
 		return (1);
 	}
 	std::cout << "Server(" << iptos(_address) <<") is now listening on port: " << _port << std::endl;
@@ -84,10 +82,11 @@ int	Server::Run()
 		client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
 		if (-1 == client_socket)
 		{
-			std::cout << "accept() failed: "  << strerror(errno) << std::endl;
+			std::cout << "Server: failed to accept new client: " << strerror(errno) << std::endl;
 			return (1);
 		}
-		std::cout << "New connection from: " << iptos(ntohl(client_sin.sin_addr.s_addr)) << " on port: " << ntohs(client_sin.sin_port) << std::endl;
+		Client	client(client_socket, client_sin);
+		std::cout << client << std::endl;
 		close(client_socket);
 	}
 	return (0);

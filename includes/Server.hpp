@@ -5,18 +5,14 @@
 # include <unistd.h>
 # include <cstring>
 # include <errno.h>
-# include <arpa/inet.h>
 
+# include "IDevice.hpp"
+# include "Client.hpp"
 # include "utils.hpp"
 
-class Server
+class Server : public IDevice
 {
 	private:
-		unsigned int		_address;
-		unsigned short int	_port;
-		int					_socket;
-		struct sockaddr_in	_sin;
-
 		int	GenerateSocket();
 		int	BindSocket();
 		int	Listen();
