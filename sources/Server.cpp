@@ -47,6 +47,12 @@ int	Server::GenerateSocket()
 		std::cerr << "Server: failed to generate socket: "  << strerror(errno) << std::endl;
 		return (-1);
 	}
+	int	enable = 1;
+	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
+	{
+		std::cout << "Server: failed to set socket opt: " << strerror(errno) << std::endl;
+		return (1);
+	}
 	return (_socket);
 }
 
@@ -73,39 +79,114 @@ int	Server::Listen()
 
 int	Server::Run()
 {
+	std::map<int, Client>		clients;
+	std::vector<struct pollfd>	clientfds;
+
 	while (true)
 	{
-		int					client_socket;
-		struct sockaddr_in	client_sin;
-		unsigned int		client_sin_size = sizeof(client_sin);
+		Client	newClient;
+		struct pollfd	serverPollfd = {
+			.fd = _socket,
+			.events = POLLIN
+		};
+		int	serverPoll = poll(&serverPollfd, 1, 0);
 
-		client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
-		if (-1 == client_socket)
+		if (serverPoll < 0)
 		{
-			std::cout << "Server: failed to accept new client: " << strerror(errno) << std::endl;
-			return (1);
+			std::cerr << "Server: failed to poll server socket" << std::endl;
+			continue;
 		}
-		Client	client(client_socket, client_sin);
-		std::cout << client << std::endl;
-
-		int			received;
-		std::string	data;
-		while (true)
+		if (serverPoll)
 		{
-			received = Receive(client, data);
-			if (received <= 0)
-				break;
-			if (received)
+			int					client_socket;
+			struct sockaddr_in	client_sin;
+			unsigned int		client_sin_size = sizeof(client_sin);
+
+			
+			client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
+			if (-1 == client_socket)
 			{
-				std::cout << data << std::endl;
-				if (0 == data.compare("stop\n"))
-					break;
-				if (0 == data.compare("exit\n"))
-					return (0);
+				std::cout << "Server: failed to accept new client: " << strerror(errno) << std::endl;
+				return (1);
 			}
+
+			newClient = Client(client_socket, client_sin);
+			std::cout << newClient << std::endl;
+			clients.insert(std::make_pair(newClient.getSocket(), newClient));
+
+			struct pollfd client_pollfd;
+			client_pollfd.fd = newClient.getSocket();
+			client_pollfd.events = POLLIN;
+			clientfds.push_back(client_pollfd);
 		}
-		std::cout << "\nConnection with\n" << client << "\nhas been shutdown.\n" << std::endl;
-		close(client_socket);
+
+		if (clients.empty())
+			continue;
+
+		int	polled = poll(clientfds.data(), clientfds.size(), 10);
+		if (polled < 0)
+		{
+			std::cerr << "Server: failed to poll clients: " << strerror(errno) << std::endl;
+			continue;
+		}
+		if (0 == polled)
+			continue;
+		std::vector<struct pollfd>::iterator polledIt = clientfds.begin();
+		while (polledIt != clientfds.end())
+		{
+			const std::map<int, Client>::iterator clientIt = clients.find(polledIt->fd);
+
+			if (clientIt == clients.end())
+			{
+				polledIt = clientfds.erase(polledIt);
+				continue;
+			}
+
+			const Client	curClient(clientIt->second);
+			bool			disconnected = false;
+
+			if (polledIt->revents & POLLERR)
+			{
+				socklen_t		err;
+				unsigned int	errsize = sizeof(err);
+
+				if (getsockopt(curClient.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
+					std::cerr << "Server: failed to retrieve error for\n" << curClient << std::endl;
+				else
+					std::cerr << "Server: error: " << gai_strerror(err) << std::endl;
+				disconnected = true;
+			}
+			if (polledIt->revents & (POLLHUP | POLLNVAL))
+			{
+				std::cout << "Server: connection closed" << std::endl;
+				disconnected = true;
+			}
+			if (polledIt->revents & POLLIN)
+			{
+				char	buf[128] = {0};
+
+				int	received = recv(curClient.getSocket(), buf, 127, 0);
+				if (-1 == received)
+				{
+					std::cerr << "Server: failed to receive data from\n" << curClient << "\nerror: " << strerror(errno) << std::endl;
+					disconnected = true;
+				}
+				if (0 == received)
+					disconnected = true;
+				if (received > 0)
+				{
+					std::cout << "Server:\n" << curClient << "\nsent: " << buf << std::endl;
+				}
+			}
+			if (disconnected)
+			{
+				std::cout << "Server:\n" << curClient << "\ndisconnected" << std::endl;
+				polledIt = clientfds.erase(polledIt);
+				clients.erase(clientIt);
+				continue;
+			}
+			++polledIt;
+		}
 	}
 	return (0);
 }
@@ -177,9 +258,3 @@ int					Server::getSocket() const
 	return (_socket);
 }
 
-// int	enable = 1;
-// if (0 != setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
-// {
-// 	std::cout << strerror(errno) << std::endl;
-// 	return (1);
-// }
