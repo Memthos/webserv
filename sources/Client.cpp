@@ -83,6 +83,6 @@ int	Client::getSocket() const
 
 std::ostream	&operator<<(std::ostream &os, const Client &client)
 {
-	os << "Client:\n{\n\tsocket: " << client.getSocket() << "\n\taddress: " << iptos(client.getAddress()) << "\n\tport: " << client.getPort() << "\n}" << std::endl;
+	os << "Client:\n{\n\tsocket: " << client.getSocket() << "\n\taddress: " << iptos(client.getAddress()) << "\n\tport: " << client.getPort() << "\n}";
 	return (os);
 }
