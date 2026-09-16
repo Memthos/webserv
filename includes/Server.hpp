@@ -2,9 +2,13 @@
 # define SERVER_HPP
 
 # include <iostream>
+# include <vector>
+# include <map>
 # include <unistd.h>
 # include <cstring>
-# include <errno.h>
+# include <netdb.h>
+# include <poll.h>
+# include <cerrno>
 
 # include "IDevice.hpp"
 # include "Client.hpp"
