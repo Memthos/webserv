@@ -2,8 +2,9 @@
 # define CLIENT_HPP
 
 # include <iostream>
-#include <cstring>
-#include <unistd.h>
+# include <cstring>
+# include <unistd.h>
+# include <cerrno>
 
 # include "IDevice.hpp"
 # include "utils.hpp"
