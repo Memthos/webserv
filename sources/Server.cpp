@@ -36,6 +36,7 @@ Server::Server(const std::string &config_name)
 			.s_addr = htonl(_address)
 		}
 	};
+	setSignals();
 	GenerateSocket();
 	BindSocket();
 	Listen();
@@ -45,6 +46,15 @@ Server::Server(const std::string &config_name)
 Server::~Server()
 {
 	close(_socket);
+}
+
+int	Server::setSignals()
+{
+	if (0 != signal(SIGINT, &sigInterrupt))
+		return (1);
+	if (0 != signal(SIGQUIT, SIG_IGN))
+		return (1);
+	return (0);
 }
 
 int	Server::GenerateSocket()
@@ -92,7 +102,6 @@ int	Server::Run()
 
 	while (true)
 	{
-		Client	newClient;
 		struct pollfd	serverPollfd = {
 			.fd = _socket,
 			.events = POLLIN
@@ -110,7 +119,7 @@ int	Server::Run()
 			struct sockaddr_in	client_sin;
 			unsigned int		client_sin_size = sizeof(client_sin);
 
-
+			Client	newClient;
 			client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
 			if (-1 == client_socket)
 			{
@@ -119,8 +128,8 @@ int	Server::Run()
 			}
 
 			newClient = Client(client_socket, client_sin);
-			std::cout << newClient << std::endl;
-			clients.insert(std::make_pair(newClient.getSocket(), newClient));
+			std::cout << "Server: " << newClient << " connected" << std::endl;
+			clients[newClient.getSocket()] = newClient;
 
 			struct pollfd client_pollfd;
 			client_pollfd.fd = newClient.getSocket();
@@ -159,9 +168,9 @@ int	Server::Run()
 				unsigned int	errsize = sizeof(err);
 
 				if (getsockopt(curClient.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
-					std::cerr << "Server: failed to retrieve error for\n" << curClient << std::endl;
+					std::cerr << "Server: failed to retrieve error for " << curClient << std::endl;
 				else
-					std::cerr << "Server: error: " << gai_strerror(err) << std::endl;
+					std::cerr << "Server: an error occurred : " << gai_strerror(err) << std::endl;
 				disconnected = true;
 			}
 			if (polledIt->revents & (POLLHUP | POLLNVAL))
@@ -176,19 +185,20 @@ int	Server::Run()
 				int	received = recv(curClient.getSocket(), buf, 127, 0);
 				if (-1 == received)
 				{
-					std::cerr << "Server: failed to receive data from\n" << curClient << "\nerror: " << strerror(errno) << std::endl;
+					std::cerr << "Server: failed to receive data from " << curClient << " error: " << strerror(errno) << std::endl;
 					disconnected = true;
 				}
 				if (0 == received)
 					disconnected = true;
 				if (received > 0)
 				{
-					std::cout << "Server:\n" << curClient << "\nsent: " << buf << std::endl;
+					std::cout << "Server: " << curClient << " sent: \"" << buf << "\"" << std::endl;
 				}
 			}
 			if (disconnected)
 			{
-				std::cout << "Server:\n" << curClient << "\ndisconnected" << std::endl;
+				std::cout << "Server: " << curClient << " disconnected" << std::endl;
+				close(curClient.getSocket());
 				polledIt = clientfds.erase(polledIt);
 				clients.erase(clientIt);
 				continue;

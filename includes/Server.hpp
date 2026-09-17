@@ -5,11 +5,12 @@
 # include <fstream>
 # include <map>
 # include <vector>
-# include <unistd.h>
 # include <cstring>
+# include <cerrno>
+# include <csignal>
+# include <unistd.h>
 # include <netdb.h>
 # include <poll.h>
-# include <cerrno>
 
 # include "IDevice.hpp"
 # include "Client.hpp"
@@ -45,6 +46,8 @@ class Server : public IDevice
 {
 	private:
 		t_config	config;
+
+		int			setSignals();
 		int			GenerateSocket();
 		int			BindSocket();
 		int			Listen();

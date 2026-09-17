@@ -28,9 +28,7 @@ Client::Client(const Client &other)
 {
 	if (this != &other)
 	{
-		_socket = dup(other.getSocket());
-		if (-1 == _socket)
-			std::cerr << "Client: failed tu dup socket: " << strerror(errno) << std::endl;
+		_socket = other.getSocket();
 		_address = other.getAddress();
 		_port = other.getPort();
 		_sin = (struct sockaddr_in){
@@ -48,11 +46,7 @@ Client	&Client::operator=(const Client &other)
 {
 	if (this != &other)
 	{
-		if (_socket >= 0)
-			close(_socket);
-		_socket = dup(other.getSocket());
-		if (-1 == _socket)
-			std::cerr << "Client: failed to dup socket: " << strerror(errno) << std::endl;
+		_socket = other.getSocket();
 		_address = other.getAddress();
 		_port = other.getPort();
 		_sin = (struct sockaddr_in){
@@ -68,8 +62,7 @@ Client	&Client::operator=(const Client &other)
 
 Client::~Client()
 {
-	std::cout << "closed socket: " << _socket << std::endl;
-	close(_socket);
+	// close(_socket);
 	return ;
 }
 
@@ -90,6 +83,6 @@ int	Client::getSocket() const
 
 std::ostream	&operator<<(std::ostream &os, const Client &client)
 {
-	os << "Client:\n{\n\tsocket: " << client.getSocket() << "\n\taddress: " << iptos(client.getAddress()) << "\n\tport: " << client.getPort() << "\n}";
+	os << "Client: { socket: " << client.getSocket() << ", address: " << iptos(client.getAddress()) << ", port: " << client.getPort() << " }";
 	return (os);
 }
