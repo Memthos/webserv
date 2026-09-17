@@ -1,28 +1,34 @@
 #include "Server.hpp"
 
-Server::Server()
+s_config::s_config()
 {
-	_address = INADDR_ANY;
-	_port = 0;
-	_sin = (struct sockaddr_in){
-		.sin_family = AF_INET,
-		.sin_port = htons(_port),
-		.sin_addr = {
-			.s_addr = htonl(_address)
-		}
-	};
-	SetupConfig("default");
-	GenerateSocket();
-	BindSocket();
-	Listen();
-	return ;
+	address = INADDR_ANY;
+	port = 0;
+	servername = "localhost";
+	client_max_body_size = 1024;
 }
 
-Server::Server(unsigned int address, unsigned short int port, const std::string &config)
+s_config::s_config(const std::string &config_name)
 {
-	SetupConfig(config);
-	_address = address;
-	_port = port;
+	std::string	line;
+	std::ifstream	file(config_name.c_str());
+
+	if (false == file.is_open())
+	{
+		error = true;
+		return ;
+	}
+	while (std::getline(file, line))
+	{
+		std::cout << line << std::endl;
+	}
+}
+
+Server::Server(const std::string &config_name)
+{
+	if (config_name != "default")
+		config = s_config(config_name);
+	_address = config.address; _port = config.port;
 	_sin = (struct sockaddr_in){
 		.sin_family = AF_INET,
 		.sin_port = htons(_port),
@@ -39,12 +45,6 @@ Server::Server(unsigned int address, unsigned short int port, const std::string 
 Server::~Server()
 {
 	close(_socket);
-}
-
-void	Server::SetupConfig(const std::string &config)
-{
-	if (config == "default")
-		return ;
 }
 
 int	Server::GenerateSocket()
@@ -110,7 +110,7 @@ int	Server::Run()
 			struct sockaddr_in	client_sin;
 			unsigned int		client_sin_size = sizeof(client_sin);
 
-			
+
 			client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
 			if (-1 == client_socket)
 			{
@@ -233,7 +233,7 @@ int	Server::Receive(const Client &client, std::string &data) const
 	std::cout << "Waiting to receive " << expected_size << " bytes" << std::endl;
 	data.clear();
 	data.resize(expected_size);
-	
+
 	int	received_size = 0;
 	while (received_size < expected_size)
 	{
