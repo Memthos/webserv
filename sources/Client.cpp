@@ -28,7 +28,9 @@ Client::Client(const Client &other)
 {
 	if (this != &other)
 	{
-		_socket = other.getSocket();
+		_socket = dup(other.getSocket());
+		if (-1 == _socket)
+			std::cerr << "Client: failed tu dup socket: " << strerror(errno) << std::endl;
 		_address = other.getAddress();
 		_port = other.getPort();
 		_sin = (struct sockaddr_in){
@@ -46,7 +48,11 @@ Client	&Client::operator=(const Client &other)
 {
 	if (this != &other)
 	{
-		_socket = other.getSocket();
+		if (_socket >= 0)
+			close(_socket);
+		_socket = dup(other.getSocket());
+		if (-1 == _socket)
+			std::cerr << "Client: failed to dup socket: " << strerror(errno) << std::endl;
 		_address = other.getAddress();
 		_port = other.getPort();
 		_sin = (struct sockaddr_in){
@@ -60,7 +66,12 @@ Client	&Client::operator=(const Client &other)
 	return (*this);
 }
 
-Client::~Client(){}
+Client::~Client()
+{
+	std::cout << "closed socket: " << _socket << std::endl;
+	close(_socket);
+	return ;
+}
 
 unsigned int	Client::getAddress() const
 {
