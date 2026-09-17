@@ -129,7 +129,7 @@ int	Server::Run()
 			}
 
 			newClient = Client(client_socket, client_sin);
-			std::cout << newClient << std::endl;
+			std::cout << "Server: " << newClient << " connected" << std::endl;
 			clients[newClient.getSocket()] = newClient;
 
 			struct pollfd client_pollfd;
@@ -193,7 +193,7 @@ int	Server::Run()
 					disconnected = true;
 				if (received > 0)
 				{
-					std::cout << "Server: " << curClient << " sent:\"" << buf << "\"" << std::endl;
+					std::cout << "Server: " << curClient << " sent: \"" << buf << "\"" << std::endl;
 				}
 			}
 			if (disconnected)
