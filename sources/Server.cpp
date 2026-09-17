@@ -11,14 +11,16 @@ Server::Server()
 			.s_addr = htonl(_address)
 		}
 	};
+	SetupConfig("default");
 	GenerateSocket();
 	BindSocket();
 	Listen();
 	return ;
 }
 
-Server::Server(unsigned int address, unsigned short int port)
+Server::Server(unsigned int address, unsigned short int port, const std::string &config)
 {
+	SetupConfig(config);
 	_address = address;
 	_port = port;
 	_sin = (struct sockaddr_in){
@@ -37,6 +39,12 @@ Server::Server(unsigned int address, unsigned short int port)
 Server::~Server()
 {
 	close(_socket);
+}
+
+void	Server::SetupConfig(const std::string &config)
+{
+	if (config == "default")
+		return ;
 }
 
 int	Server::GenerateSocket()
