@@ -12,14 +12,16 @@ Server::Server()
 		}
 	};
 	setSignals();
+	SetupConfig("default");
 	GenerateSocket();
 	BindSocket();
 	Listen();
 	return ;
 }
 
-Server::Server(unsigned int address, unsigned short int port)
+Server::Server(unsigned int address, unsigned short int port, const std::string &config)
 {
+	SetupConfig(config);
 	_address = address;
 	_port = port;
 	_sin = (struct sockaddr_in){
@@ -48,6 +50,12 @@ int	Server::setSignals()
 	if (0 != signal(SIGQUIT, SIG_IGN))
 		return (1);
 	return (0);
+}
+
+void	Server::SetupConfig(const std::string &config)
+{
+	if (config == "default")
+		return ;
 }
 
 int	Server::GenerateSocket()
