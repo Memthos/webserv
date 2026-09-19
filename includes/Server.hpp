@@ -2,6 +2,7 @@
 # define SERVER_HPP
 
 # include <iostream>
+# include <fstream>
 # include <map>
 # include <vector>
 # include <cstring>
@@ -27,6 +28,10 @@ typedef struct s_location
 
 typedef struct s_config
 {
+	s_config();
+	s_config(const std::string &config_name);
+
+	bool								error;
 	unsigned int						address;
 	unsigned short int					port;
 	std::string							servername;
@@ -41,15 +46,14 @@ class Server : public IDevice
 {
 	private:
 		t_config	config;
-		void		SetupConfig(const std::string &config);
+
 		int			setSignals();
 		int			GenerateSocket();
 		int			BindSocket();
 		int			Listen();
 
 	public:
-		Server();
-		Server(unsigned int address, unsigned short int port, const std::string &config);
+		Server(const std::string &config_name);
 		~Server();
 
 		int	Run();
