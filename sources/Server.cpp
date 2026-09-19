@@ -36,10 +36,14 @@ Server::Server(const std::string &config_name)
 			.s_addr = htonl(_address)
 		}
 	};
-	setSignals();
-	GenerateSocket();
-	BindSocket();
-	Listen();
+	if (setSignals())
+		return ;
+	if (GenerateSocket())
+		return ;
+	if (BindSocket())
+		return ;
+	if (Listen())
+		return ;
 	return ;
 }
 
