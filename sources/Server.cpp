@@ -104,22 +104,20 @@ int	Server::Listen()
 int	Server::Run()
 {
 	std::map<int, Client>		clients;
-	std::vector<struct pollfd>	clientfds;
+	std::vector<struct pollfd>	fds;
 
+	fds.push_back((struct pollfd){_socket, POLLIN, 0});
 	while (true)
 	{
-		struct pollfd	serverPollfd = {
-			.fd = _socket,
-			.events = POLLIN
-		};
-		int	serverPoll = poll(&serverPollfd, 1, 0);
-
-		if (serverPoll < 0)
+		int	polled = poll(fds.data(), fds.size(), 10);
+		if (polled < 0)
 		{
-			std::cerr << "Server: failed to poll server socket" << std::endl;
+			std::cerr << "Server: failed to poll clients: " << strerror(errno) << std::endl;
 			continue;
 		}
-		if (serverPoll)
+		if (0 == polled)
+			continue;
+		if (fds[0].revents & POLLIN)
 		{
 			int					client_socket;
 			struct sockaddr_in	client_sin;
@@ -139,29 +137,22 @@ int	Server::Run()
 
 			struct pollfd client_pollfd;
 			client_pollfd.fd = newClient.getSocket();
-			client_pollfd.events = POLLIN;
-			clientfds.push_back(client_pollfd);
+			client_pollfd.events = POLLIN | POLLOUT;
+			fds.push_back(client_pollfd);
+			continue;
 		}
 
 		if (clients.empty())
 			continue;
 
-		int	polled = poll(clientfds.data(), clientfds.size(), 10);
-		if (polled < 0)
-		{
-			std::cerr << "Server: failed to poll clients: " << strerror(errno) << std::endl;
-			continue;
-		}
-		if (0 == polled)
-			continue;
-		std::vector<struct pollfd>::iterator polledIt = clientfds.begin();
-		while (polledIt != clientfds.end())
+		std::vector<struct pollfd>::iterator polledIt = fds.begin() + 1;
+		while (polledIt != fds.end())
 		{
 			const std::map<int, Client>::iterator clientIt = clients.find(polledIt->fd);
 
 			if (clientIt == clients.end())
 			{
-				polledIt = clientfds.erase(polledIt);
+				polledIt = fds.erase(polledIt);
 				continue;
 			}
 
@@ -199,13 +190,22 @@ int	Server::Run()
 				if (received > 0)
 				{
 					std::cout << "Server: " << curClient << " sent: \"" << buf << "\"" << std::endl;
+					if (polledIt->revents & POLLOUT)
+					{
+						int	sent = send(curClient.getSocket(), buf, strlen(buf), 0);
+						if (sent < 0 || 0 == sent)
+						{
+							std::cerr << "Server: failed to send response to: " << curClient << std::endl;
+							disconnected = true;
+						}
+					}
 				}
 			}
 			if (disconnected)
 			{
 				std::cout << "Server: " << curClient << " disconnected" << std::endl;
 				close(curClient.getSocket());
-				polledIt = clientfds.erase(polledIt);
+				polledIt = fds.erase(polledIt);
 				clients.erase(clientIt);
 				continue;
 			}
