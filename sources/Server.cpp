@@ -26,9 +26,11 @@ s_config::s_config(const std::string &config_name)
 
 Server::Server(const std::string &config_name)
 {
-	if (config_name != "default")
-		config = s_config(config_name);
-	_address = config.address; _port = config.port;
+	(void)config_name;
+	// if (config_name != "default")
+	// 	config = s_config(config_name);
+	_address = 0x7f000001;
+	_port = 6969;
 	_sin = (struct sockaddr_in){
 		.sin_family = AF_INET,
 		.sin_port = htons(_port),
@@ -38,7 +40,7 @@ Server::Server(const std::string &config_name)
 	};
 	if (setSignals())
 		return ;
-	if (GenerateSocket())
+	if (-1 == GenerateSocket())
 		return ;
 	if (BindSocket())
 		return ;
@@ -73,7 +75,7 @@ int	Server::GenerateSocket()
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
 	{
 		std::cout << "Server: failed to set socket opt: " << strerror(errno) << std::endl;
-		return (1);
+		return (-1);
 	}
 	return (_socket);
 }
