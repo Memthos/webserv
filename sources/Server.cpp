@@ -177,9 +177,9 @@ int	Server::Run()
 			}
 			if (polledIt->revents & POLLIN)
 			{
-				char	buf[128] = {0};
+				char	buf[BUFFER_SIZE] = {0};
 
-				int	received = recv(curClient.getSocket(), buf, 127, 0);
+				int	received = recv(curClient.getSocket(), buf, BUFFER_SIZE - 1, 0);
 				if (INVALID_SOCKET == received)
 				{
 					std::cerr << "Server(l:" << __LINE__ << "): failed to receive data from " << curClient << " error: " << strerror(errno) << std::endl;
