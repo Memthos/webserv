@@ -33,7 +33,7 @@ static t_location	parse_location(std::ifstream &file, const std::string &in)
 	{
 		if (line.empty())
 			continue ;
-		else if (line.find_first_of(";") == std::string::npos)
+		else if (line.find_first_of("};") == std::string::npos)
 			throw ConfigError();
 		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
 		if (splitted.size() == 1 && splitted.front() == "}")
@@ -42,7 +42,7 @@ static t_location	parse_location(std::ifstream &file, const std::string &in)
 		{
 			if (splitted.front() == "allow_methods" && splitted.size() > 1)
 			{
-				for (std::size_t i = 1; i < splitted.size() - 1; i++)
+				for (std::size_t i = 1; i < splitted.size(); i++)
 					location.allow_methods.push_back(splitted.at(i));
 			}
 			else if (splitted.front() == "return" && splitted.size() == 2)
@@ -121,9 +121,12 @@ s_config::s_config(const std::string &config_name)
 			{
 				std::stringstream	ss(splitted.at(1));
 				if (ss >> port)
-					throw ConfigError();
-				else if (false == ss.eof())
-					throw ConfigError();
+				{
+					if (false == ss.eof())
+						throw ConfigError();
+					continue ;
+				}
+				throw ConfigError();
 			}
 			else if (splitted.front() == "host" && splitted.size() == 2)
 				address = stoip(splitted.at(1));
@@ -134,18 +137,24 @@ s_config::s_config(const std::string &config_name)
 				std::stringstream	ss(splitted.at(1));
 				uint16				value;
 				if (ss >> value)
-					throw ConfigError();
-				else if (false == ss.eof())
-					throw ConfigError();
-				error_page.insert(std::make_pair(value, splitted.at(2)));
+				{
+					if (false == ss.eof())
+						throw ConfigError();
+					error_page.insert(std::make_pair(value, splitted.at(2)));
+					continue ;
+				}
+				throw ConfigError();
 			}
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
 			{
 				std::stringstream	ss(splitted.at(1));
 				if (ss >> client_max_body_size)
-					throw ConfigError();
-				else if (false == ss.eof())
-					throw ConfigError();
+				{
+					if (false == ss.eof())
+						throw ConfigError();
+					continue ;
+				}
+				throw ConfigError();
 			}
 			else if (splitted.front() == "root" && splitted.size() == 2)
 				servername = splitted.at(1);
