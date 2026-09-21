@@ -9,7 +9,11 @@ static t_location	parse_location(std::ifstream &file, const std::string &path)
 }
 
 static std::map<uint16, std::string>	parse_error_page()
-{}
+{
+	std::map<uint16, std::string>	pages;
+
+	return (pages);
+}
 
 static std::vector<std::string>	split(const std::string &str, char delim = ' ')
 {
