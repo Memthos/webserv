@@ -29,6 +29,8 @@ Server::~Server() {}
 
 int	Server::Start()
 {
+	if (INVALID_SOCKET != _socket)
+		return (0);
 	if (0 != std::signal(SIGINT, SIG_IGN))
 		return (1);
 	if (0 != std::signal(SIGQUIT, SIG_IGN))
