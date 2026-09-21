@@ -55,14 +55,13 @@ class Server : public IDevice
 		std::map<int, Client>		clients;
 		std::vector<struct pollfd>	fds;
 
-		int		Start();
-		void	Stop();
-
 	public:
 		Server(const std::string &config_name);
 		~Server();
 
-		int	Run();
+		int		Start();
+		int		Run();
+		void	Stop();
 
 		uint32	getAddress() const;
 		uint16	getPort() const;
