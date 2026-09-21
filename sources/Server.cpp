@@ -13,6 +13,7 @@ Server::Server(const std::string &config_name)
 			std::cout << e.what() << std::endl;
 		}
 	}
+	_socket = INVALID_SOCKET;
 	_address = config.address; _port = config.port;
 	_sin = (struct sockaddr_in){
 		.sin_family = AF_INET,
