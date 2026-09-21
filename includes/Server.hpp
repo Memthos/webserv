@@ -52,7 +52,11 @@ class Server : public IDevice
 	private:
 		t_config	config;
 
-		int	Start();
+		std::map<int, Client>		clients;
+		std::vector<struct pollfd>	fds;
+
+		int		Start();
+		void	Stop();
 
 	public:
 		Server(const std::string &config_name);

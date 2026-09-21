@@ -25,10 +25,7 @@ Server::Server(const std::string &config_name)
 	return ;
 }
 
-Server::~Server()
-{
-	close(_socket);
-}
+Server::~Server() {}
 
 int	Server::Start()
 {
@@ -66,11 +63,24 @@ int	Server::Start()
 	return (0);
 }
 
-int	Server::Run()
+void	Server::Stop()
 {
-	std::map<int, Client>		clients;
-	std::vector<struct pollfd>	fds;
-	
+	std::vector<struct pollfd>::iterator fdsIt = fds.begin() + 1;
+	while (fdsIt != fds.end())
+	{
+		close(fdsIt->fd);
+		fdsIt->fd = INVALID_SOCKET;
+	}
+	fds.clear();
+	clients.clear();
+	if (INVALID_SOCKET != _socket)
+		close(_socket);
+	_socket = INVALID_SOCKET;
+	return ;
+}
+
+int	Server::Run()
+{	
 	fds.push_back((struct pollfd){_socket, POLLIN, 0});
 	while (true)
 	{
