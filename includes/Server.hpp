@@ -5,6 +5,7 @@
 # include <fstream>
 # include <map>
 # include <vector>
+# include <algorithm>
 # include <cstring>
 # include <cerrno>
 # include <csignal>
@@ -35,7 +36,7 @@ typedef struct s_config
 	unsigned int						address;
 	unsigned short int					port;
 	std::string							servername;
-	std::map<unsigned int, std::string>	error_page;
+	std::map<unsigned short int, std::string>	error_page;
 	unsigned int						client_max_body_size;
 	std::string							root;
 	std::string							index;
@@ -64,6 +65,12 @@ class Server : public IDevice
 		unsigned int		getAddress() const;
 		unsigned short int	getPort() const;
 		int					getSocket() const;
+};
+
+class ConfigError : public std::exception
+{
+	public:
+		const char*	what() const throw();
 };
 
 #endif

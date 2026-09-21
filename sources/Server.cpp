@@ -1,33 +1,18 @@
 #include "Server.hpp"
 
-s_config::s_config()
-{
-	address = INADDR_ANY;
-	port = 0;
-	servername = "localhost";
-	client_max_body_size = 1024;
-}
-
-s_config::s_config(const std::string &config_name)
-{
-	std::string	line;
-	std::ifstream	file(config_name.c_str());
-
-	if (false == file.is_open())
-	{
-		error = true;
-		return ;
-	}
-	while (std::getline(file, line))
-	{
-		std::cout << line << std::endl;
-	}
-}
-
 Server::Server(const std::string &config_name)
 {
 	if (config_name != "default")
-		config = s_config(config_name);
+	{
+		try
+		{
+			config = s_config(config_name);
+		}
+		catch (std::exception &e)
+		{
+			std::cout << e.what() << std::endl;
+		}
+	}
 	_address = config.address; _port = config.port;
 	_sin = (struct sockaddr_in){
 		.sin_family = AF_INET,
@@ -36,10 +21,10 @@ Server::Server(const std::string &config_name)
 			.s_addr = htonl(_address)
 		}
 	};
-	setSignals();
-	GenerateSocket();
-	BindSocket();
-	Listen();
+	// setSignals();
+	// GenerateSocket();
+	// BindSocket();
+	// Listen();
 	return ;
 }
 
