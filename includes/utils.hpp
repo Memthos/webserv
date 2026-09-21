@@ -3,9 +3,10 @@
 
 # include <string>
 # include <sstream>
+# include "types.hpp"
 
-std::string	iptos(unsigned int	addr);
+std::string	iptos(uint32 addr);
 
-void	sigInterrupt(int sig);
+uint32		stoip(std::string addr);
 
 #endif

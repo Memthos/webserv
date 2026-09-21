@@ -3,18 +3,19 @@
 
 # include <iostream>
 # include <fstream>
-# include <map>
+# include <string>
 # include <vector>
+# include <map>
 # include <algorithm>
 # include <cstring>
-# include <cerrno>
 # include <csignal>
-# include <unistd.h>
-# include <netdb.h>
+# include <cerrno>
 # include <poll.h>
+# include <unistd.h>
 
 # include "IDevice.hpp"
 # include "Client.hpp"
+# include "types.hpp"
 # include "utils.hpp"
 
 typedef struct s_location
@@ -32,15 +33,15 @@ typedef struct s_config
 	s_config();
 	s_config(const std::string &config_name);
 
-	bool								error;
-	unsigned int						address;
-	unsigned short int					port;
-	std::string							servername;
-	std::map<unsigned short int, std::string>	error_page;
-	unsigned int						client_max_body_size;
-	std::string							root;
-	std::string							index;
-	std::vector<t_location>				locations;
+	bool										error;
+	unsigned int								address;
+	unsigned short int							port;
+	std::string									servername;
+	std::map<uint16, std::string>	error_page;
+	unsigned int								client_max_body_size;
+	std::string									root;
+	std::string									index;
+	std::vector<t_location>						locations;
 }	t_config;
 
 class Server : public IDevice
@@ -62,9 +63,9 @@ class Server : public IDevice
 		int	Send(const std::string &data) const;
 		int	Receive(const Client &client, std::string &data) const;
 
-		unsigned int		getAddress() const;
-		unsigned short int	getPort() const;
-		int					getSocket() const;
+		uint32	getAddress() const;
+		uint16	getPort() const;
+		int		getSocket() const;
 };
 
 class ConfigError : public std::exception

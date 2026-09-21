@@ -8,7 +8,7 @@ static t_location	parse_location(std::ifstream &file, const std::string &path)
 	return (location);
 }
 
-static std::map<unsigned short int, std::string>	parse_error_page()
+static std::map<uint16, std::string>	parse_error_page()
 {}
 
 static std::vector<std::string>	split(const std::string &str, char delim = ' ')
@@ -81,7 +81,7 @@ s_config::s_config(const std::string &config_name)
 				servername = splitted.at(1);
 			else if (splitted.front() == "error_page" && splitted.size() > 2)
 			{
-				std::map<unsigned short int, std::string>	tmp = parse_error_page();
+				std::map<uint16, std::string>	tmp = parse_error_page();
 				error_page.insert(tmp.begin(), tmp.end());
 			}
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)

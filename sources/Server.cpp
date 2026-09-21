@@ -21,10 +21,14 @@ Server::Server(const std::string &config_name)
 			.s_addr = htonl(_address)
 		}
 	};
-	// setSignals();
-	// GenerateSocket();
-	// BindSocket();
-	// Listen();
+	if (setSignals())
+		return ;
+	if (INVALID_SOCKET == GenerateSocket())
+		return ;
+	if (BindSocket())
+		return ;
+	if (Listen())
+		return ;
 	return ;
 }
 
@@ -35,9 +39,9 @@ Server::~Server()
 
 int	Server::setSignals()
 {
-	if (0 != signal(SIGINT, &sigInterrupt))
+	if (0 != std::signal(SIGINT, SIG_IGN))
 		return (1);
-	if (0 != signal(SIGQUIT, SIG_IGN))
+	if (0 != std::signal(SIGQUIT, SIG_IGN))
 		return (1);
 	return (0);
 }
@@ -45,16 +49,16 @@ int	Server::setSignals()
 int	Server::GenerateSocket()
 {
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
-	if (-1 == _socket)
+	if (INVALID_SOCKET == _socket)
 	{
-		std::cerr << "Server: failed to generate socket: "  << strerror(errno) << std::endl;
+		std::cerr << "Server(l:" << __LINE__ << "): failed to generate socket: "  << strerror(errno) << std::endl;
 		return (-1);
 	}
 	int	enable = 1;
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
 	{
-		std::cout << "Server: failed to set socket opt: " << strerror(errno) << std::endl;
-		return (1);
+		std::cout << "Server(l:" << __LINE__ << "): failed to set socket opt: " << strerror(errno) << std::endl;
+		return (-1);
 	}
 	return (_socket);
 }
@@ -63,7 +67,7 @@ int	Server::BindSocket()
 {
 	if (0 != bind(_socket, (struct sockaddr *)&_sin, sizeof(_sin)))
 	{
-		std::cerr << "Server: failed to bind socket to " << iptos(_address) << " on port " << _port << ": " << strerror(errno) << std::endl;
+		std::cerr << "Server(l:" << __LINE__ << "): failed to bind socket to " << iptos(_address) << " on port " << _port << ": " << strerror(errno) << std::endl;
 		return (1);
 	}
 	return (0);
@@ -73,7 +77,7 @@ int	Server::Listen()
 {
 	if (0 != listen(_socket, 1))
 	{
-		std::cerr << "Server: failed to listen: " << strerror(errno) << std::endl;
+		std::cerr << "Server(l:" << __LINE__ << "): failed to listen: " << strerror(errno) << std::endl;
 		return (1);
 	}
 	std::cout << "Server(" << iptos(_address) <<") is now listening on port: " << _port << std::endl;
@@ -83,32 +87,30 @@ int	Server::Listen()
 int	Server::Run()
 {
 	std::map<int, Client>		clients;
-	std::vector<struct pollfd>	clientfds;
+	std::vector<struct pollfd>	fds;
 
+	fds.push_back((struct pollfd){_socket, POLLIN, 0});
 	while (true)
 	{
-		struct pollfd	serverPollfd = {
-			.fd = _socket,
-			.events = POLLIN
-		};
-		int	serverPoll = poll(&serverPollfd, 1, 0);
-
-		if (serverPoll < 0)
+		int	polled = poll(fds.data(), fds.size(), 10);
+		if (polled < 0)
 		{
-			std::cerr << "Server: failed to poll server socket" << std::endl;
+			std::cerr << "Server(l:" << __LINE__ << "): failed to poll clients: " << strerror(errno) << std::endl;
 			continue;
 		}
-		if (serverPoll)
+		if (0 == polled)
+			continue;
+		if (fds[0].revents & POLLIN)
 		{
 			int					client_socket;
 			struct sockaddr_in	client_sin;
-			unsigned int		client_sin_size = sizeof(client_sin);
+			uint32				client_sin_size = sizeof(client_sin);
 
 			Client	newClient;
 			client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
-			if (-1 == client_socket)
+			if (INVALID_SOCKET == client_socket)
 			{
-				std::cout << "Server: failed to accept new client: " << strerror(errno) << std::endl;
+				std::cout << "Server(l:" << __LINE__ << "): failed to accept new client: " << strerror(errno) << std::endl;
 				return (1);
 			}
 
@@ -118,29 +120,22 @@ int	Server::Run()
 
 			struct pollfd client_pollfd;
 			client_pollfd.fd = newClient.getSocket();
-			client_pollfd.events = POLLIN;
-			clientfds.push_back(client_pollfd);
+			client_pollfd.events = POLLIN | POLLOUT;
+			fds.push_back(client_pollfd);
+			continue;
 		}
 
 		if (clients.empty())
 			continue;
 
-		int	polled = poll(clientfds.data(), clientfds.size(), 10);
-		if (polled < 0)
-		{
-			std::cerr << "Server: failed to poll clients: " << strerror(errno) << std::endl;
-			continue;
-		}
-		if (0 == polled)
-			continue;
-		std::vector<struct pollfd>::iterator polledIt = clientfds.begin();
-		while (polledIt != clientfds.end())
+		std::vector<struct pollfd>::iterator polledIt = fds.begin() + 1;
+		while (polledIt != fds.end())
 		{
 			const std::map<int, Client>::iterator clientIt = clients.find(polledIt->fd);
 
 			if (clientIt == clients.end())
 			{
-				polledIt = clientfds.erase(polledIt);
+				polledIt = fds.erase(polledIt);
 				continue;
 			}
 
@@ -149,13 +144,13 @@ int	Server::Run()
 
 			if (polledIt->revents & POLLERR)
 			{
-				socklen_t		err;
-				unsigned int	errsize = sizeof(err);
+				socklen_t	err;
+				uint32		errsize = sizeof(err);
 
 				if (getsockopt(curClient.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
-					std::cerr << "Server: failed to retrieve error for " << curClient << std::endl;
+					std::cerr << "Server(l:" << __LINE__ << "): failed to retrieve error for " << curClient << std::endl;
 				else
-					std::cerr << "Server: an error occurred : " << gai_strerror(err) << std::endl;
+					std::cerr << "Server(l:" << __LINE__ << "): an error occurred : " << strerror(err) << std::endl;
 				disconnected = true;
 			}
 			if (polledIt->revents & (POLLHUP | POLLNVAL))
@@ -165,26 +160,35 @@ int	Server::Run()
 			}
 			if (polledIt->revents & POLLIN)
 			{
-				char	buf[128] = {0};
+				char	buf[BUFFER_SIZE] = {0};
 
-				int	received = recv(curClient.getSocket(), buf, 127, 0);
-				if (-1 == received)
+				int	received = recv(curClient.getSocket(), buf, BUFFER_SIZE - 1, 0);
+				if (INVALID_SOCKET == received)
 				{
-					std::cerr << "Server: failed to receive data from " << curClient << " error: " << strerror(errno) << std::endl;
+					std::cerr << "Server(l:" << __LINE__ << "): failed to receive data from " << curClient << " error: " << strerror(errno) << std::endl;
 					disconnected = true;
 				}
 				if (0 == received)
 					disconnected = true;
 				if (received > 0)
 				{
-					std::cout << "Server: " << curClient << " sent: \"" << buf << "\"" << std::endl;
+					std::cout << "Server: " << curClient << " sent:\n{\n" << buf << "\n}" << std::endl;
+					if (polledIt->revents & POLLOUT)
+					{
+						int	sent = send(curClient.getSocket(), buf, strlen(buf), 0);
+						if (sent < 0 || 0 == sent)
+						{
+							std::cerr << "Server(l:" << __LINE__ << "): failed to send response to: " << curClient << std::endl;
+							disconnected = true;
+						}
+					}
 				}
 			}
 			if (disconnected)
 			{
 				std::cout << "Server: " << curClient << " disconnected" << std::endl;
 				close(curClient.getSocket());
-				polledIt = clientfds.erase(polledIt);
+				polledIt = fds.erase(polledIt);
 				clients.erase(clientIt);
 				continue;
 			}
@@ -198,8 +202,8 @@ int	Server::Send(const std::string &data) const
 {
 	ssize_t	sent_size;
 
-	sent_size = send(_socket, reinterpret_cast<char*>(htons(data.length())), sizeof(short int), 0);
-	if (sent_size != sizeof(short int))
+	sent_size = send(_socket, reinterpret_cast<char*>(htons(data.length())), sizeof(uint16), 0);
+	if (sent_size != sizeof(uint16))
 		return (1);
 	sent_size = send(_socket, data.c_str(), data.length(), 0);
 	if (sent_size < 0 || (size_t)sent_size != data.length())
@@ -209,18 +213,18 @@ int	Server::Send(const std::string &data) const
 
 int	Server::Receive(const Client &client, std::string &data) const
 {
-	unsigned short int	expected_size;
-	int	pending = recv(client.getSocket(), &expected_size, sizeof(short int), 0);
+	uint16	expected_size;
+	int	pending = recv(client.getSocket(), &expected_size, sizeof(uint16), 0);
 	if (pending < 0)
 	{
-		std::cout << "Server: failed to receive data: " << strerror(errno) << std::endl;
+		std::cout << "Server(l:" << __LINE__ << "): failed to receive data: " << strerror(errno) << std::endl;
 		return (-1);
 	}
 	if (0 == pending)
 		return (0);
-	if (pending != sizeof(short int))
+	if (pending != sizeof(uint16))
 	{
-		std::cout << "Server: received wrong amount of byte" << std::endl;
+		std::cout << "Server(l:" << __LINE__ << "): received wrong amount of byte" << std::endl;
 		return (-1);
 	}
 
@@ -235,7 +239,7 @@ int	Server::Receive(const Client &client, std::string &data) const
 		int tmp = recv(client.getSocket(), (void *)(data.c_str() + received_size), expected_size - received_size, 0);
 		if (tmp < 0)
 		{
-			std::cout << "Server: failed to receive data: " << strerror(errno) << std::endl;
+			std::cout << "Server(l:" << __LINE__ << "): failed to receive data: " << strerror(errno) << std::endl;
 			data.clear();
 			return (-1);
 		}
@@ -246,12 +250,12 @@ int	Server::Receive(const Client &client, std::string &data) const
 	return (received_size);
 }
 
-unsigned int		Server::getAddress() const
+uint32	Server::getAddress() const
 {
 	return (_address);
 }
 
-unsigned short int	Server::getPort() const
+uint16	Server::getPort() const
 {
 	return (_port);
 }

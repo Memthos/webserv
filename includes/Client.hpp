@@ -3,10 +3,9 @@
 
 # include <iostream>
 # include <cstring>
-# include <unistd.h>
-# include <cerrno>
 
 # include "IDevice.hpp"
+# include "types.hpp"
 # include "utils.hpp"
 
 class Client : public IDevice
@@ -18,9 +17,9 @@ class Client : public IDevice
 		Client	&operator=(const Client &other);
 		~Client();
 
-		unsigned int		getAddress() const;
-		unsigned short int	getPort() const;
-		int					getSocket() const;
+		uint32	getAddress() const;
+		uint16	getPort() const;
+		int		getSocket() const;
 };
 
 std::ostream	&operator<<(std::ostream &os, const Client &client);
