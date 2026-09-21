@@ -80,7 +80,9 @@ void	Server::Stop()
 }
 
 int	Server::Run()
-{	
+{
+	if (INVALID_SOCKET == _socket)
+		return (1);
 	fds.push_back((struct pollfd){_socket, POLLIN, 0});
 	while (true)
 	{
