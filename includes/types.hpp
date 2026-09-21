@@ -3,6 +3,8 @@
 
 # define INVALID_SOCKET -1
 
+# define BUFFER_SIZE 1024
+
 typedef unsigned int		uint32;
 typedef unsigned short int	uint16;
 typedef unsigned char		uint8;
