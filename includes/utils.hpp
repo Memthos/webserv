@@ -5,7 +5,7 @@
 # include <sstream>
 # include "types.hpp"
 
-std::string	iptos(unsigned int addr);
+std::string	iptos(uint32 addr);
 
 uint32		stoip(std::string addr);
 

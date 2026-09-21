@@ -1,12 +1,12 @@
 #include "utils.hpp"
 
-std::string	iptos(unsigned int	addr)
+std::string	iptos(uint32	addr)
 {
-	const unsigned int	ip_size = 4;
+	const uint32		ip_size = 4;
 	std::string			ip;
 	std::stringstream	ss(ip);
 
-	for (unsigned int i = 0; i < ip_size; ++i)
+	for (uint32 i = 0; i < ip_size; ++i)
 	{
 		ss << ((addr >> (24 - 8 * i)) & 0xFF);
 		if (i < ip_size - 1)
