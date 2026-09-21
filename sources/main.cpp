@@ -7,6 +7,6 @@ int	main(int ac, char **av)
 {
 	Server	serv(ac > 1 ? av[1] : "default");
 
-	// serv.Run();
+	serv.Run();
 	return (0);
 }
