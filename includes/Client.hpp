@@ -3,8 +3,6 @@
 
 # include <iostream>
 # include <cstring>
-# include <unistd.h>
-# include <cerrno>
 
 # include "IDevice.hpp"
 # include "utils.hpp"
