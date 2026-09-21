@@ -18,6 +18,8 @@
 # include "types.hpp"
 # include "utils.hpp"
 
+# define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
+
 typedef struct s_location
 {
 	std::string					path;
