@@ -179,58 +179,6 @@ int	Server::Run()
 	return (0);
 }
 
-int	Server::Send(const std::string &data) const
-{
-	ssize_t	sent_size;
-
-	sent_size = send(_socket, reinterpret_cast<char*>(htons(data.length())), sizeof(uint16), 0);
-	if (sent_size != sizeof(uint16))
-		return (1);
-	sent_size = send(_socket, data.c_str(), data.length(), 0);
-	if (sent_size < 0 || (size_t)sent_size != data.length())
-		return (1);
-	return (0);
-}
-
-int	Server::Receive(const Client &client, std::string &data) const
-{
-	uint16	expected_size;
-	int	pending = recv(client.getSocket(), &expected_size, sizeof(uint16), 0);
-	if (pending < 0)
-	{
-		std::cout << "Server(l:" << __LINE__ << "): failed to receive data: " << strerror(errno) << std::endl;
-		return (-1);
-	}
-	if (0 == pending)
-		return (0);
-	if (pending != sizeof(uint16))
-	{
-		std::cout << "Server(l:" << __LINE__ << "): received wrong amount of byte" << std::endl;
-		return (-1);
-	}
-
-	expected_size = ntohs(expected_size);
-	std::cout << "Waiting to receive " << expected_size << " bytes" << std::endl;
-	data.clear();
-	data.resize(expected_size);
-
-	int	received_size = 0;
-	while (received_size < expected_size)
-	{
-		int tmp = recv(client.getSocket(), (void *)(data.c_str() + received_size), expected_size - received_size, 0);
-		if (tmp < 0)
-		{
-			std::cout << "Server(l:" << __LINE__ << "): failed to receive data: " << strerror(errno) << std::endl;
-			data.clear();
-			return (-1);
-		}
-		if (0 == tmp)
-			return (0);
-		received_size += tmp;
-	}
-	return (received_size);
-}
-
 uint32	Server::getAddress() const
 {
 	return (_address);

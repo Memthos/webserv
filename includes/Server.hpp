@@ -60,9 +60,6 @@ class Server : public IDevice
 
 		int	Run();
 
-		int	Send(const std::string &data) const;
-		int	Receive(const Client &client, std::string &data) const;
-
 		uint32	getAddress() const;
 		uint16	getPort() const;
 		int		getSocket() const;
