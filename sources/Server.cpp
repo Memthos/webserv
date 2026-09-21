@@ -121,7 +121,7 @@ int	Server::Run()
 		{
 			int					client_socket;
 			struct sockaddr_in	client_sin;
-			unsigned int		client_sin_size = sizeof(client_sin);
+			uint32				client_sin_size = sizeof(client_sin);
 
 			Client	newClient;
 			client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
@@ -161,8 +161,8 @@ int	Server::Run()
 
 			if (polledIt->revents & POLLERR)
 			{
-				socklen_t		err;
-				unsigned int	errsize = sizeof(err);
+				socklen_t	err;
+				uint32		errsize = sizeof(err);
 
 				if (getsockopt(curClient.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
 					std::cerr << "Server(l:" << __LINE__ << "): failed to retrieve error for " << curClient << std::endl;
@@ -219,8 +219,8 @@ int	Server::Send(const std::string &data) const
 {
 	ssize_t	sent_size;
 
-	sent_size = send(_socket, reinterpret_cast<char*>(htons(data.length())), sizeof(short int), 0);
-	if (sent_size != sizeof(short int))
+	sent_size = send(_socket, reinterpret_cast<char*>(htons(data.length())), sizeof(uint16), 0);
+	if (sent_size != sizeof(uint16))
 		return (1);
 	sent_size = send(_socket, data.c_str(), data.length(), 0);
 	if (sent_size < 0 || (size_t)sent_size != data.length())
@@ -230,8 +230,8 @@ int	Server::Send(const std::string &data) const
 
 int	Server::Receive(const Client &client, std::string &data) const
 {
-	unsigned short int	expected_size;
-	int	pending = recv(client.getSocket(), &expected_size, sizeof(short int), 0);
+	uint16	expected_size;
+	int	pending = recv(client.getSocket(), &expected_size, sizeof(uint16), 0);
 	if (pending < 0)
 	{
 		std::cout << "Server(l:" << __LINE__ << "): failed to receive data: " << strerror(errno) << std::endl;
@@ -239,7 +239,7 @@ int	Server::Receive(const Client &client, std::string &data) const
 	}
 	if (0 == pending)
 		return (0);
-	if (pending != sizeof(short int))
+	if (pending != sizeof(uint16))
 	{
 		std::cout << "Server(l:" << __LINE__ << "): received wrong amount of byte" << std::endl;
 		return (-1);
@@ -267,12 +267,12 @@ int	Server::Receive(const Client &client, std::string &data) const
 	return (received_size);
 }
 
-unsigned int		Server::getAddress() const
+uint32	Server::getAddress() const
 {
 	return (_address);
 }
 
-unsigned short int	Server::getPort() const
+uint16	Server::getPort() const
 {
 	return (_port);
 }

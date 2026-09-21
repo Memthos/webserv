@@ -14,6 +14,7 @@
 
 # include "IDevice.hpp"
 # include "Client.hpp"
+# include "types.hpp"
 # include "utils.hpp"
 
 typedef struct s_location
@@ -31,15 +32,15 @@ typedef struct s_config
 	s_config();
 	s_config(const std::string &config_name);
 
-	bool								error;
-	unsigned int						address;
-	unsigned short int					port;
-	std::string							servername;
-	std::map<unsigned int, std::string>	error_page;
-	unsigned int						client_max_body_size;
-	std::string							root;
-	std::string							index;
-	std::vector<t_location>				locations;
+	bool							error;
+	uint32							address;
+	uint16							port;
+	std::string						servername;
+	std::map<uint32, std::string>	error_page;
+	uint32							client_max_body_size;
+	std::string						root;
+	std::string						index;
+	std::vector<t_location>			locations;
 }	t_config;
 
 class Server : public IDevice
@@ -61,9 +62,9 @@ class Server : public IDevice
 		int	Send(const std::string &data) const;
 		int	Receive(const Client &client, std::string &data) const;
 
-		unsigned int		getAddress() const;
-		unsigned short int	getPort() const;
-		int					getSocket() const;
+		uint32	getAddress() const;
+		uint16	getPort() const;
+		int		getSocket() const;
 };
 
 #endif
