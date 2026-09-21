@@ -56,7 +56,7 @@ Server::~Server()
 
 int	Server::setSignals()
 {
-	if (0 != signal(SIGINT, &sigInterrupt))
+	if (0 != signal(SIGINT, SIG_IGN))
 		return (1);
 	if (0 != signal(SIGQUIT, SIG_IGN))
 		return (1);
