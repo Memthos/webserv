@@ -1,20 +1,5 @@
 #include "Server.hpp"
 
-static t_location	parse_location(std::ifstream &file, const std::string &path)
-{
-	t_location	location;
-	if (file.is_open())
-		(void)path;
-	return (location);
-}
-
-static std::map<uint16, std::string>	parse_error_page()
-{
-	std::map<uint16, std::string>	pages;
-
-	return (pages);
-}
-
 static std::vector<std::string>	split(const std::string &str, char delim = ' ')
 {
 	std::stringstream			ss(str);
@@ -34,6 +19,61 @@ static std::vector<std::string>	split(const std::string &str, char delim = ' ')
 			splitted.push_back(word);
 	}
 	return (splitted);
+}
+
+static t_location	parse_location(std::ifstream &file, const std::string &in)
+{
+	t_location					location;
+	std::vector<std::string>	splitted;
+	std::string					line;
+
+	location.path = in;
+
+	while (std::getline(file, line))
+	{
+		if (line.empty())
+			continue ;
+		else if (line.find_first_of(";") == std::string::npos)
+			throw ConfigError();
+		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
+		if (splitted.size() == 1 && splitted.front() == "}")
+			return (location);
+		else
+		{
+			if (splitted.front() == "allow_methods" && splitted.size() > 1)
+			{
+				for (std::size_t i = 1; i < splitted.size() - 1; i++)
+					location.allow_methods.push_back(splitted.at(i));
+			}
+			else if (splitted.front() == "return" && splitted.size() == 2)
+				location.redirection = splitted.at(1);
+			else if (splitted.front() == "root" && splitted.size() == 2)
+				location.root = splitted.at(1);
+			else if (splitted.front() == "autoindex" && splitted.size() == 2)
+			{
+				if (splitted.at(1) == "on")
+					location.autoindex = true;
+				else if (splitted.at(1) == "off")
+					location.autoindex = false;
+				else
+					throw ConfigError();
+			}
+			else if (splitted.front() == "index" && splitted.size() == 2)
+				location.index = splitted.at(1);
+			else if (splitted.front() == "sendfile" && splitted.size() > 1)
+			{
+				if (splitted.at(1) == "on" && splitted.size() == 3)
+					location.sendfile.insert(std::make_pair(true, splitted.at(2)));
+				else if (splitted.at(1) == "off" && splitted.size() == 2)
+					location.sendfile.insert(std::make_pair(false, ""));
+				else
+					throw ConfigError();
+			}
+			else
+				throw ConfigError();
+		}
+	}
+	throw ConfigError();
 }
 
 s_config::s_config()
@@ -61,7 +101,7 @@ s_config::s_config(const std::string &config_name)
 		if (line.empty())
 			continue ;
 		else if (line.find_first_of("{};") == std::string::npos)
-			break ;
+			throw ConfigError();
 		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
 		if (splitted.size() == 1 && splitted.front() == "}" && true == in_config)
 			return ;
@@ -82,24 +122,37 @@ s_config::s_config(const std::string &config_name)
 				std::stringstream	ss(splitted.at(1));
 				if (ss >> port)
 					throw ConfigError();
+				else if (false == ss.eof())
+					throw ConfigError();
 			}
 			else if (splitted.front() == "host" && splitted.size() == 2)
 				address = stoip(splitted.at(1));
 			else if (splitted.front() == "server_name" && splitted.size() == 2)
 				servername = splitted.at(1);
-			else if (splitted.front() == "error_page" && splitted.size() > 2)
+			else if (splitted.front() == "error_page" && splitted.size() == 3)
 			{
-				std::map<uint16, std::string>	tmp = parse_error_page();
-				error_page.insert(tmp.begin(), tmp.end());
+				std::stringstream	ss(splitted.at(1));
+				uint16				value;
+				if (ss >> value)
+					throw ConfigError();
+				else if (false == ss.eof())
+					throw ConfigError();
+				error_page.insert(std::make_pair(value, splitted.at(2)));
 			}
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
-				client_max_body_size = 1024;
+			{
+				std::stringstream	ss(splitted.at(1));
+				if (ss >> client_max_body_size)
+					throw ConfigError();
+				else if (false == ss.eof())
+					throw ConfigError();
+			}
 			else if (splitted.front() == "root" && splitted.size() == 2)
 				servername = splitted.at(1);
 			else if (splitted.front() == "index" && splitted.size() == 2)
 				servername = splitted.at(1);
 			else
-				break ;
+				throw ConfigError();
 		}
 	}
 	throw ConfigError();

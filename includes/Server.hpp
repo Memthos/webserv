@@ -20,6 +20,7 @@
 
 typedef struct s_location
 {
+	std::string					path;
 	std::vector<std::string>	allow_methods;
 	std::string					redirection;
 	std::string					root;
@@ -37,7 +38,7 @@ typedef struct s_config
 	unsigned int								address;
 	uint16										port;
 	std::string									servername;
-	std::map<uint16, std::string>	error_page;
+	std::map<uint16, std::string>				error_page;
 	unsigned int								client_max_body_size;
 	std::string									root;
 	std::string									index;
