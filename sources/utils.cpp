@@ -15,3 +15,18 @@ std::string	iptos(unsigned int	addr)
 	ss >> ip;
 	return (ip);
 }
+
+uint32		stoip(std::string addr)
+{
+	std::stringstream	ss(addr);
+	uint32	ip = 0;
+	uint16	a;
+	uint16	b;
+	uint16	c;
+	uint16	d;
+	char	delim;
+
+	if (ss >> a >> delim >> b >> delim >> c >> delim >> d)
+		ip = a << 24 | b << 16 | c << 8 | d;
+	return (ip);
+}
