@@ -4,6 +4,8 @@
 # include <string>
 # include <sstream>
 
-std::string	iptos(unsigned int	addr);
+std::string	iptos(unsigned int addr);
+
+std::string	stoip(std::string addr);
 
 #endif
