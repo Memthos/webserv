@@ -15,8 +15,3 @@ std::string	iptos(unsigned int	addr)
 	ss >> ip;
 	return (ip);
 }
-
-void	sigInterrupt(int sig)
-{
-	(void)sig;
-}

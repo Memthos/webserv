@@ -6,6 +6,4 @@
 
 std::string	iptos(unsigned int	addr);
 
-void	sigInterrupt(int sig);
-
 #endif
