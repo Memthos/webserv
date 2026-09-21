@@ -189,7 +189,7 @@ int	Server::Run()
 					disconnected = true;
 				if (received > 0)
 				{
-					std::cout << "Server: " << curClient << " sent: \"" << buf << "\"" << std::endl;
+					std::cout << "Server: " << curClient << " sent:\n{\n" << buf << "\n}" << std::endl;
 					if (polledIt->revents & POLLOUT)
 					{
 						int	sent = send(curClient.getSocket(), buf, strlen(buf), 0);
