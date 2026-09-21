@@ -1,4 +1,4 @@
-#include "utils.hpp"
+#include "Server.hpp"
 
 std::string	iptos(uint32	addr)
 {
@@ -26,7 +26,15 @@ uint32		stoip(std::string addr)
 	uint16	d;
 	char	delim;
 
+	if (addr.find_first_not_of("0123456789.") != std::string::npos)
+		throw ConfigError();
 	if (ss >> a >> delim >> b >> delim >> c >> delim >> d)
+	{
+		if (a > 255 || b > 255 || c > 255)
+			throw ConfigError();
 		ip = a << 24 | b << 16 | c << 8 | d;
-	return (ip);
+		return (ip);
+	}
+	throw ConfigError();
+
 }

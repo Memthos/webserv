@@ -60,7 +60,7 @@ s_config::s_config(const std::string &config_name)
 	{
 		if (line.empty())
 			continue ;
-		else if (line[line.length() - 1] != '{' && line[line.length() - 1] != '}' && line[line.length() - 1] != ';')
+		else if (line.find_first_of("{};") == std::string::npos)
 			break ;
 		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
 		if (splitted.size() == 1 && splitted.front() == "}" && true == in_config)
@@ -78,9 +78,13 @@ s_config::s_config(const std::string &config_name)
 		else if (true == in_config)
 		{
 			if (splitted.front() == "listen" && splitted.size() == 2)
-				port = 6969;
+			{
+				std::stringstream	ss(splitted.at(1));
+				if (ss >> port)
+					throw ConfigError();
+			}
 			else if (splitted.front() == "host" && splitted.size() == 2)
-				address = 0x7f000001;
+				address = stoip(splitted.at(1));
 			else if (splitted.front() == "server_name" && splitted.size() == 2)
 				servername = splitted.at(1);
 			else if (splitted.front() == "error_page" && splitted.size() > 2)

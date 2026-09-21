@@ -35,7 +35,7 @@ typedef struct s_config
 
 	bool										error;
 	unsigned int								address;
-	unsigned short int							port;
+	uint16										port;
 	std::string									servername;
 	std::map<uint16, std::string>	error_page;
 	unsigned int								client_max_body_size;
