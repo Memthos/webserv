@@ -50,10 +50,7 @@ class Server : public IDevice
 	private:
 		t_config	config;
 
-		int			setSignals();
-		int			GenerateSocket();
-		int			BindSocket();
-		int			Listen();
+		int	Start();
 
 	public:
 		Server(const std::string &config_name);

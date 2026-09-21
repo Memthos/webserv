@@ -21,14 +21,7 @@ Server::Server(const std::string &config_name)
 			.s_addr = htonl(_address)
 		}
 	};
-	if (setSignals())
-		return ;
-	if (INVALID_SOCKET == GenerateSocket())
-		return ;
-	if (BindSocket())
-		return ;
-	if (Listen())
-		return ;
+	Start();
 	return ;
 }
 
@@ -37,44 +30,33 @@ Server::~Server()
 	close(_socket);
 }
 
-int	Server::setSignals()
+int	Server::Start()
 {
 	if (0 != std::signal(SIGINT, SIG_IGN))
 		return (1);
 	if (0 != std::signal(SIGQUIT, SIG_IGN))
 		return (1);
-	return (0);
-}
 
-int	Server::GenerateSocket()
-{
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
 	{
 		std::cerr << "Server(l:" << __LINE__ << "): failed to generate socket: "  << strerror(errno) << std::endl;
-		return (-1);
+		return (1);
 	}
+
 	int	enable = 1;
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
 	{
 		std::cout << "Server(l:" << __LINE__ << "): failed to set socket opt: " << strerror(errno) << std::endl;
-		return (-1);
+		return (1);
 	}
-	return (_socket);
-}
 
-int	Server::BindSocket()
-{
 	if (0 != bind(_socket, (struct sockaddr *)&_sin, sizeof(_sin)))
 	{
 		std::cerr << "Server(l:" << __LINE__ << "): failed to bind socket to " << iptos(_address) << " on port " << _port << ": " << strerror(errno) << std::endl;
 		return (1);
 	}
-	return (0);
-}
 
-int	Server::Listen()
-{
 	if (0 != listen(_socket, 1))
 	{
 		std::cerr << "Server(l:" << __LINE__ << "): failed to listen: " << strerror(errno) << std::endl;
