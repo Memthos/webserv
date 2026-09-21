@@ -56,9 +56,9 @@ Server::~Server()
 
 int	Server::setSignals()
 {
-	if (0 != signal(SIGINT, SIG_IGN))
+	if (0 != std::signal(SIGINT, SIG_IGN))
 		return (1);
-	if (0 != signal(SIGQUIT, SIG_IGN))
+	if (0 != std::signal(SIGQUIT, SIG_IGN))
 		return (1);
 	return (0);
 }
