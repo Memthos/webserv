@@ -40,7 +40,7 @@ Server::Server(const std::string &config_name)
 	};
 	if (setSignals())
 		return ;
-	if (-1 == GenerateSocket())
+	if (INVALID_SOCKET == GenerateSocket())
 		return ;
 	if (BindSocket())
 		return ;
@@ -66,7 +66,7 @@ int	Server::setSignals()
 int	Server::GenerateSocket()
 {
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
-	if (-1 == _socket)
+	if (INVALID_SOCKET == _socket)
 	{
 		std::cerr << "Server(l:" << __LINE__ << "): failed to generate socket: "  << strerror(errno) << std::endl;
 		return (-1);
@@ -125,7 +125,7 @@ int	Server::Run()
 
 			Client	newClient;
 			client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
-			if (-1 == client_socket)
+			if (INVALID_SOCKET == client_socket)
 			{
 				std::cout << "Server(l:" << __LINE__ << "): failed to accept new client: " << strerror(errno) << std::endl;
 				return (1);
@@ -180,7 +180,7 @@ int	Server::Run()
 				char	buf[128] = {0};
 
 				int	received = recv(curClient.getSocket(), buf, 127, 0);
-				if (-1 == received)
+				if (INVALID_SOCKET == received)
 				{
 					std::cerr << "Server(l:" << __LINE__ << "): failed to receive data from " << curClient << " error: " << strerror(errno) << std::endl;
 					disconnected = true;
