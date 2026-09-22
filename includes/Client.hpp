@@ -5,14 +5,13 @@
 # include <cstring>
 
 # include "IDevice.hpp"
-# include "types.hpp"
 # include "utils.hpp"
 
 class Client : public IDevice
 {
 	public:
 		Client();
-		Client(int sock, struct sockaddr_in sin);
+		Client(int sock, sockaddr_in sin);
 		Client(const Client &other);
 		Client	&operator=(const Client &other);
 		~Client();

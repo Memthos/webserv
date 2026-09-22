@@ -6,7 +6,7 @@ Server::Server(const std::string &config_name)
 	{
 		try
 		{
-			config = s_config(config_name);
+			_config = s_config(config_name);
 		}
 		catch (std::exception &e)
 		{
@@ -14,8 +14,8 @@ Server::Server(const std::string &config_name)
 		}
 	}
 	_socket = INVALID_SOCKET;
-	_address = config.address; _port = config.port;
-	_sin = (struct sockaddr_in){
+	_address = _config.address; _port = _config.port;
+	_sin = (sockaddr_in){
 		.sin_family = AF_INET,
 		.sin_port = htons(_port),
 		.sin_addr = {
@@ -51,7 +51,7 @@ int	Server::Start()
 		return (1);
 	}
 
-	if (0 != bind(_socket, (struct sockaddr *)&_sin, sizeof(_sin)))
+	if (0 != bind(_socket, (sockaddr *)&_sin, sizeof(_sin)))
 	{
 		SERVER_ERROR("failed to bind socket to " << iptos(_address) << " on port " << _port);
 		return (1);
@@ -68,14 +68,14 @@ int	Server::Start()
 
 void	Server::Stop()
 {
-	std::vector<struct pollfd>::iterator fdsIt = fds.begin() + 1;
-	while (fdsIt != fds.end())
+	std::vector<pollfd>::iterator clientFdsIt = _clientFds.begin() + 1;
+	while (clientFdsIt != _clientFds.end())
 	{
-		close(fdsIt->fd);
-		fdsIt->fd = INVALID_SOCKET;
+		close(clientFdsIt->fd);
+		clientFdsIt->fd = INVALID_SOCKET;
 	}
-	fds.clear();
-	clients.clear();
+	_clientFds.clear();
+	_clients.clear();
 	if (INVALID_SOCKET != _socket)
 		close(_socket);
 	_socket = INVALID_SOCKET;
@@ -86,25 +86,25 @@ int	Server::Run()
 {
 	if (INVALID_SOCKET == _socket)
 		return (1);
-	fds.push_back((struct pollfd){_socket, POLLIN, 0});
+	_clientFds.push_back((pollfd){_socket, POLLIN, 0});
 	while (true)
 	{
-		int	polled = poll(fds.data(), fds.size(), 10);
+		int	polled = poll(_clientFds.data(), _clientFds.size(), 10);
 		if (polled < 0)
 		{
-			SERVER_ERROR("failed to poll clients");
+			SERVER_ERROR("failed to poll _clients");
 			continue;
 		}
 		if (0 == polled)
 			continue;
-		if (fds[0].revents & POLLIN)
+		if (_clientFds[0].revents & POLLIN)
 		{
-			int					client_socket;
-			struct sockaddr_in	client_sin;
-			uint32				client_sin_size = sizeof(client_sin);
-
+			int			client_socket;
+			sockaddr_in	client_sin;
+			uint32		client_sin_size = sizeof(client_sin);
+			
 			Client	newClient;
-			client_socket = accept(_socket, (struct sockaddr *)&client_sin, &client_sin_size);
+			client_socket = accept(_socket, (sockaddr *)&client_sin, &client_sin_size);
 			if (INVALID_SOCKET == client_socket)
 			{
 				SERVER_ERROR("failed to accept new client");
@@ -113,26 +113,26 @@ int	Server::Run()
 
 			newClient = Client(client_socket, client_sin);
 			std::cout << "Server: " << newClient << " connected" << std::endl;
-			clients[newClient.getSocket()] = newClient;
+			_clients[newClient.getSocket()] = newClient;
 
-			struct pollfd client_pollfd;
+			pollfd client_pollfd;
 			client_pollfd.fd = newClient.getSocket();
 			client_pollfd.events = POLLIN | POLLOUT;
-			fds.push_back(client_pollfd);
+			_clientFds.push_back(client_pollfd);
 			continue;
 		}
 
-		if (clients.empty())
+		if (_clients.empty())
 			continue;
 
-		std::vector<struct pollfd>::iterator polledIt = fds.begin() + 1;
-		while (polledIt != fds.end())
+		std::vector<pollfd>::iterator polledIt = _clientFds.begin() + 1;
+		while (polledIt != _clientFds.end())
 		{
-			const std::map<int, Client>::iterator clientIt = clients.find(polledIt->fd);
+			const std::map<int, Client>::iterator clientIt = _clients.find(polledIt->fd);
 
-			if (clientIt == clients.end())
+			if (clientIt == _clients.end())
 			{
-				polledIt = fds.erase(polledIt);
+				polledIt = _clientFds.erase(polledIt);
 				continue;
 			}
 
@@ -184,8 +184,8 @@ int	Server::Run()
 			{
 				std::cout << "Server: " << curClient << " disconnected" << std::endl;
 				close(curClient.getSocket());
-				polledIt = fds.erase(polledIt);
-				clients.erase(clientIt);
+				polledIt = _clientFds.erase(polledIt);
+				_clients.erase(clientIt);
 				continue;
 			}
 			++polledIt;

@@ -2,14 +2,15 @@
 # define IDEVICE_HPP
 
 # include <arpa/inet.h>
+# include "types.hpp"
 
 class IDevice
 {
 	protected:
-		unsigned int		_address;
-		unsigned short int	_port;
-		int					_socket;
-		struct sockaddr_in	_sin;
+		uint32		_address;
+		uint16		_port;
+		int			_socket;
+		sockaddr_in	_sin;
 	public:
 		virtual ~IDevice() {}
 		virtual unsigned int		getAddress() const = 0;

@@ -15,7 +15,6 @@
 
 # include "IDevice.hpp"
 # include "Client.hpp"
-# include "types.hpp"
 # include "utils.hpp"
 
 # define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
@@ -50,10 +49,10 @@ typedef struct s_config
 class Server : public IDevice
 {
 	private:
-		t_config	config;
+		t_config	_config;
 
-		std::map<int, Client>		clients;
-		std::vector<struct pollfd>	fds;
+		std::map<int, Client>	_clients;
+		std::vector<pollfd>		_clientFds;
 
 	public:
 		Server(const std::string &config_name);

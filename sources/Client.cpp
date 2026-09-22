@@ -5,11 +5,11 @@ Client::Client()
 	_socket = -1;
 	_address = 0;
 	_port = 0;
-	std::memset(&_sin, 0, sizeof(struct sockaddr_in));
+	std::memset(&_sin, 0, sizeof(sockaddr_in));
 	return ;
 }
 
-Client::Client(int sock, struct sockaddr_in sin)
+Client::Client(int sock, sockaddr_in sin)
 {
 	if (-1 == sock)
 	{
@@ -31,7 +31,7 @@ Client::Client(const Client &other)
 		_socket = other.getSocket();
 		_address = other.getAddress();
 		_port = other.getPort();
-		_sin = (struct sockaddr_in){
+		_sin = (sockaddr_in){
 			.sin_family = AF_INET,
 			.sin_port = htons(_port),
 			.sin_addr = {
@@ -49,7 +49,7 @@ Client	&Client::operator=(const Client &other)
 		_socket = other.getSocket();
 		_address = other.getAddress();
 		_port = other.getPort();
-		_sin = (struct sockaddr_in){
+		_sin = (sockaddr_in){
 			.sin_family = AF_INET,
 			.sin_port = htons(_port),
 			.sin_addr = {
