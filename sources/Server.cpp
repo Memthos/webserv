@@ -43,6 +43,7 @@ int	Server::Start()
 		SERVER_ERROR("failed to generate socket");
 		return (1);
 	}
+	_clientFds.push_back((pollfd){_socket, POLLIN, 0});
 
 	int	enable = 1;
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
@@ -86,7 +87,6 @@ int	Server::Run()
 {
 	if (INVALID_SOCKET == _socket)
 		return (1);
-	_clientFds.push_back((pollfd){_socket, POLLIN, 0});
 	while (true)
 	{
 		int	polled = poll(_clientFds.data(), _clientFds.size(), 10);
