@@ -85,6 +85,8 @@ void	Server::Stop()
 
 int	Server::Run()
 {
+	bool	newClientAccepted = false;
+
 	if (INVALID_SOCKET == _socket)
 		return (1);
 	while (true)
@@ -97,7 +99,7 @@ int	Server::Run()
 		}
 		if (0 == polled)
 			continue;
-		if (_clientFds[0].revents & POLLIN)
+		if (_clientFds[0].revents & POLLIN && !newClientAccepted)
 		{
 			int			client_socket;
 			sockaddr_in	client_sin;
@@ -119,9 +121,11 @@ int	Server::Run()
 			client_pollfd.fd = newClient.getSocket();
 			client_pollfd.events = POLLIN | POLLOUT;
 			_clientFds.push_back(client_pollfd);
+			newClientAccepted = true;
 			continue;
 		}
 
+		newClientAccepted = false;
 		if (_clients.empty())
 			continue;
 
