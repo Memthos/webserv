@@ -142,7 +142,7 @@ int	Server::Run()
 			}
 			if (polledIt->revents & POLLIN)
 			{
-				if (Receive(curClient, *polledIt))
+				if (Receive(curClient))
 					disconnected = true;
 			}
 			if (disconnected)
@@ -183,7 +183,7 @@ int	Server::AcceptClient()
 	return (0);
 }
 
-int	Server::Receive(const Client &client, pollfd clientPollFd)
+int	Server::Receive(const Client &client)
 {
 	char	buf[BUFFER_SIZE] = {0};
 
