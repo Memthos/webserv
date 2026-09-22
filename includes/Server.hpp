@@ -54,6 +54,9 @@ class Server : public IDevice
 		std::map<int, Client>	_clients;
 		std::vector<pollfd>		_clientFds;
 
+		int	AcceptClient();
+		int Receive(const Client &client, pollfd clientPollFd);
+
 	public:
 		Server(const std::string &config_name);
 		~Server();

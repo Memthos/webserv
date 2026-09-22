@@ -101,26 +101,8 @@ int	Server::Run()
 			continue;
 		if (_clientFds[0].revents & POLLIN && !newClientAccepted)
 		{
-			int			client_socket;
-			sockaddr_in	client_sin;
-			uint32		client_sin_size = sizeof(client_sin);
-			
-			Client	newClient;
-			client_socket = accept(_socket, (sockaddr *)&client_sin, &client_sin_size);
-			if (INVALID_SOCKET == client_socket)
-			{
-				SERVER_ERROR("failed to accept new client");
-				return (1);
-			}
-
-			newClient = Client(client_socket, client_sin);
-			std::cout << "Server: " << newClient << " connected" << std::endl;
-			_clients[newClient.getSocket()] = newClient;
-
-			pollfd client_pollfd;
-			client_pollfd.fd = newClient.getSocket();
-			client_pollfd.events = POLLIN | POLLOUT;
-			_clientFds.push_back(client_pollfd);
+			if (AcceptClient())
+				continue;
 			newClientAccepted = true;
 			continue;
 		}
@@ -160,29 +142,8 @@ int	Server::Run()
 			}
 			if (polledIt->revents & POLLIN)
 			{
-				char	buf[BUFFER_SIZE] = {0};
-
-				int	received = recv(curClient.getSocket(), buf, BUFFER_SIZE - 1, 0);
-				if (INVALID_SOCKET == received)
-				{
-					SERVER_ERROR("failed to receive data from " << curClient);
+				if (Receive(curClient, *polledIt))
 					disconnected = true;
-				}
-				if (0 == received)
-					disconnected = true;
-				if (received > 0)
-				{
-					std::cout << "Server: " << curClient << " sent:\n{\n" << buf << "\n}" << std::endl;
-					if (polledIt->revents & POLLOUT)
-					{
-						int	sent = send(curClient.getSocket(), buf, strlen(buf), 0);
-						if (sent < 0 || 0 == sent)
-						{
-							SERVER_ERROR("failed to send response to: " << curClient);
-							disconnected = true;
-						}
-					}
-				}
 			}
 			if (disconnected)
 			{
@@ -194,6 +155,49 @@ int	Server::Run()
 			}
 			++polledIt;
 		}
+	}
+	return (0);
+}
+
+int	Server::AcceptClient()
+{
+	int			socket;
+	sockaddr_in	sin;
+	uint32		size = sizeof(sin);
+	
+	socket = accept(_socket, (sockaddr *)&sin, &size);
+	if (INVALID_SOCKET == socket)
+	{
+		SERVER_ERROR("failed to accept new client");
+		return (1);
+	}
+
+	Client newClient(socket, sin);
+	std::cout << "Server: " << newClient << " connected" << std::endl;
+	_clients[newClient.getSocket()] = newClient;
+
+	pollfd client_pollfd;
+	client_pollfd.fd = newClient.getSocket();
+	client_pollfd.events = POLLIN | POLLOUT;
+	_clientFds.push_back(client_pollfd);
+	return (0);
+}
+
+int	Server::Receive(const Client &client, pollfd clientPollFd)
+{
+	char	buf[BUFFER_SIZE] = {0};
+
+	int	received = recv(client.getSocket(), buf, BUFFER_SIZE - 1, 0);
+	if (INVALID_SOCKET == received)
+	{
+		SERVER_ERROR("failed to receive data from " << client);
+		return (1);
+	}
+	if (0 == received)
+		return (1);
+	if (received > 0)
+	{
+		std::cout << "Server: " << client << " sent:\n{\n" << buf << "\n}" << std::endl;
 	}
 	return (0);
 }
