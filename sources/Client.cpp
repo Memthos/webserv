@@ -31,7 +31,6 @@ Client::Client(const Client &other)
 		_socket = other.getSocket();
 		_address = other.getAddress();
 		_port = other.getPort();
-		_pollfd = other.getPollfd();
 		_sin = (sockaddr_in){
 			.sin_family = AF_INET,
 			.sin_port = htons(_port),
@@ -50,7 +49,6 @@ Client	&Client::operator=(const Client &other)
 		_socket = other.getSocket();
 		_address = other.getAddress();
 		_port = other.getPort();
-		_pollfd = other.getPollfd();
 		_sin = (sockaddr_in){
 			.sin_family = AF_INET,
 			.sin_port = htons(_port),
