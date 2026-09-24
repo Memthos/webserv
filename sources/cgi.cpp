@@ -3,9 +3,10 @@
 #include <cerrno>
 #include <unistd.h>
 #include <sys/wait.h>
+#include "Server.hpp"
 #include "Client.hpp"
 
-int	exec_cgi(const Client &dst, const std::string path)
+int	exec_cgi(const Client &dst, const std::string path, Server &serv)
 {
 	if (INVALID_SOCKET == dst.getSocket() || path.empty())
 		return (1);
@@ -30,12 +31,12 @@ int	exec_cgi(const Client &dst, const std::string path)
 		if (-1 == dup2(dst.getSocket(), STDOUT_FILENO))
 		{
 			std::cerr << "Error: " << strerror(errno) << std::endl;
-			_exit(1);
+			return (-1);
 		}
+		serv.Stop();
 		char	*args[] = {(char *)path.c_str(), NULL};
-		std::cerr << "Executing" << std::endl;
 		execve(path.c_str(), args, NULL);
-		_exit(1);
+		return (-1);
 	}
 	waitpid(pid, NULL, 0);
 	return (0);
