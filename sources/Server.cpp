@@ -143,10 +143,12 @@ int	Server::Run()
 			if (polledIt->revents & POLLIN)
 			{
 				std::string	data = Receive(curClient);
-				if (data.empty())
+				if (!data.empty())
 					disconnected = true;
 				else
-					std::cout << data << std::endl;
+				{
+					std::cout << data.substr(0, data.find_first_of("\n\r")) << std::endl;
+				}
 			}
 			if (disconnected)
 			{
