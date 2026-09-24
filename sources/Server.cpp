@@ -69,16 +69,13 @@ int	Server::Start()
 
 void	Server::Stop()
 {
-	std::vector<pollfd>::iterator clientFdsIt = _clients.begin() + 1;
-	while (clientFdsIt != _clients.end())
+	for (std::vector<pollfd>::iterator clientIt = _clients.begin(); clientIt != _clients.end(); ++clientIt)
 	{
-		close(clientFdsIt->fd);
-		clientFdsIt->fd = INVALID_SOCKET;
+		close(clientIt->fd);
+		clientIt->fd = INVALID_SOCKET;
 	}
 	_clients.clear();
 	_clientsMap.clear();
-	if (INVALID_SOCKET != _socket)
-		close(_socket);
 	_socket = INVALID_SOCKET;
 	return ;
 }
@@ -147,7 +144,13 @@ int	Server::Run()
 					disconnected = true;
 				else
 				{
-					std::cout << data.substr(0, data.find_first_of("\n\r")) << std::endl;
+					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
+					
+					std::cout << subdata << std::endl;
+					if (0 == subdata.compare("stop"))
+					{
+						return (0);
+					}
 				}
 			}
 			if (disconnected)
