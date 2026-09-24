@@ -142,8 +142,11 @@ int	Server::Run()
 			}
 			if (polledIt->revents & POLLIN)
 			{
-				if (Receive(curClient))
+				std::string	data = Receive(curClient);
+				if (data.empty())
 					disconnected = true;
+				else
+					std::cout << data << std::endl;
 			}
 			if (disconnected)
 			{
@@ -183,23 +186,19 @@ int	Server::AcceptClient()
 	return (0);
 }
 
-int	Server::Receive(const Client &client)
+std::string	Server::Receive(const Client &client)
 {
-	char	buf[BUFFER_SIZE] = {0};
+	std::string	data(BUFFER_SIZE, 0);
 
-	int	received = recv(client.getSocket(), buf, BUFFER_SIZE - 1, 0);
+	int	received = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE - 1, 0);
 	if (INVALID_SOCKET == received)
 	{
 		SERVER_ERROR("failed to receive data from " << client);
-		return (1);
+		return ("");
 	}
 	if (0 == received)
-		return (1);
-	if (received > 0)
-	{
-		std::cout << "Server: " << client << " sent:\n{\n" << buf << "\n}" << std::endl;
-	}
-	return (0);
+		return ("");
+	return (data);
 }
 
 uint32	Server::getAddress() const
