@@ -1,5 +1,7 @@
 #include "Server.hpp"
 
+int	exec_cgi(const Client &dst, const std::string path, Server &serv);
+
 Server::Server(const std::string &config_name)
 {
 	if (config_name != "default")
@@ -150,6 +152,11 @@ int	Server::Run()
 					if (0 == subdata.compare("stop"))
 					{
 						return (0);
+					}
+					if (0 == subdata.compare(0, 8, "cgi-bin/"))
+					{
+						if (-1 == exec_cgi(curClient, subdata, *this))
+							return (0);
 					}
 				}
 			}
