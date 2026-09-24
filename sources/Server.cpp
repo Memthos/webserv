@@ -91,7 +91,7 @@ int	Server::Run()
 		int	polled = poll(_clients.data(), _clients.size(), 10);
 		if (polled < 0)
 		{
-			SERVER_ERROR("failed to poll _clientsMap");
+			SERVER_ERROR("failed to poll clients");
 			continue;
 		}
 		if (0 == polled)
