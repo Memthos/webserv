@@ -51,8 +51,8 @@ class Server : public IDevice
 	private:
 		t_config	_config;
 
-		std::map<int, Client>	_clients;
-		std::vector<pollfd>		_clientFds;
+		std::map<int, Client>	_clientsMap;
+		std::vector<pollfd>		_clients;
 
 		int			AcceptClient();
 		std::string	Receive(const Client &client);
