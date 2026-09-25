@@ -45,7 +45,7 @@ int	Server::Start()
 		SERVER_ERROR("failed to generate socket");
 		return (1);
 	}
-	_clients.push_back((pollfd){_socket, POLLIN, 0});
+	_pollfds.push_back((pollfd){_socket, POLLIN, 0});
 
 	int	enable = 1;
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
@@ -71,13 +71,13 @@ int	Server::Start()
 
 void	Server::Stop()
 {
-	for (std::vector<pollfd>::iterator clientIt = _clients.begin(); clientIt != _clients.end(); ++clientIt)
+	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
 	{
-		close(clientIt->fd);
-		clientIt->fd = INVALID_SOCKET;
+		close(pollfdIt->fd);
+		pollfdIt->fd = INVALID_SOCKET;
 	}
+	_pollfds.clear();
 	_clients.clear();
-	_clientsMap.clear();
 	return ;
 }
 
@@ -89,7 +89,7 @@ int	Server::Run()
 		return (1);
 	while (true)
 	{
-		int	polled = poll(_clients.data(), _clients.size(), 10);
+		int	polled = poll(_pollfds.data(), _pollfds.size(), 10);
 		if (polled < 0)
 		{
 			SERVER_ERROR("failed to poll clients");
@@ -97,7 +97,7 @@ int	Server::Run()
 		}
 		if (0 == polled)
 			continue;
-		if (_clients[0].revents & POLLIN && !newClientAccepted)
+		if (_pollfds[0].revents & POLLIN && !newClientAccepted)
 		{
 			if (AcceptClient())
 				continue;
@@ -106,24 +106,24 @@ int	Server::Run()
 		}
 
 		newClientAccepted = false;
-		if (_clientsMap.empty())
+		if (_clients.empty())
 			continue;
 
-		std::vector<pollfd>::iterator polledIt = _clients.begin() + 1;
-		while (polledIt != _clients.end())
+		std::vector<pollfd>::iterator pollfdIt = _pollfds.begin() + 1;
+		while (pollfdIt != _pollfds.end())
 		{
-			const std::map<int, Client>::iterator clientIt = _clientsMap.find(polledIt->fd);
+			const std::map<int, Client>::iterator clientIt = _clients.find(pollfdIt->fd);
 
-			if (clientIt == _clientsMap.end())
+			if (clientIt == _clients.end())
 			{
-				polledIt = _clients.erase(polledIt);
+				pollfdIt = _pollfds.erase(pollfdIt);
 				continue;
 			}
 
 			const Client	curClient(clientIt->second);
 			bool			disconnected = false;
 
-			if (polledIt->revents & POLLERR)
+			if (pollfdIt->revents & POLLERR)
 			{
 				socklen_t	err;
 				uint32		errsize = sizeof(err);
@@ -134,11 +134,11 @@ int	Server::Run()
 					SERVER_ERROR("an error occurred");
 				disconnected = true;
 			}
-			if (polledIt->revents & (POLLHUP | POLLNVAL))
+			if (pollfdIt->revents & (POLLHUP | POLLNVAL))
 			{
 				disconnected = true;
 			}
-			if (polledIt->revents & POLLIN)
+			if (pollfdIt->revents & POLLIN)
 			{
 				std::string	data = Receive(curClient);
 				if (data.empty())
@@ -163,11 +163,11 @@ int	Server::Run()
 			{
 				std::cout << "Server: " << curClient << " disconnected" << std::endl;
 				close(curClient.getSocket());
-				polledIt = _clients.erase(polledIt);
-				_clientsMap.erase(clientIt);
+				pollfdIt = _pollfds.erase(pollfdIt);
+				_clients.erase(clientIt);
 				continue;
 			}
-			++polledIt;
+			++pollfdIt;
 		}
 	}
 	return (0);
@@ -188,12 +188,12 @@ int	Server::AcceptClient()
 
 	Client newClient(socket, sin);
 	std::cout << "Server: " << newClient << " connected" << std::endl;
-	_clientsMap[newClient.getSocket()] = newClient;
+	_clients[newClient.getSocket()] = newClient;
 
 	pollfd client_pollfd;
 	client_pollfd.fd = newClient.getSocket();
 	client_pollfd.events = POLLIN | POLLOUT;
-	_clients.push_back(client_pollfd);
+	_pollfds.push_back(client_pollfd);
 	return (0);
 }
 
