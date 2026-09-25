@@ -31,6 +31,7 @@ int	exec_cgi(const Client &dst, const std::string path, Server &serv)
 		if (INVALID_PID == dup2(dst.getSocket(), STDOUT_FILENO))
 		{
 			std::cerr << "Error: " << strerror(errno) << std::endl;
+			serv.Stop();
 			return (INVALID_PID);
 		}
 		serv.Stop();
