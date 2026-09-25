@@ -15,6 +15,7 @@
 
 # include "IDevice.hpp"
 # include "Client.hpp"
+# include "Cgi.hpp"
 # include "utils.hpp"
 
 # define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
@@ -52,6 +53,7 @@ class Server : public IDevice
 		t_config	_config;
 
 		std::map<int, Client>	_clients;
+		std::map<int, Cgi>		_cgis;
 		std::vector<pollfd>		_pollfds;
 
 		int			AcceptClient();

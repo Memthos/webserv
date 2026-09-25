@@ -1,7 +1,5 @@
 #include "Server.hpp"
 
-int	exec_cgi(const Client &dst, const std::string path, Server &serv);
-
 Server::Server(const std::string &config_name)
 {
 	if (config_name != "default")
@@ -38,6 +36,7 @@ Server::Server(const Server &other)
 		_port = other.getPort();
 		_sin = other.getSin();
 		_clients = other._clients;
+		_cgis = other._cgis;
 		_pollfds = other._pollfds;
 	}
 	return ;
@@ -97,6 +96,7 @@ void	Server::Stop()
 	}
 	_pollfds.clear();
 	_clients.clear();
+	_cgis.clear();
 	return ;
 }
 
@@ -173,8 +173,14 @@ int	Server::Run()
 					}
 					if (0 == subdata.compare(0, 8, "cgi-bin/"))
 					{
-						if (INVALID_PID == exec_cgi(curClient, subdata, *this))
+						Cgi	new_cgi(*this, curClient);
+
+						if (INVALID_PID == new_cgi.Exec(subdata))
 							return (0);
+						_cgis[new_cgi.getPid()] = new_cgi;
+
+						std::vector<pollfd>::iterator	pos = _pollfds.begin() + _cgis.size();
+						_pollfds.insert(pos, (pollfd){new_cgi.getPid(), 0, 0});
 					}
 				}
 			}
