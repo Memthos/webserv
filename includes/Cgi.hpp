@@ -12,6 +12,7 @@
 class Cgi
 {
 	private:
+		int				_pid;
 		Server			*_server;
 		const Client	*_client;
 	public:
@@ -20,6 +21,7 @@ class Cgi
 		Cgi	&operator=(const Cgi &other);
 		~Cgi();
 
+		const int		getPid() const;
 		const Server	&getServer() const;
 		const Client	&getClient() const;
 
