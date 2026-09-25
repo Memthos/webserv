@@ -13,9 +13,10 @@ class IDevice
 		sockaddr_in	_sin;
 	public:
 		virtual ~IDevice() {}
-		virtual unsigned int		getAddress() const = 0;
-		virtual unsigned short int	getPort() const = 0;
-		virtual int					getSocket() const = 0;
+
+		virtual uint32		getAddress() const = 0;
+		virtual uint16		getPort() const = 0;
+		virtual int			getSocket() const = 0;
 		virtual	sockaddr_in	getSin() = 0;
 };
 
