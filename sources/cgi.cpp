@@ -38,5 +38,5 @@ int	exec_cgi(const Client &dst, const std::string path, Server &serv)
 		execve(path.c_str(), args, NULL);
 		return (-1);
 	}
-	return (0);
+	return (pid);
 }
