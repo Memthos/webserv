@@ -86,3 +86,8 @@ std::ostream	&operator<<(std::ostream &os, const Client &client)
 	os << "Client: { socket: " << client.getSocket() << ", address: " << iptos(client.getAddress()) << ", port: " << client.getPort() << " }";
 	return (os);
 }
+
+sockaddr_in	Client::getSin() const
+{
+	return (_sin);
+}
