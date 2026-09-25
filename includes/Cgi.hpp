@@ -21,7 +21,7 @@ class Cgi
 		Cgi	&operator=(const Cgi &other);
 		~Cgi();
 
-		const int		getPid() const;
+		int				getPid() const;
 		const Server	&getServer() const;
 		const Client	&getClient() const;
 
