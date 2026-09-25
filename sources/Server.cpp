@@ -28,6 +28,21 @@ Server::Server(const std::string &config_name)
 	return ;
 }
 
+Server::Server(const Server &other)
+{
+	if (this != &other)
+	{
+		_config = other._config;
+		_socket = other.getSocket();
+		_address = other.getAddress();
+		_port = other.getPort();
+		_sin = other.getSin();
+		_clients = other._clients;
+		_pollfds = other._pollfds;
+	}
+	return ;
+}
+
 Server::~Server() {}
 
 int	Server::Start()
@@ -227,3 +242,7 @@ int					Server::getSocket() const
 	return (_socket);
 }
 
+sockaddr_in	Server::getSin() const
+{
+	return (_sin);
+}

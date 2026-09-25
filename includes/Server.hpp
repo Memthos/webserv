@@ -59,15 +59,17 @@ class Server : public IDevice
 
 	public:
 		Server(const std::string &config_name);
+		Server(const Server &other);
 		~Server();
 
 		int		Start();
 		int		Run();
 		void	Stop();
 
-		uint32	getAddress() const;
-		uint16	getPort() const;
-		int		getSocket() const;
+		uint32		getAddress() const;
+		uint16		getPort() const;
+		int			getSocket() const;
+		sockaddr_in	getSin() const;
 };
 
 class ConfigError : public std::exception
