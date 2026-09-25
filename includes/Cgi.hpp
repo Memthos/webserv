@@ -16,6 +16,8 @@ class Cgi
 		Client	&_client;
 	public:
 		Cgi(Server &serv, Client &client);
+		Cgi(const Cgi &other);
+		Cgi	&operator=(const Cgi &other);
 		~Cgi();
 
 		int	Exec(const std::string &path);
