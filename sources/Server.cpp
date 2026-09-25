@@ -8,7 +8,7 @@ Server::Server(const std::string &config_name)
 	{
 		try
 		{
-			_config = s_config(config_name);
+			Parser(config_name);
 		}
 		catch (std::exception &e)
 		{
@@ -16,7 +16,7 @@ Server::Server(const std::string &config_name)
 		}
 	}
 	_socket = INVALID_SOCKET;
-	_address = _config.address; _port = _config.port;
+	_address = _config.front().address; _port = _config.front().port;
 	_sin = (sockaddr_in){
 		.sin_family = AF_INET,
 		.sin_port = htons(_port),
@@ -146,7 +146,7 @@ int	Server::Run()
 				else
 				{
 					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
-					
+
 					std::cout << subdata << std::endl;
 					if (0 == subdata.compare("stop"))
 					{
@@ -178,7 +178,7 @@ int	Server::AcceptClient()
 	int			socket;
 	sockaddr_in	sin;
 	uint32		size = sizeof(sin);
-	
+
 	socket = accept(_socket, (sockaddr *)&sin, &size);
 	if (INVALID_SOCKET == socket)
 	{

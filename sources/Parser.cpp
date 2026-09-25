@@ -84,18 +84,16 @@ s_config::s_config()
 	client_max_body_size = 1024;
 }
 
-s_config::s_config(const std::string &config_name)
+void	Server::Parser(const std::string &config_name)
 {
+	t_config					cur;
 	std::ifstream				file(config_name.c_str());
 	std::vector<std::string>	splitted;
 	std::string					line;
 	bool						in_config = false;
 
 	if (false == file.is_open())
-	{
-		error = true;
-		return ;
-	}
+		throw ConfigError();
 	while (std::getline(file, line))
 	{
 		if (line.empty())
@@ -104,7 +102,12 @@ s_config::s_config(const std::string &config_name)
 			throw ConfigError();
 		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
 		if (splitted.size() == 1 && splitted.front() == "}" && true == in_config)
-			return ;
+		{
+			_config.push_back(cur);
+			cur = s_config();
+			in_config = false;
+			continue ;
+		}
 		else if (splitted.size() > 1 && splitted.back() == "{")
 		{
 			if (splitted.front() == "server" && splitted.size() == 2)
@@ -113,14 +116,14 @@ s_config::s_config(const std::string &config_name)
 				continue ;
 			}
 			if (splitted.front() == "location" && splitted.size() == 3 && true == in_config)
-				locations.push_back(parse_location(file, splitted.at(1)));
+				cur.locations.push_back(parse_location(file, splitted.at(1)));
 		}
 		else if (true == in_config)
 		{
 			if (splitted.front() == "listen" && splitted.size() == 2)
 			{
 				std::stringstream	ss(splitted.at(1));
-				if (ss >> port)
+				if (ss >> cur.port)
 				{
 					if (false == ss.eof())
 						throw ConfigError();
@@ -129,9 +132,9 @@ s_config::s_config(const std::string &config_name)
 				throw ConfigError();
 			}
 			else if (splitted.front() == "host" && splitted.size() == 2)
-				address = stoip(splitted.at(1));
+				cur.address = stoip(splitted.at(1));
 			else if (splitted.front() == "server_name" && splitted.size() == 2)
-				servername = splitted.at(1);
+				cur.servername = splitted.at(1);
 			else if (splitted.front() == "error_page" && splitted.size() == 3)
 			{
 				std::stringstream	ss(splitted.at(1));
@@ -140,7 +143,7 @@ s_config::s_config(const std::string &config_name)
 				{
 					if (false == ss.eof())
 						throw ConfigError();
-					error_page.insert(std::make_pair(value, splitted.at(2)));
+					cur.error_page.insert(std::make_pair(value, splitted.at(2)));
 					continue ;
 				}
 				throw ConfigError();
@@ -148,7 +151,7 @@ s_config::s_config(const std::string &config_name)
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
 			{
 				std::stringstream	ss(splitted.at(1));
-				if (ss >> client_max_body_size)
+				if (ss >> cur.client_max_body_size)
 				{
 					if (false == ss.eof())
 						throw ConfigError();
@@ -157,9 +160,9 @@ s_config::s_config(const std::string &config_name)
 				throw ConfigError();
 			}
 			else if (splitted.front() == "root" && splitted.size() == 2)
-				servername = splitted.at(1);
+				cur.servername = splitted.at(1);
 			else if (splitted.front() == "index" && splitted.size() == 2)
-				servername = splitted.at(1);
+				cur.servername = splitted.at(1);
 			else
 				throw ConfigError();
 		}

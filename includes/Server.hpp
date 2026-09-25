@@ -33,9 +33,7 @@ typedef struct s_location
 typedef struct s_config
 {
 	s_config();
-	s_config(const std::string &config_name);
 
-	bool										error;
 	unsigned int								address;
 	uint16										port;
 	std::string									servername;
@@ -49,7 +47,7 @@ typedef struct s_config
 class Server : public IDevice
 {
 	private:
-		t_config	_config;
+		std::vector<t_config>	_config;
 
 		std::map<int, Client>	_clients;
 		std::vector<pollfd>		_pollfds;
@@ -60,6 +58,8 @@ class Server : public IDevice
 	public:
 		Server(const std::string &config_name);
 		~Server();
+
+		void	Parser(const std::string &config_name);
 
 		int		Start();
 		int		Run();
