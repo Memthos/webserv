@@ -2,6 +2,7 @@
 
 Cgi::Cgi(Server &serv, const Client &client)
 {
+	_pid = INVALID_PID;
 	_server = &serv;
 	_client = &client;
 	return ;
@@ -11,6 +12,7 @@ Cgi::Cgi(const Cgi &other)
 {
 	if (this != &other)
 	{
+		_pid = other.getPid();
 		_server = other._server;
 		_client = other._client;
 	}
@@ -21,6 +23,7 @@ Cgi	&Cgi::operator=(const Cgi &other)
 {
 	if (this != &other)
 	{
+		_pid = other.getPid();
 		_server = other._server;
 		_client = other._client;
 	}
