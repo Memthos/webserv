@@ -7,6 +7,26 @@ Cgi::Cgi(Server &serv, const Client &client)
 	return ;
 }
 
+Cgi::Cgi(const Cgi &other)
+{
+	if (this != &other)
+	{
+		_server = other._server;
+		_client = other._client;
+	}
+	return ;
+}
+
+Cgi	&Cgi::operator=(const Cgi &other)
+{
+	if (this != &other)
+	{
+		_server = other._server;
+		_client = other._client;
+	}
+	return (*this);
+}
+
 Cgi::~Cgi() {}
 
 int	Cgi::Exec(const std::string &path)
