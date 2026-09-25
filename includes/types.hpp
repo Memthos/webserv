@@ -2,6 +2,7 @@
 # define TYPES_HPP
 
 # define INVALID_SOCKET -1
+# define INVALID_PID -1
 
 # define BUFFER_SIZE 1024
 
