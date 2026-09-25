@@ -17,7 +17,7 @@ class IDevice
 		virtual uint32		getAddress() const = 0;
 		virtual uint16		getPort() const = 0;
 		virtual int			getSocket() const = 0;
-		virtual	sockaddr_in	getSin() = 0;
+		virtual	sockaddr_in	getSin() const = 0;
 };
 
 #endif
