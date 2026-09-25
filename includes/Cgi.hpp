@@ -20,6 +20,9 @@ class Cgi
 		Cgi	&operator=(const Cgi &other);
 		~Cgi();
 
+		const Server	&getServer() const;
+		const Client	&getClient() const;
+
 		int	Exec(const std::string &path);
 };
 

@@ -29,6 +29,16 @@ Cgi	&Cgi::operator=(const Cgi &other)
 
 Cgi::~Cgi() {}
 
+const Server	&Cgi::getServer() const
+{
+	return (*_server);
+}
+
+const Client	&Cgi::getClient() const
+{
+	return (*_client);
+}
+
 int	Cgi::Exec(const std::string &path)
 {
 	char	*args[] = {(char *)path.c_str(), NULL};
