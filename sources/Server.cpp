@@ -78,7 +78,6 @@ void	Server::Stop()
 	}
 	_clients.clear();
 	_clientsMap.clear();
-	_socket = INVALID_SOCKET;
 	return ;
 }
 
