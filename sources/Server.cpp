@@ -155,7 +155,7 @@ int	Server::Run()
 					}
 					if (0 == subdata.compare(0, 8, "cgi-bin/"))
 					{
-						if (-1 == exec_cgi(curClient, subdata, *this))
+						if (INVALID_PID == exec_cgi(curClient, subdata, *this))
 							return (0);
 					}
 				}

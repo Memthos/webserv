@@ -21,22 +21,22 @@ int	exec_cgi(const Client &dst, const std::string path, Server &serv)
 		return (1);
 	}
 	int	pid = fork();
-	if (-1 == pid)
+	if (INVALID_PID == pid)
 	{
 		std::cerr << "Error: " << strerror(errno) << std::endl;
 		return (1);
 	}
 	if (0 == pid)
 	{
-		if (-1 == dup2(dst.getSocket(), STDOUT_FILENO))
+		if (INVALID_PID == dup2(dst.getSocket(), STDOUT_FILENO))
 		{
 			std::cerr << "Error: " << strerror(errno) << std::endl;
-			return (-1);
+			return (INVALID_PID);
 		}
 		serv.Stop();
 		char	*args[] = {(char *)path.c_str(), NULL};
 		execve(path.c_str(), args, NULL);
-		return (-1);
+		return (INVALID_PID);
 	}
 	return (pid);
 }
