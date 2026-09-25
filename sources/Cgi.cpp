@@ -1,6 +1,11 @@
 #include "Cgi.hpp"
 
-Cgi::Cgi(Server &serv, Client &client) : _server(serv), _client(client) {}
+Cgi::Cgi(Server &serv, const Client &client)
+{
+	_server = &serv;
+	_client = &client;
+	return ;
+}
 
 Cgi::~Cgi() {}
 
@@ -8,7 +13,7 @@ int	Cgi::Exec(const std::string &path)
 {
 	char	*args[] = {(char *)path.c_str(), NULL};
 
-	if (INVALID_SOCKET == _client.getSocket() || path.empty())
+	if (INVALID_SOCKET == _client->getSocket() || path.empty())
 		return (1);
 	if (0 != access(path.c_str(), F_OK))
 	{
@@ -29,13 +34,13 @@ int	Cgi::Exec(const std::string &path)
 	}
 	if (0 == pid)
 	{
-		if (INVALID_PID == dup2(_client.getSocket(), STDOUT_FILENO))
+		if (INVALID_PID == dup2(_client->getSocket(), STDOUT_FILENO))
 		{
 			std::cerr << "Error: " << strerror(errno) << std::endl;
-			_server.Stop();
+			_server->Stop();
 			return (INVALID_PID);
 		}
-		_server.Stop();
+		_server->Stop();
 		execve(args[0], args, NULL);
 		return (INVALID_PID);
 	}
