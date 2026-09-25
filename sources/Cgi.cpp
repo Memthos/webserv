@@ -29,6 +29,11 @@ Cgi	&Cgi::operator=(const Cgi &other)
 
 Cgi::~Cgi() {}
 
+int	Cgi::getPid() const
+{
+	return (_pid);
+}
+
 const Server	&Cgi::getServer() const
 {
 	return (*_server);
@@ -74,5 +79,6 @@ int	Cgi::Exec(const std::string &path)
 		execve(args[0], args, NULL);
 		return (INVALID_PID);
 	}
+	_pid = pid;
 	return (pid);
 }
