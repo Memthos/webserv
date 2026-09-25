@@ -43,7 +43,11 @@ Server::Server(const Server &other)
 	return ;
 }
 
-Server::~Server() {}
+Server::~Server()
+{
+	Stop();
+	return ;
+}
 
 int	Server::Start()
 {
