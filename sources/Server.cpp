@@ -4,19 +4,10 @@ int	exec_cgi(const Client &dst, const std::string path, Server &serv);
 
 Server::Server(const std::string &config_name)
 {
-	if (config_name != "default")
-	{
-		try
-		{
-			Parser(config_name);
-		}
-		catch (std::exception &e)
-		{
-			std::cout << e.what() << std::endl;
-		}
-	}
-	else
+	if (config_name == "default")
 		DefaultParser();
+	else
+		Parser(config_name);
 	_socket = INVALID_SOCKET;
 	_address = _config.front().address; _port = _config.front().port;
 	_sin = (sockaddr_in){

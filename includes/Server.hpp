@@ -28,10 +28,13 @@ typedef struct s_location
 	bool						autoindex;
 	std::string					index;
 	std::map<bool, std::string>	sendfile;
+	std::string					fast_cgi;
 }	t_location;
 
 typedef struct s_config
 {
+	s_config();
+
 	unsigned int								address;
 	uint16										port;
 	std::string									servername;
@@ -71,7 +74,11 @@ class Server : public IDevice
 
 class ConfigError : public std::exception
 {
+	private:
+		std::string	_error;
 	public:
+		ConfigError(const std::string &str);
+		~ConfigError() throw();
 		const char*	what() const throw();
 };
 

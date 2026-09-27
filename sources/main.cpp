@@ -5,9 +5,15 @@
 
 int	main(int ac, char **av)
 {
-	Server	serv(ac > 1 ? av[1] : "default");
-
-	serv.Run();
-	serv.Stop();
+	try
+	{
+		Server	serv(ac > 1 ? av[1] : "default");
+		serv.Run();
+		serv.Stop();
+	}
+	catch (std::exception &e)
+	{
+		std::cout << e.what() << std::endl;
+	}
 	return (0);
 }
