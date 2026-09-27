@@ -1,26 +1,5 @@
 #include "Server.hpp"
 
-static std::vector<std::string>	split(const std::string &str, char delim = ' ')
-{
-	std::stringstream			ss(str);
-	std::vector<std::string>	splitted;
-	std::string					word;
-
-	while (std::getline(ss, word, delim))
-	{
-		if (word.empty())
-			continue ;
-		else if (delim != '	' && word.find('	') != std::string::npos)
-		{
-			std::vector<std::string>	tmp = split(word, '	');
-			splitted.insert(splitted.end(), tmp.begin(), tmp.end());
-		}
-		else
-			splitted.push_back(word);
-	}
-	return (splitted);
-}
-
 static t_location	parse_location(std::ifstream &file, const std::string &in, size_t &line_nb)
 {
 	t_location					location;
