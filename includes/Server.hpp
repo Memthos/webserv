@@ -32,8 +32,6 @@ typedef struct s_location
 
 typedef struct s_config
 {
-	s_config();
-
 	unsigned int								address;
 	uint16										port;
 	std::string									servername;
@@ -59,6 +57,7 @@ class Server : public IDevice
 		Server(const std::string &config_name);
 		~Server();
 
+		void	DefaultParser();
 		void	Parser(const std::string &config_name);
 
 		int		Start();

@@ -15,6 +15,8 @@ Server::Server(const std::string &config_name)
 			std::cout << e.what() << std::endl;
 		}
 	}
+	else
+		DefaultParser();
 	_socket = INVALID_SOCKET;
 	_address = _config.front().address; _port = _config.front().port;
 	_sin = (sockaddr_in){

@@ -76,12 +76,15 @@ static t_location	parse_location(std::ifstream &file, const std::string &in)
 	throw ConfigError();
 }
 
-s_config::s_config()
+void	Server::DefaultParser()
 {
-	address = INADDR_ANY;
-	port = 0;
-	servername = "localhost";
-	client_max_body_size = 1024;
+	t_config	conf;
+
+	conf.address = INADDR_ANY;
+	conf.port = 0;
+	conf.servername = "localhost";
+	conf.client_max_body_size = 1024;
+	_config.push_back(conf);
 }
 
 void	Server::Parser(const std::string &config_name)
@@ -167,7 +170,8 @@ void	Server::Parser(const std::string &config_name)
 				throw ConfigError();
 		}
 	}
-	throw ConfigError();
+	if (_config.empty())
+		throw ConfigError();
 }
 
 const char*	ConfigError::what() const throw()
