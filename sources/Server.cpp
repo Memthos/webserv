@@ -304,6 +304,9 @@ std::ostream	&operator<<(std::ostream &os, const Server &serv)
 {
 	os << "Server Status:\n{\n\tsocket: " << serv.getSocket()
 	<< "\n\taddress: " << serv.getAddress()
-	<< "\n\tport: " << serv.getPort() << "\n}";
+	<< "\n\tport: " << serv.getPort()
+	<< "\n\tclients:\n" << serv.getClients()
+	<< "\t\ncgis:\n" << serv.getCgis()
+	<< "\n\tpollfds: " << serv.getPollfds() << "\n}";
 	return (os);
 }
