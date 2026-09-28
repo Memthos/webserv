@@ -1,10 +1,13 @@
 #include "Cgi.hpp"
 
+time_t	Cgi::_timeout = 3;
+
 Cgi::Cgi()
 {
 	_pid = INVALID_PID;
 	_client = NULL;
 	_server = NULL;
+	_startTime = time(NULL);
 }
 
 Cgi::Cgi(Server &serv, const Client &client)
@@ -12,6 +15,7 @@ Cgi::Cgi(Server &serv, const Client &client)
 	_pid = INVALID_PID;
 	_server = &serv;
 	_client = &client;
+	_startTime = time(NULL);
 	return ;
 }
 
@@ -22,6 +26,7 @@ Cgi::Cgi(const Cgi &other)
 		_pid = other.getPid();
 		_server = other._server;
 		_client = other._client;
+		_startTime = time(NULL);
 	}
 	return ;
 }
@@ -33,6 +38,7 @@ Cgi	&Cgi::operator=(const Cgi &other)
 		_pid = other.getPid();
 		_server = other._server;
 		_client = other._client;
+		_startTime = other._startTime;
 	}
 	return (*this);
 }
@@ -52,6 +58,16 @@ const Server	&Cgi::getServer() const
 const Client	&Cgi::getClient() const
 {
 	return (*_client);
+}
+
+time_t			Cgi::getStartTime() const
+{
+	return (_startTime);
+}
+
+time_t			Cgi::getTimeout() const
+{
+	return (_timeout);
 }
 
 int	Cgi::Exec(const std::string &path)

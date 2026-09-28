@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <string>
+#include <ctime>
 #include <cerrno>
 #include <unistd.h>
 
@@ -17,6 +18,8 @@ class Cgi
 		int				_pid;
 		Server			*_server;
 		const Client	*_client;
+		time_t			_startTime;
+		static time_t	_timeout;
 	public:
 		Cgi();
 		Cgi(Server &serv, const Client &client);
@@ -27,6 +30,8 @@ class Cgi
 		int				getPid() const;
 		const Server	&getServer() const;
 		const Client	&getClient() const;
+		time_t			getStartTime() const;
+		time_t			getTimeout() const;
 
 		int	Exec(const std::string &path);
 };
