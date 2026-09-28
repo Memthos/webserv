@@ -285,6 +285,21 @@ sockaddr_in	Server::getSin() const
 	return (_sin);
 }
 
+const std::map<int, Client>	&Server::getClients() const
+{
+	return (_clients);
+}
+
+const std::map<int, Cgi>	&Server::getCgis() const
+{
+	return (_cgis);
+}
+
+const std::vector<pollfd>	&Server::getPollfds() const
+{
+	return (_pollfds);
+}
+
 std::ostream	&operator<<(std::ostream &os, const Server &serv)
 {
 	os << "Server Status:\n{\n\tsocket: " << serv.getSocket()

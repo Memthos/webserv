@@ -74,6 +74,10 @@ class Server : public IDevice
 		uint16		getPort() const;
 		int			getSocket() const;
 		sockaddr_in	getSin() const;
+
+		const std::map<int, Client>	&getClients() const;
+		const std::map<int, Cgi>	&getCgis() const;
+		const std::vector<pollfd>	&getPollfds() const;
 };
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv);
