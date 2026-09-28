@@ -104,13 +104,18 @@ void	Server::Stop()
 int	Server::Run()
 {
 	bool	newClientAccepted = false;
-	bool	updated = false;
+	bool	updated = true;
 
 	if (INVALID_SOCKET == _socket)
 		return (1);
-	std::cout << *this << std::endl;
 	while (true)
 	{
+		if (updated)
+		{
+			std::cout << *this << std::endl;
+			updated = false;
+		}
+
 		int	polled = poll(_pollfds.data(), _pollfds.size(), 10);
 		if (polled < 0)
 		{
@@ -207,11 +212,6 @@ int	Server::Run()
 				continue;
 			}
 			++pollfdIt;
-		}
-		if (updated)
-		{
-			std::cout << *this << std::endl;
-			updated = false;
 		}
 	}
 	return (0);
