@@ -67,7 +67,7 @@ time_t			Cgi::getStartTime() const
 
 time_t			Cgi::getTimeout() const
 {
-	return (_timeout);
+	return (timeout);
 }
 
 int	Cgi::Exec(const std::string &path)
