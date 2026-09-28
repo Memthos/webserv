@@ -83,7 +83,6 @@ int	Server::Start()
 		SERVER_ERROR("failed to listen");
 		return (1);
 	}
-	std::cout << "Server(" << iptos(_address) <<") is now listening on port: " << _port << std::endl;
 	return (0);
 }
 
@@ -106,6 +105,7 @@ int	Server::Run()
 
 	if (INVALID_SOCKET == _socket)
 		return (1);
+	std::cout << *this << std::endl;
 	while (true)
 	{
 		int	polled = poll(_pollfds.data(), _pollfds.size(), 10);
