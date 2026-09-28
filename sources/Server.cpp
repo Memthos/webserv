@@ -302,11 +302,11 @@ const std::vector<pollfd>	&Server::getPollfds() const
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv)
 {
-	os << "Server Status:\n{\n\tsocket: " << serv.getSocket()
-	<< "\n\taddress: " << serv.getAddress()
-	<< "\n\tport: " << serv.getPort()
-	<< "\n\tclients:\n" << serv.getClients()
-	<< "\t\ncgis:\n" << serv.getCgis()
-	<< "\n\tpollfds: " << serv.getPollfds() << "\n}";
+	os << "Server Status:\n{\nsocket: " << serv.getSocket()
+	<< "\naddress: " << iptos(serv.getAddress())
+	<< "\nport: " << serv.getPort()
+	<< "\nclients:\n" << serv.getClients()
+	<< "\ncgis:\n" << serv.getCgis()
+	<< "\npollfds: " << serv.getPollfds() << "\n};";
 	return (os);
 }
