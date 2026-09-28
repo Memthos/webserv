@@ -1,5 +1,12 @@
 #include "Cgi.hpp"
 
+Cgi::Cgi()
+{
+	_pid = INVALID_PID;
+	_client = NULL;
+	_server = NULL;
+}
+
 Cgi::Cgi(Server &serv, const Client &client)
 {
 	_pid = INVALID_PID;

@@ -9,6 +9,8 @@
 # include "Server.hpp"
 # include "Client.hpp"
 
+class	Server;
+
 class Cgi
 {
 	private:
@@ -16,6 +18,7 @@ class Cgi
 		Server			*_server;
 		const Client	*_client;
 	public:
+		Cgi();
 		Cgi(Server &serv, const Client &client);
 		Cgi(const Cgi &other);
 		Cgi	&operator=(const Cgi &other);
