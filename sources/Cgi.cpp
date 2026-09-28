@@ -92,3 +92,9 @@ int	Cgi::Exec(const std::string &path)
 	_pid = pid;
 	return (pid);
 }
+
+std::ostream	&operator<<(std::ostream &os, const Cgi &cgi)
+{
+	os << "Cgi: { pid: " << cgi.getPid() << "}";
+	return (os);
+}

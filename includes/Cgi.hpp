@@ -31,4 +31,6 @@ class Cgi
 		int	Exec(const std::string &path);
 };
 
+std::ostream	&operator<<(std::ostream &os, const Cgi &cgi);
+
 #endif
