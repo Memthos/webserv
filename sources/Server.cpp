@@ -102,6 +102,7 @@ void	Server::Stop()
 int	Server::Run()
 {
 	bool	newClientAccepted = false;
+	bool	updated = false;
 
 	if (INVALID_SOCKET == _socket)
 		return (1);
@@ -121,6 +122,7 @@ int	Server::Run()
 			if (AcceptClient())
 				continue;
 			newClientAccepted = true;
+			updated = true;
 			continue;
 		}
 		newClientAccepted = false;
@@ -209,6 +211,7 @@ int	Server::Run()
 
 						std::vector<pollfd>::iterator	pos = _pollfds.begin() + 1;
 						_pollfds.insert(pos, (pollfd){new_cgi.getPid(), POLLIN, 0});
+						updated = true;
 					}
 				}
 			}
@@ -218,9 +221,15 @@ int	Server::Run()
 				close(curClient.getSocket());
 				pollfdIt = _pollfds.erase(pollfdIt);
 				_clients.erase(clientIt);
+				updated = true;
 				continue;
 			}
 			++pollfdIt;
+		}
+		if (updated)
+		{
+			std::cout << *this << std::endl;
+			updated = false;
 		}
 	}
 	return (0);
