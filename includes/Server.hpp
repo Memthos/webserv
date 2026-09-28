@@ -32,14 +32,13 @@ typedef struct s_location
 	bool						autoindex;
 	std::string					index;
 	std::map<bool, std::string>	sendfile;
+	std::string					fast_cgi;
 }	t_location;
 
 typedef struct s_config
 {
 	s_config();
-	s_config(const std::string &config_name);
 
-	bool										error;
 	unsigned int								address;
 	uint16										port;
 	std::string									servername;
@@ -53,7 +52,7 @@ typedef struct s_config
 class Server : public IDevice
 {
 	private:
-		t_config	_config;
+		std::vector<t_config>	_config;
 
 		std::map<int, Client>	_clients;
 		std::map<int, Cgi>		_cgis;
@@ -66,6 +65,9 @@ class Server : public IDevice
 		Server(const std::string &config_name);
 		Server(const Server &other);
 		~Server();
+
+		void	DefaultParser();
+		void	Parser(const std::string &config_name);
 
 		int		Start();
 		int		Run();
@@ -85,7 +87,11 @@ std::ostream	&operator<<(std::ostream &os, const Server &serv);
 
 class ConfigError : public std::exception
 {
+	private:
+		std::string	_error;
 	public:
+		ConfigError(const std::string &str);
+		~ConfigError() throw();
 		const char*	what() const throw();
 };
 

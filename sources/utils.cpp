@@ -16,7 +16,7 @@ std::string	iptos(uint32	addr)
 	return (ip);
 }
 
-uint32		stoip(std::string addr)
+uint32		stoip(std::string addr, size_t &line_nb)
 {
 	std::stringstream	ss(addr);
 	uint32	ip = 0;
@@ -27,16 +27,45 @@ uint32		stoip(std::string addr)
 	char	delim;
 
 	if (addr.find_first_not_of("0123456789.") != std::string::npos)
-		throw ConfigError();
+		throw ConfigError("Wrong character at line: " + to_string(line_nb));
 	if (ss >> a >> delim >> b >> delim >> c >> delim >> d)
 	{
 		if (a > 255 || b > 255 || c > 255)
-			throw ConfigError();
+			throw ConfigError("Overflow at line: " + to_string(line_nb));
 		else if (false == ss.eof())
-			throw ConfigError();
+			throw ConfigError("Error at end of line: " + to_string(line_nb));
 		ip = a << 24 | b << 16 | c << 8 | d;
 		return (ip);
 	}
-	throw ConfigError();
+	throw ConfigError("Overflow at line: " + to_string(line_nb));
 
+}
+
+std::vector<std::string>	split(const std::string &str, char delim)
+{
+	std::stringstream			ss(str);
+	std::vector<std::string>	splitted;
+	std::string					word;
+
+	while (std::getline(ss, word, delim))
+	{
+		if (word.empty())
+			continue ;
+		else if (delim != '	' && word.find('	') != std::string::npos)
+		{
+			std::vector<std::string>	tmp = split(word, '	');
+			splitted.insert(splitted.end(), tmp.begin(), tmp.end());
+		}
+		else
+			splitted.push_back(word);
+	}
+	return (splitted);
+}
+
+std::string	to_string(size_t nb)
+{
+	std::ostringstream	s;
+
+	s << nb;
+	return (s.str());
 }

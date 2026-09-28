@@ -2,19 +2,12 @@
 
 Server::Server(const std::string &config_name)
 {
-	if (config_name != "default")
-	{
-		try
-		{
-			_config = s_config(config_name);
-		}
-		catch (std::exception &e)
-		{
-			std::cout << e.what() << std::endl;
-		}
-	}
+	if (config_name == "default")
+		DefaultParser();
+	else
+		Parser(config_name);
 	_socket = INVALID_SOCKET;
-	_address = _config.address; _port = _config.port;
+	_address = _config.front().address; _port = _config.front().port;
 	_sin = (sockaddr_in){
 		.sin_family = AF_INET,
 		.sin_port = htons(_port),
@@ -185,7 +178,7 @@ int	Server::Run()
 				else
 				{
 					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
-					
+
 					std::cout << subdata << std::endl;
 					if (0 == subdata.compare("stop"))
 					{
@@ -222,7 +215,7 @@ int	Server::AcceptClient()
 	int			socket;
 	sockaddr_in	sin;
 	uint32		size = sizeof(sin);
-	
+
 	socket = accept(_socket, (sockaddr *)&sin, &size);
 	if (INVALID_SOCKET == socket)
 	{
@@ -243,9 +236,9 @@ int	Server::AcceptClient()
 
 std::string	Server::Receive(const Client &client)
 {
-	std::string	data(BUFFER_SIZE, 0);
+	std::string	data(_config.front().client_max_body_size, 0);
 
-	int	received = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE - 1, 0);
+	int	received = recv(client.getSocket(), (void *)data.c_str(), _config.front().client_max_body_size - 1, 0);
 	if (INVALID_SOCKET == received)
 	{
 		SERVER_ERROR("failed to receive data from " << client);

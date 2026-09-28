@@ -4,8 +4,14 @@
 
 int	main(int ac, char **av)
 {
-	Server	serv(ac > 1 ? av[1] : "default");
-
-	serv.Run();
+	try
+	{
+		Server	serv(ac > 1 ? av[1] : "default");
+		serv.Run();
+	}
+	catch (std::exception &e)
+	{
+		std::cout << e.what() << std::endl;
+	}
 	return (0);
 }
