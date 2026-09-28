@@ -1,6 +1,6 @@
 #include "Cgi.hpp"
 
-time_t	Cgi::_timeout = 3;
+const time_t	Cgi::timeout = 3;
 
 Cgi::Cgi()
 {

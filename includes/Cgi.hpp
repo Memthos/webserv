@@ -19,13 +19,14 @@ class Cgi
 		Server			*_server;
 		const Client	*_client;
 		time_t			_startTime;
-		static time_t	_timeout;
 	public:
 		Cgi();
 		Cgi(Server &serv, const Client &client);
 		Cgi(const Cgi &other);
 		Cgi	&operator=(const Cgi &other);
 		~Cgi();
+
+		const static time_t	timeout;
 
 		int				getPid() const;
 		const Server	&getServer() const;
