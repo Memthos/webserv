@@ -26,7 +26,7 @@ Cgi::Cgi(const Cgi &other)
 		_pid = other.getPid();
 		_server = other._server;
 		_client = other._client;
-		_startTime = time(NULL);
+		_startTime = other.getStartTime();
 	}
 	return ;
 }
