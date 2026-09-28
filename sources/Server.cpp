@@ -123,13 +123,41 @@ int	Server::Run()
 			newClientAccepted = true;
 			continue;
 		}
-
 		newClientAccepted = false;
+
+		std::vector<pollfd>::iterator pollfdIt = _pollfds.begin() + 1;
+		std::map<int, Cgi>::iterator cgisIt = _cgis.begin();
+		if (!_cgis.empty())
+		{
+			while (pollfdIt < _pollfds.end() && cgisIt != _cgis.end())
+			{
+				const std::map<int, Cgi>::iterator cgiIt = _cgis.find(pollfdIt->fd);
+
+				if (cgiIt == _cgis.end())
+				{
+					pollfdIt = _pollfds.erase(pollfdIt);
+					continue;
+				}
+
+				const Cgi	curCgi(cgiIt->second);
+				if (pollfdIt->revents & POLLERR)
+				{
+					SERVER_ERROR("Cgi: an error occurred");
+				}
+				if (pollfdIt->revents & POLLIN)
+				{
+					std::cout << "Good ?" << std::endl;
+				}
+				std::cout << "1" << std::endl;
+				++pollfdIt;
+				++cgisIt;
+			}
+		}
+
 		if (_clients.empty())
 			continue;
 
-		std::vector<pollfd>::iterator pollfdIt = _pollfds.begin() + 1;
-		while (pollfdIt != _pollfds.end())
+		while (pollfdIt < _pollfds.end())
 		{
 			const std::map<int, Client>::iterator clientIt = _clients.find(pollfdIt->fd);
 
@@ -179,8 +207,8 @@ int	Server::Run()
 							return (0);
 						_cgis[new_cgi.getPid()] = new_cgi;
 
-						std::vector<pollfd>::iterator	pos = _pollfds.begin() + _cgis.size();
-						_pollfds.insert(pos, (pollfd){new_cgi.getPid(), 0, 0});
+						std::vector<pollfd>::iterator	pos = _pollfds.begin() + 1;
+						_pollfds.insert(pos, (pollfd){new_cgi.getPid(), POLLIN, 0});
 					}
 				}
 			}
@@ -255,4 +283,12 @@ int					Server::getSocket() const
 sockaddr_in	Server::getSin() const
 {
 	return (_sin);
+}
+
+std::ostream	&operator<<(std::ostream &os, const Server &serv)
+{
+	os << "Server Status:\n{\n\tsocket: " << serv.getSocket()
+	<< "\n\taddress: " << serv.getAddress()
+	<< "\n\tport: " << serv.getPort() << "\n}";
+	return (os);
 }

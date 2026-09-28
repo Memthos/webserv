@@ -76,6 +76,8 @@ class Server : public IDevice
 		sockaddr_in	getSin() const;
 };
 
+std::ostream	&operator<<(std::ostream &os, const Server &serv);
+
 class ConfigError : public std::exception
 {
 	public:
