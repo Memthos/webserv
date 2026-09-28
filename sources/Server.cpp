@@ -132,8 +132,21 @@ int	Server::Run()
 			std::map<int, Cgi>::iterator cgiIt = _cgis.begin();
 			while (cgiIt != _cgis.end())
 			{
-				const Cgi	curCgi(cgiIt->second);
-				(void)curCgi;
+				const time_t	curTime = time(NULL);
+				const Cgi		curCgi(cgiIt->second);
+
+				if (curTime > curCgi.getStartTime() + curCgi.timeout)
+				{
+					if (INVALID_PID == kill(curCgi.getPid(), SIGTERM))
+						SERVER_ERROR("Failed to kill" << curCgi);
+					std::cout << "Server: " << curCgi << " timedout" << std::endl;
+					
+					std::map<int, Cgi>::iterator nextIt = cgiIt;
+					++nextIt;
+					_cgis.erase(cgiIt);
+					cgiIt = nextIt;
+					continue;
+				}
 				++cgiIt;
 			}
 		}
