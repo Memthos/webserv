@@ -88,6 +88,8 @@ int	Server::Start()
 
 void	Server::Stop()
 {
+	for (std::map<int, Cgi>::iterator cgiIt = _cgis.begin(); cgiIt != _cgis.end(); ++cgiIt)
+		waitpid(cgiIt->second.getPid(), NULL, 0);
 	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
 	{
 		close(pollfdIt->fd);
@@ -127,38 +129,21 @@ int	Server::Run()
 		}
 		newClientAccepted = false;
 
-		std::vector<pollfd>::iterator pollfdIt = _pollfds.begin() + 1;
-		std::map<int, Cgi>::iterator cgisIt = _cgis.begin();
 		if (!_cgis.empty())
 		{
-			while (pollfdIt < _pollfds.end() && cgisIt != _cgis.end())
+			std::map<int, Cgi>::iterator cgiIt = _cgis.begin();
+			while (cgiIt != _cgis.end())
 			{
-				const std::map<int, Cgi>::iterator cgiIt = _cgis.find(pollfdIt->fd);
-
-				if (cgiIt == _cgis.end())
-				{
-					pollfdIt = _pollfds.erase(pollfdIt);
-					continue;
-				}
-
 				const Cgi	curCgi(cgiIt->second);
-				if (pollfdIt->revents & POLLERR)
-				{
-					SERVER_ERROR("Cgi: an error occurred");
-				}
-				if (pollfdIt->revents & POLLIN)
-				{
-					std::cout << "Good ?" << std::endl;
-				}
-				std::cout << "1" << std::endl;
-				++pollfdIt;
-				++cgisIt;
+				(void)curCgi;
+				++cgiIt;
 			}
 		}
 
 		if (_clients.empty())
 			continue;
 
+		std::vector<pollfd>::iterator pollfdIt = _pollfds.begin() + 1;
 		while (pollfdIt < _pollfds.end())
 		{
 			const std::map<int, Client>::iterator clientIt = _clients.find(pollfdIt->fd);
@@ -208,9 +193,6 @@ int	Server::Run()
 						if (INVALID_PID == new_cgi.Exec(subdata))
 							return (0);
 						_cgis[new_cgi.getPid()] = new_cgi;
-
-						std::vector<pollfd>::iterator	pos = _pollfds.begin() + 1;
-						_pollfds.insert(pos, (pollfd){new_cgi.getPid(), POLLIN, 0});
 						updated = true;
 					}
 				}

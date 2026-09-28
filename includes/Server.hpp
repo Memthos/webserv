@@ -12,6 +12,7 @@
 # include <cerrno>
 # include <poll.h>
 # include <unistd.h>
+# include <sys/wait.h>
 
 # include "IDevice.hpp"
 # include "Client.hpp"
