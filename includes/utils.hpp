@@ -32,9 +32,11 @@ std::ostream	&operator<<(std::ostream &os, const std::map<K, V> &map)
 {
 	typename std::map<K, V>::const_iterator	mapIt = map.begin();
 	os << "{\n";
+	if (mapIt == map.end())
+		os << "\t[  ]\n";
 	while (mapIt != map.end())
 	{
-		os << "[ " << mapIt->first << ": " << mapIt->second << " ]\n";
+		os << "\t[ " << mapIt->first << ": " << mapIt->second << " ]\n";
 		++mapIt;
 	}
 	os << "}";
