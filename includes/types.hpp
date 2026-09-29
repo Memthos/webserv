@@ -8,4 +8,16 @@ typedef unsigned int		uint32;
 typedef unsigned short int	uint16;
 typedef unsigned char		uint8;
 
+typedef enum e_exit_status
+{
+	SUCCESS,
+	FAILURE,
+}	status;
+
+typedef enum e_server_status
+{
+	SERV_HEALTHY,
+	SERV_STOP_REQ,
+}	server_status;
+
 #endif

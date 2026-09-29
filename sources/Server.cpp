@@ -46,7 +46,7 @@ Server::~Server()
 int	Server::Start()
 {
 	if (INVALID_SOCKET != _socket)
-		return (0);
+		return (SUCCESS);
 
 	Signal	sigInt(SIGINT);
 	Signal	sigQuit(SIGQUIT);
@@ -56,7 +56,7 @@ int	Server::Start()
 	if (INVALID_SOCKET == _socket)
 	{
 		SERVER_ERROR("failed to generate socket");
-		return (1);
+		return (FAILURE);
 	}
 	_pollfds.push_back((pollfd){_socket, POLLIN, 0});
 
@@ -64,21 +64,21 @@ int	Server::Start()
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
 	{
 		SERVER_ERROR("failed to set socket opt");
-		return (1);
+		return (FAILURE);
 	}
 
 	if (0 != bind(_socket, (sockaddr *)&_sin, sizeof(_sin)))
 	{
 		SERVER_ERROR("failed to bind socket to " << iptos(_address) << " on port " << _port);
-		return (1);
+		return (FAILURE);
 	}
 
 	if (0 != listen(_socket, 1))
 	{
 		SERVER_ERROR("failed to listen");
-		return (1);
+		return (FAILURE);
 	}
-	return (0);
+	return (SUCCESS);
 }
 
 void	Server::Stop()
@@ -102,8 +102,8 @@ int	Server::Run()
 	bool	updated = true;
 
 	if (INVALID_SOCKET == _socket)
-		return (1);
-	while (0 == _status)
+		return (FAILURE);
+	while (SERV_HEALTHY == _status)
 	{
 		if (updated)
 		{
@@ -200,7 +200,7 @@ int	Server::Run()
 						Cgi	new_cgi(*this, curClient);
 
 						if (INVALID_PID == new_cgi.Exec(subdata))
-							return (0);
+							return (SUCCESS);
 						_cgis[new_cgi.getPid()] = new_cgi;
 						updated = true;
 					}
@@ -218,7 +218,7 @@ int	Server::Run()
 			++pollfdIt;
 		}
 	}
-	return (0);
+	return (SUCCESS);
 }
 
 int	Server::AcceptClient()
@@ -231,7 +231,7 @@ int	Server::AcceptClient()
 	if (INVALID_SOCKET == socket)
 	{
 		SERVER_ERROR("failed to accept new client");
-		return (1);
+		return (FAILURE);
 	}
 
 	Client newClient(socket, sin);
@@ -242,7 +242,7 @@ int	Server::AcceptClient()
 	client_pollfd.fd = newClient.getSocket();
 	client_pollfd.events = POLLIN | POLLOUT;
 	_pollfds.push_back(client_pollfd);
-	return (0);
+	return (SUCCESS);
 }
 
 std::string	Server::Receive(const Client &client)
