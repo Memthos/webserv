@@ -1,0 +1,51 @@
+#include "Signal.hpp"
+
+Signal::Signal()
+{
+	_signal = 0;
+	return ;
+}
+
+Signal::Signal(int sig)
+{
+	_signal = sig;
+	if (SIG_ERR == signal(_signal, &sigHandler))
+		std::cerr << "Signal: failed to set signal " << _signal << ": " << strerror(errno) << std::endl;
+	return ;
+}
+
+Signal::Signal(const Signal &other)
+{
+	if (this != &other)
+	{
+		_signal = other._signal;
+	}
+	return ;
+}
+
+Signal	&Signal::operator=(const Signal &other)
+{
+	if (this != &other)
+	{
+		_signal = other._signal;
+	}
+	return (*this);
+}
+
+Signal::~Signal() {}
+
+void	Signal::sigHandler(int sig)
+{
+	switch (sig)
+	{
+		case SIGINT:
+			break;
+		case SIGQUIT:
+			break;
+		case SIGTERM:
+			break;
+		default:
+			break;
+	}
+	return ;
+}
