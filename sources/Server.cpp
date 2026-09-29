@@ -195,10 +195,6 @@ int	Server::Run()
 					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
 
 					std::cout << subdata << std::endl;
-					if (0 == subdata.compare("stop"))
-					{
-						return (0);
-					}
 					if (0 == subdata.compare(0, 8, "cgi-bin/"))
 					{
 						Cgi	new_cgi(*this, curClient);
