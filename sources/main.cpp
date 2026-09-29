@@ -7,7 +7,8 @@ int	main(int ac, char **av)
 	try
 	{
 		Server	serv(ac > 1 ? av[1] : "default");
-		serv.Run();
+		if (SUCCESS != serv.Run())
+			return (FAILURE);
 	}
 	catch (std::exception &e)
 	{

@@ -199,7 +199,8 @@ int	Server::Run()
 					{
 						Cgi	new_cgi(*this, curClient);
 
-						if (INVALID_PID == new_cgi.Exec(subdata))
+						int	status = new_cgi.Exec(subdata);
+						if (INVALID_PID == status || FAILURE == status)
 							return (SUCCESS);
 						_cgis[new_cgi.getPid()] = new_cgi;
 						updated = true;
