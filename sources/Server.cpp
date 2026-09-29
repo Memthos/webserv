@@ -17,7 +17,11 @@ Server::Server(const std::string &config_name)
 			.s_addr = htonl(_address)
 		}
 	};
-	Start();
+	if (FAILURE == Start())
+	{
+		Stop();
+		_status = SERV_START_FAIL;
+	}
 	return ;
 }
 
@@ -101,7 +105,7 @@ status	Server::Run()
 	bool	newClientAccepted = false;
 	bool	updated = true;
 
-	if (INVALID_SOCKET == _socket)
+	if (INVALID_SOCKET == _socket || SERV_HEALTHY != _status)
 		return (FAILURE);
 	while (SERV_HEALTHY == _status)
 	{

@@ -17,6 +17,7 @@ typedef enum e_exit_status
 typedef enum e_server_status
 {
 	SERV_HEALTHY,
+	SERV_START_FAIL,
 	SERV_STOP_REQ,
 }	server_status;
 
