@@ -17,6 +17,7 @@
 # include "IDevice.hpp"
 # include "Client.hpp"
 # include "Cgi.hpp"
+# include "Signal.hpp"
 # include "utils.hpp"
 
 # define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)

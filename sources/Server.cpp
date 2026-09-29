@@ -45,10 +45,10 @@ int	Server::Start()
 {
 	if (INVALID_SOCKET != _socket)
 		return (0);
-	if (0 != std::signal(SIGINT, SIG_IGN))
-		return (1);
-	if (0 != std::signal(SIGQUIT, SIG_IGN))
-		return (1);
+
+	Signal	sigInt(SIGINT);
+	Signal	sigQuit(SIGQUIT);
+	Signal	sigTerm(SIGTERM);
 
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
