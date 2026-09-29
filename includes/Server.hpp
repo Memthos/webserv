@@ -59,9 +59,9 @@ class Server : public IDevice
 		std::map<int, Cgi>		_cgis;
 		std::vector<pollfd>		_pollfds;
 
-		static int	_status;
+		static server_status	_status;
 
-		int			AcceptClient();
+		status		AcceptClient();
 		std::string	Receive(const Client &client);
 
 	public:
@@ -72,8 +72,8 @@ class Server : public IDevice
 		void	DefaultParser();
 		void	Parser(const std::string &config_name);
 
-		int		Start();
-		int		Run();
+		status	Start();
+		status	Run();
 		void	Stop();
 
 		uint32		getAddress() const;
@@ -81,8 +81,8 @@ class Server : public IDevice
 		int			getSocket() const;
 		sockaddr_in	getSin() const;
 
-		static int	getStatus();
-		static void	setStatus(int status);
+		static server_status	getStatus();
+		static void				setStatus(server_status status);
 
 		const std::map<int, Client>	&getClients() const;
 		const std::map<int, Cgi>	&getCgis() const;

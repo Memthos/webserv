@@ -34,7 +34,7 @@ class Cgi
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
 
-		int	Exec(const std::string &path);
+		pid_t	Exec(const std::string &path);
 };
 
 std::ostream	&operator<<(std::ostream &os, const Cgi &cgi);

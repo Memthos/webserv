@@ -1,6 +1,6 @@
 #include "Server.hpp"
 
-int	Server::_status = 0;
+server_status	Server::_status = SERV_HEALTHY;
 
 Server::Server(const std::string &config_name)
 {
@@ -43,7 +43,7 @@ Server::~Server()
 	return ;
 }
 
-int	Server::Start()
+status	Server::Start()
 {
 	if (INVALID_SOCKET != _socket)
 		return (SUCCESS);
@@ -96,7 +96,7 @@ void	Server::Stop()
 	return ;
 }
 
-int	Server::Run()
+status	Server::Run()
 {
 	bool	newClientAccepted = false;
 	bool	updated = true;
@@ -222,7 +222,7 @@ int	Server::Run()
 	return (SUCCESS);
 }
 
-int	Server::AcceptClient()
+status	Server::AcceptClient()
 {
 	int			socket;
 	sockaddr_in	sin;
@@ -296,12 +296,12 @@ const std::vector<pollfd>	&Server::getPollfds() const
 	return (_pollfds);
 }
 
-int	Server::getStatus()
+server_status	Server::getStatus()
 {
 	return (_status);
 }
 
-void	Server::setStatus(int status)
+void	Server::setStatus(server_status status)
 {
 	if (status < 0)
 		return ;
