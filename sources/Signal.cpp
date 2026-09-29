@@ -39,11 +39,9 @@ void	Signal::sigHandler(int sig)
 	switch (sig)
 	{
 		case SIGINT:
-			break;
 		case SIGQUIT:
-			break;
 		case SIGTERM:
-			break;
+			Server::setStatus(1);
 		default:
 			break;
 	}

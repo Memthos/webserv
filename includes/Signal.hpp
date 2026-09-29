@@ -6,6 +6,8 @@
 # include <csignal>
 # include <cerrno>
 
+# include "Server.hpp"
+
 class Signal
 {
 	private:
