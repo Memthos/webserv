@@ -59,6 +59,8 @@ class Server : public IDevice
 		std::map<int, Cgi>		_cgis;
 		std::vector<pollfd>		_pollfds;
 
+		static int	_status;
+
 		int			AcceptClient();
 		std::string	Receive(const Client &client);
 
@@ -78,6 +80,9 @@ class Server : public IDevice
 		uint16		getPort() const;
 		int			getSocket() const;
 		sockaddr_in	getSin() const;
+
+		static int	getStatus();
+		static void	setStatus(int status);
 
 		const std::map<int, Client>	&getClients() const;
 		const std::map<int, Cgi>	&getCgis() const;

@@ -1,5 +1,7 @@
 #include "Server.hpp"
 
+int	Server::_status = 0;
+
 Server::Server(const std::string &config_name)
 {
 	if (config_name == "default")
@@ -101,7 +103,7 @@ int	Server::Run()
 
 	if (INVALID_SOCKET == _socket)
 		return (1);
-	while (true)
+	while (0 == _status)
 	{
 		if (updated)
 		{
@@ -295,6 +297,19 @@ const std::map<int, Cgi>	&Server::getCgis() const
 const std::vector<pollfd>	&Server::getPollfds() const
 {
 	return (_pollfds);
+}
+
+int	Server::getStatus()
+{
+	return (_status);
+}
+
+void	Server::setStatus(int status)
+{
+	if (status < 0)
+		return ;
+	_status = status;
+	return ;
 }
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv)
