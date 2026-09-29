@@ -40,14 +40,14 @@ typedef struct s_config
 {
 	s_config();
 
-	unsigned int								address;
-	uint16										port;
-	std::string									servername;
-	std::map<uint16, std::string>				error_page;
-	unsigned int								client_max_body_size;
-	std::string									root;
-	std::string									index;
-	std::vector<t_location>						locations;
+	uint32							address;
+	uint16							port;
+	std::string						servername;
+	std::map<uint16, std::string>	error_page;
+	uint32							client_max_body_size;
+	std::string						root;
+	std::string						index;
+	std::vector<t_location>			locations;
 }	t_config;
 
 class Server : public IDevice
