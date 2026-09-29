@@ -87,8 +87,7 @@ status	Server::Start()
 
 void	Server::Stop()
 {
-	for (std::map<int, Cgi>::iterator cgiIt = _cgis.begin(); cgiIt != _cgis.end(); ++cgiIt)
-		waitpid(cgiIt->second.getPid(), NULL, 0);
+	while (updateCgis());
 	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
 	{
 		close(pollfdIt->fd);
@@ -133,30 +132,7 @@ status	Server::Run()
 		}
 		newClientAccepted = false;
 
-		if (!_cgis.empty())
-		{
-			std::map<int, Cgi>::iterator cgiIt = _cgis.begin();
-			while (cgiIt != _cgis.end())
-			{
-				const time_t	curTime = time(NULL);
-				const Cgi		curCgi(cgiIt->second);
-
-				if (curTime > curCgi.getStartTime() + curCgi.timeout)
-				{
-					if (INVALID_PID == kill(curCgi.getPid(), SIGTERM))
-						SERVER_ERROR("Failed to kill" << curCgi);
-					std::cout << "Server: " << curCgi << " timedout" << std::endl;
-					
-					std::map<int, Cgi>::iterator nextIt = cgiIt;
-					++nextIt;
-					_cgis.erase(cgiIt);
-					cgiIt = nextIt;
-					continue;
-				}
-				++cgiIt;
-			}
-		}
-
+		updateCgis();
 		if (_clients.empty())
 			continue;
 
@@ -199,6 +175,10 @@ status	Server::Run()
 					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
 
 					std::cout << subdata << std::endl;
+					if (0 == subdata.compare("stop"))
+					{
+						return (SUCCESS);
+					}
 					if (0 == subdata.compare(0, 8, "cgi-bin/"))
 					{
 						Cgi	new_cgi(*this, curClient);
@@ -248,6 +228,34 @@ status	Server::AcceptClient()
 	client_pollfd.events = POLLIN | POLLOUT;
 	_pollfds.push_back(client_pollfd);
 	return (SUCCESS);
+}
+
+size_t	Server::updateCgis()
+{
+	if (_cgis.empty())
+		return (0);
+
+	std::map<int, Cgi>::iterator cgiIt = _cgis.begin();
+	while (cgiIt != _cgis.end())
+	{
+		const time_t	curTime = time(NULL);
+		const Cgi		curCgi(cgiIt->second);
+
+		if (curTime > curCgi.getStartTime() + curCgi.timeout)
+		{
+			if (INVALID_PID == kill(curCgi.getPid(), SIGTERM))
+				SERVER_ERROR("Failed to kill" << curCgi);
+			std::cout << "Server: " << curCgi << " timedout" << std::endl;
+			
+			std::map<int, Cgi>::iterator nextIt = cgiIt;
+			++nextIt;
+			_cgis.erase(cgiIt);
+			cgiIt = nextIt;
+			continue;
+		}
+		++cgiIt;
+	}
+	return (_cgis.size());
 }
 
 std::string	Server::Receive(const Client &client)

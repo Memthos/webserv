@@ -62,6 +62,7 @@ class Server : public IDevice
 		static server_status	_status;
 
 		status		AcceptClient();
+		size_t		updateCgis();
 		std::string	Receive(const Client &client);
 
 	public:
