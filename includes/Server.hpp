@@ -19,36 +19,12 @@
 # include "Cgi.hpp"
 # include "Signal.hpp"
 # include "utils.hpp"
+# include "Parser.hpp"
+# include "Exceptions.hpp"
 
 # define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
 
 class	Cgi;
-
-typedef struct s_location
-{
-	std::string					path;
-	std::vector<std::string>	allow_methods;
-	std::string					redirection;
-	std::string					root;
-	bool						autoindex;
-	std::string					index;
-	std::map<bool, std::string>	sendfile;
-	std::string					fast_cgi;
-}	t_location;
-
-typedef struct s_config
-{
-	s_config();
-
-	uint32							address;
-	uint16							port;
-	std::string						servername;
-	std::map<uint16, std::string>	error_page;
-	uint32							client_max_body_size;
-	std::string						root;
-	std::string						index;
-	std::vector<t_location>			locations;
-}	t_config;
 
 class Server : public IDevice
 {
@@ -91,15 +67,5 @@ class Server : public IDevice
 };
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv);
-
-class ConfigError : public std::exception
-{
-	private:
-		std::string	_error;
-	public:
-		ConfigError(const std::string &str);
-		~ConfigError() throw();
-		const char*	what() const throw();
-};
 
 #endif
