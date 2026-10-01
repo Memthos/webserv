@@ -55,6 +55,7 @@ status	Server::Start()
 	Signal	sigInt(SIGINT);
 	Signal	sigQuit(SIGQUIT);
 	Signal	sigTerm(SIGTERM);
+	Signal	sigPipe(SIGPIPE);
 
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
