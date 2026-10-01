@@ -173,19 +173,15 @@ status	Server::Run()
 				else
 				{
 					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
-
 					std::cout << subdata << std::endl;
-					if (0 == subdata.compare("stop"))
-					{
-						return (SUCCESS);
-					}
+					Send(curClient, "Server received " + to_string(subdata.length() + 1) + " bytes\n");
 					if (0 == subdata.compare(0, 8, "cgi-bin/"))
 					{
 						Cgi	new_cgi(*this, curClient);
-
+						
 						int	status = new_cgi.Exec(subdata);
 						if (INVALID_PID == status || FAILURE == status)
-							return (SUCCESS);
+						return (SUCCESS);
 						_cgis[new_cgi.getPid()] = new_cgi;
 						updated = true;
 					}
@@ -271,6 +267,25 @@ std::string	Server::Receive(const Client &client)
 	if (0 == received)
 		return ("");
 	return (data);
+}
+
+status	Server::Send(const Client &client, const std::string data)
+{
+	if (INVALID_PID == client.getSocket())
+		return (FAILURE);
+	if (data.empty())
+		return (SUCCESS);
+	int	sent = send(client.getSocket(), data.c_str(), data.length(), 0);
+	if (INVALID_SOCKET == sent)
+	{
+		SERVER_ERROR("failed to send data to: " << client);
+		return (FAILURE);
+	}
+	if ((size_t)sent != data.length())
+	{
+		std::cout << "Server: Warning: number of bytes sent doesn't correspond to data length" << std::endl;
+	}
+	return (SUCCESS);
 }
 
 uint32	Server::getAddress() const
