@@ -55,6 +55,7 @@ status	Server::Start()
 	Signal	sigInt(SIGINT);
 	Signal	sigQuit(SIGQUIT);
 	Signal	sigTerm(SIGTERM);
+	Signal	sigPipe(SIGPIPE);
 
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
@@ -249,9 +250,9 @@ size_t	Server::updateCgis()
 
 std::string	Server::Receive(const Client &client)
 {
-	std::string	data(_config.front().client_max_body_size, 0);
+	std::string	data(BUFFER_SIZE + 1, '\0');
 
-	int	received = recv(client.getSocket(), (void *)data.c_str(), _config.front().client_max_body_size - 1, 0);
+	int	received = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE, 0);
 	if (INVALID_SOCKET == received)
 	{
 		SERVER_ERROR("failed to receive data from " << client);
@@ -260,6 +261,25 @@ std::string	Server::Receive(const Client &client)
 	if (0 == received)
 		return ("");
 	return (data);
+}
+
+status	Server::Send(const Client &client, const std::string data)
+{
+	if (INVALID_PID == client.getSocket())
+		return (FAILURE);
+	if (data.empty())
+		return (SUCCESS);
+	int	sent = send(client.getSocket(), data.c_str(), data.length(), 0);
+	if (INVALID_SOCKET == sent)
+	{
+		SERVER_ERROR("failed to send data to: " << client);
+		return (FAILURE);
+	}
+	if ((size_t)sent != data.length())
+	{
+		std::cout << "Server: Warning: number of bytes sent doesn't correspond to data length" << std::endl;
+	}
+	return (SUCCESS);
 }
 
 uint32	Server::getAddress() const
