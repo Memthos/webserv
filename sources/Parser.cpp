@@ -162,11 +162,18 @@ void	Server::Parser(const std::string &config_name)
 		throw ConfigError("Couldn't create server section");
 }
 
-ConfigError::ConfigError(const std::string &str) : _error(str) {}
-
-ConfigError::~ConfigError() throw() {}
-
-const char*	ConfigError::what() const throw()
+void	Server::Get(const std::string &data, const std::string &reqPath)
 {
-	return (_error.c_str());
+	std::stringstream	ss(data);
+	std::string			line;
+
+	std::getline(ss, line);
+	std::getline(ss, line);
+	if (line.length() < 20 ||  0 != line.compare(0, 6, "Host: "))
+		throw ConfigError("Missing <Host> line");
+	if (0 != line.compare(6, 9, iptos(_address)) || line[15] != ':'
+			|| 0 != line.compare(16, line.length() - 16, to_string(_port)))
+		throw ConfigError("Wrong <Host> line");
+	std::getline(ss, line);
+	(void)reqPath;
 }

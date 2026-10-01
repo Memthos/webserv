@@ -48,6 +48,7 @@ class Server : public IDevice
 
 		void	DefaultParser();
 		void	Parser(const std::string &config_name);
+		void	Get(const std::string &data, const std::string &reqPath);
 
 		status	Start();
 		status	Run();

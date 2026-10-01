@@ -174,21 +174,10 @@ status	Server::Run()
 				{
 					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
 
-					std::cout << subdata << std::endl;
-					if (0 == subdata.compare("stop"))
-					{
-						return (SUCCESS);
-					}
-					if (0 == subdata.compare(0, 8, "cgi-bin/"))
-					{
-						Cgi	new_cgi(*this, curClient);
-
-						int	status = new_cgi.Exec(subdata);
-						if (INVALID_PID == status || FAILURE == status)
-							return (SUCCESS);
-						_cgis[new_cgi.getPid()] = new_cgi;
-						updated = true;
-					}
+					if (subdata.length() < 14 || 0 != data.compare(subdata.length() - 9, 9, " HTTP/1.1"))
+					{}
+					if (0 == data.compare(0, 4, "GET "))
+						Get(data, subdata.substr(4, subdata.length() - 13));
 				}
 			}
 			if (disconnected)
@@ -246,7 +235,7 @@ size_t	Server::updateCgis()
 			if (INVALID_PID == kill(curCgi.getPid(), SIGTERM))
 				SERVER_ERROR("Failed to kill" << curCgi);
 			std::cout << "Server: " << curCgi << " timedout" << std::endl;
-			
+
 			std::map<int, Cgi>::iterator nextIt = cgiIt;
 			++nextIt;
 			_cgis.erase(cgiIt);
