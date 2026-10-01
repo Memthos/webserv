@@ -173,15 +173,15 @@ status	Server::Run()
 				else
 				{
 					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
-					std::cout << subdata << std::endl;
-					Send(curClient, "Server received " + to_string(subdata.length() + 1) + " bytes\n");
+					std::cout << data;
+					Send(curClient, "Server received " + to_string(subdata.length()) + " bytes\n");
 					if (0 == subdata.compare(0, 8, "cgi-bin/"))
 					{
 						Cgi	new_cgi(*this, curClient);
 						
 						int	status = new_cgi.Exec(subdata);
 						if (INVALID_PID == status || FAILURE == status)
-						return (SUCCESS);
+							return (SUCCESS);
 						_cgis[new_cgi.getPid()] = new_cgi;
 						updated = true;
 					}
@@ -256,9 +256,9 @@ size_t	Server::updateCgis()
 
 std::string	Server::Receive(const Client &client)
 {
-	std::string	data(_config.front().client_max_body_size, 0);
+	std::string	data(BUFFER_SIZE + 1, '\0');
 
-	int	received = recv(client.getSocket(), (void *)data.c_str(), _config.front().client_max_body_size - 1, 0);
+	int	received = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE, 0);
 	if (INVALID_SOCKET == received)
 	{
 		SERVER_ERROR("failed to receive data from " << client);
