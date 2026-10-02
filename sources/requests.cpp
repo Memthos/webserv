@@ -3,7 +3,7 @@
 static void	requestGet(const Client *client, const Server *server, const std::string data)
 {
 	std::stringstream	requestStringStream(data);
-	std::string			path = data.substr(4, data.length() - 13);
+	std::string			path = data.substr(4, data.find(" ", 5) - 4);
 	std::string			line;
 
 	std::getline(requestStringStream, line);
