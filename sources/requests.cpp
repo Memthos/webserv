@@ -1,5 +1,4 @@
-#include "Server.hpp"
-#include "Client.hpp"
+#include "requests.hpp"
 
 void	requestGet(const Client &client, const Server &server, const std::string data)
 {
