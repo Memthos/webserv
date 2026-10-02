@@ -83,6 +83,19 @@ int	Client::getSocket() const
 	return (_socket);
 }
 
+client_status	Client::getStatus() const
+{
+	return (_status);
+}
+
+void			Client::setStatus(client_status status)
+{
+	if (status < 0)
+		return ;
+	_status = status;
+	return ;
+}
+
 const std::string	&Client::getData() const
 {
 	return (_pendingData);

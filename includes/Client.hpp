@@ -7,10 +7,17 @@
 # include "IDevice.hpp"
 # include "utils.hpp"
 
+typedef enum e_client_status
+{
+	CONNECTED,
+	DISCONNECTED,
+}	client_status;
+
 class Client : public IDevice
 {
 	private:
-		std::string	_pendingData;
+		client_status	_status;
+		std::string		_pendingData;
 	public:
 		Client();
 		Client(int sock, sockaddr_in sin);
@@ -22,6 +29,9 @@ class Client : public IDevice
 		uint16		getPort() const;
 		int			getSocket() const;
 		sockaddr_in	getSin() const;
+
+		client_status	getStatus() const;
+		void			setStatus(client_status status);
 
 		const std::string	&getData() const;
 		void				addData(const std::string &data);
