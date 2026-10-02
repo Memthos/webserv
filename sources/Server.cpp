@@ -2,6 +2,8 @@
 
 server_status	Server::_status = SERV_HEALTHY;
 
+Server::Server() {}
+
 Server::Server(const std::string &config_name)
 {
 	if (config_name != "default")

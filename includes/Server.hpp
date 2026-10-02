@@ -44,6 +44,7 @@ class Server : public IDevice
 		std::string	Receive(const Client &client);
 
 	public:
+		Server();
 		Server(const std::string &config_name);
 		Server(const Server &other);
 		~Server();
