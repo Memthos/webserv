@@ -273,7 +273,7 @@ size_t	Server::updateCgis()
 	return (_cgis.size());
 }
 
-std::string	Server::Receive(const Client &client)
+Request	*Server::Receive(const Client &client)
 {
 	std::string	data(BUFFER_SIZE + 1, '\0');
 
@@ -281,11 +281,11 @@ std::string	Server::Receive(const Client &client)
 	if (INVALID_SOCKET == received)
 	{
 		SERVER_ERROR("failed to receive data from " << client);
-		return ("");
+		return (NULL);
 	}
 	if (0 == received)
-		return ("");
-	return (data);
+		return (NULL);
+	return (NULL);
 }
 
 status	Server::Send(const Client &client, const std::string &data) const

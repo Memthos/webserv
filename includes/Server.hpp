@@ -40,7 +40,7 @@ class Server : public IDevice
 
 		status		AcceptClient();
 		size_t		updateCgis();
-		std::string	Receive(const Client &client);
+		Request		*Receive(const Client &client);
 
 	public:
 		Server();
