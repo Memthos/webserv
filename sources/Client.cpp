@@ -38,6 +38,7 @@ Client::Client(const Client &other)
 				.s_addr = htonl(_address)
 			}
 		};
+		_pendingData = other.getData();
 	}
 	return ;
 }
@@ -56,6 +57,7 @@ Client	&Client::operator=(const Client &other)
 				.s_addr = htonl(_address)
 			}
 		};
+		_pendingData = other.getData();
 	}
 	return (*this);
 }
@@ -79,6 +81,17 @@ unsigned short int	Client::getPort() const
 int	Client::getSocket() const
 {
 	return (_socket);
+}
+
+const std::string	&Client::getData() const
+{
+	return (_pendingData);
+}
+
+void	Client::addData(const std::string &data)
+{
+	_pendingData.append(data);
+	return ;
 }
 
 std::ostream	&operator<<(std::ostream &os, const Client &client)
