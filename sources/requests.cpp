@@ -1,12 +1,14 @@
 #include "Server.hpp"
+#include "Client.hpp"
 
-void	Server::Get(const std::string &req_data, const std::string &req_path, const Client &_client)
+void	requestGet(const Client &client, const Server &server, const std::string data)
 {
-	std::stringstream	ss_req(req_data);
+	std::stringstream	requestStringStream(data);
+	std::string			path = data.substr(4, data.length() - 13);
 	std::string			line;
 
-	std::getline(ss_req, line);
-	std::getline(ss_req, line);
+	std::getline(requestStringStream, line);
+	std::getline(requestStringStream, line);
 	if (line.length() < 15 ||  0 != line.compare(0, 6, "Host: "))
 		throw 400;
 	line.erase(0, 6);
@@ -14,34 +16,34 @@ void	Server::Get(const std::string &req_data, const std::string &req_path, const
 		line.erase(line.find_last_of("\n\r"));
 	if (std::string::npos == line.find_first_of(':'))
 		throw 400;
-	if (0 != line.compare(0, line.find_first_of(':'), iptos(_address)))
+	if (0 != line.compare(0, line.find_first_of(':'), iptos(server.getAddress())))
 		throw 400;
 	line.erase(0, line.find_first_of(':') + 1);
-	if (0 != line.compare(0, line.length(), to_string(_port)))
+	if (0 != line.compare(0, line.length(), to_string(server.getPort())))
 		throw 400;
 
 	size_t	i = 0;
-	for (; i < _config.locations.size(); i++)
+	for (; i < server.getConfig().locations.size(); i++)
 	{
-		if (_config.locations.at(i).path == req_path)
+		if (server.getConfig().locations.at(i).path == path)
 			break ;
 	}
-	if (_config.locations.at(i).path != req_path)
+	if (server.getConfig().locations.at(i).path != path)
 		throw 404;
 
 	std::string	filepath;
 	int			code = 200;
 
-	if (true == _config.locations.at(i).root.empty())
-		filepath = _config.root;
+	if (true == server.getConfig().locations.at(i).root.empty())
+		filepath = server.getConfig().root;
 	else
-		filepath = _config.locations.at(i).root;
-	if (true == _config.locations.at(i).redirection.empty())
-		filepath.append(_config.locations.at(i).index);
+		filepath = server.getConfig().locations.at(i).root;
+	if (true == server.getConfig().locations.at(i).redirection.empty())
+		filepath.append(server.getConfig().locations.at(i).index);
 	else
 	{
-		code = _config.locations.at(i).redirection.begin()->first;
-		filepath.append(_config.locations.at(i).redirection.begin()->second);
+		code = server.getConfig().locations.at(i).redirection.begin()->first;
+		filepath.append(server.getConfig().locations.at(i).redirection.begin()->second);
 	}
 
 	std::ifstream    	file;
@@ -52,11 +54,11 @@ void	Server::Get(const std::string &req_data, const std::string &req_path, const
 		throw 404;
 	ss_file << file.rdbuf();
 
-	std::string	data = "HTTP/1.1 ";
-	data.append(to_string(code) + " \n");
-	data.append("Content-Type: text/html\n");
-	data.append("Content-Length: " + to_string(ss_file.str().length()) + "\n\n");
-	data.append(ss_file.str());
+	std::string	dataToSend = "HTTP/1.1 ";
+	dataToSend.append(to_string(code) + " \n");
+	dataToSend.append("Content-Type: text/html\n");
+	dataToSend.append("Content-Length: " + to_string(ss_file.str().length()) + "\n\n");
+	dataToSend.append(ss_file.str());
 
-	Send(_client, data);
+	server.Send(client, dataToSend);
 }
