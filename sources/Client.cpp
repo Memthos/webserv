@@ -5,7 +5,7 @@ Client::Client()
 	_socket = -1;
 	_address = 0;
 	_port = 0;
-	_status = DISCONNECTED;
+	_status = CLIENT_DISCONNECTED;
 	std::memset(&_sin, 0, sizeof(sockaddr_in));
 	return ;
 }
@@ -22,7 +22,7 @@ Client::Client(int sock, sockaddr_in sin)
 	_sin = sin;
 	_address = ntohl(sin.sin_addr.s_addr);
 	_port = ntohs(sin.sin_port);
-	_status = CONNECTED;
+	_status = CLIENT_CONNECTED;
 	return ;
 }
 

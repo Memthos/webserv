@@ -9,8 +9,8 @@
 
 typedef enum e_client_status
 {
-	CONNECTED,
-	DISCONNECTED,
+	CLIENT_CONNECTED,
+	CLIENT_DISCONNECTED,
 }	client_status;
 
 class Client : public IDevice
