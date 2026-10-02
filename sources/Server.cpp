@@ -180,7 +180,7 @@ status	Server::Run()
 						if (subdata.length() < 14 || 0 != data.compare(subdata.length() - 9, 9, " HTTP/1.1"))
 						{}
 						if (0 == data.compare(0, 4, "GET "))
-							Get(data, subdata.substr(4, subdata.length() - 13), curClient);
+							// Get(data, subdata.substr(4, subdata.length() - 13), curClient);
 						if (0 == subdata.compare("stop"))
 						{
 							return (SUCCESS);

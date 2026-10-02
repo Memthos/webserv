@@ -18,8 +18,6 @@
 # include "Client.hpp"
 # include "Cgi.hpp"
 # include "Parser.hpp"
-# include "Request.hpp"
-# include "requests.hpp"
 # include "Exceptions.hpp"
 # include "Signal.hpp"
 # include "utils.hpp"
@@ -50,7 +48,6 @@ class Server : public IDevice
 		~Server();
 
 		void	Parser(const std::string &config_name);
-		void	Get(const std::string &req_data, const std::string &req_path, const Client &_client);
 
 		status	Start();
 		status	Run();
