@@ -25,8 +25,19 @@ static t_location	parse_location(std::ifstream &file, const std::string &in, siz
 				for (std::size_t i = 1; i < splitted.size(); i++)
 					location.allow_methods.push_back(splitted.at(i));
 			}
-			else if (splitted.front() == "return" && splitted.size() == 2)
-				location.redirection = splitted.at(1);
+			else if (splitted.front() == "return" && splitted.size() == 3)
+			{
+				std::stringstream	ss(splitted.at(1));
+				int					code;
+				if (ss >> code)
+				{
+					if (false == ss.eof())
+						throw ConfigError("Error at end of line: " + to_string(line_nb));
+					location.redirection.insert(std::make_pair(code, splitted.at(2)));
+					continue ;
+				}
+				throw ConfigError("Overflow at line: " + to_string(line_nb));
+			}
 			else if (splitted.front() == "root" && splitted.size() == 2)
 				location.root = splitted.at(1);
 			else if (splitted.front() == "autoindex" && splitted.size() == 2)
@@ -66,16 +77,8 @@ s_config::s_config()
 	client_max_body_size = 1024;
 }
 
-void	Server::DefaultParser()
-{
-	t_config	conf;
-
-	_config.push_back(conf);
-}
-
 void	Server::Parser(const std::string &config_name)
 {
-	t_config					cur;
 	size_t						line_nb = 0;
 	std::ifstream				file(config_name.c_str());
 	std::vector<std::string>	splitted;
@@ -93,12 +96,7 @@ void	Server::Parser(const std::string &config_name)
 			throw ConfigError("Missing symbol at end of line: " + to_string(line_nb));
 		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
 		if (splitted.size() == 1 && splitted.front() == "}" && true == in_config)
-		{
-			_config.push_back(cur);
-			cur = s_config();
-			in_config = false;
-			continue ;
-		}
+			return ;
 		else if (splitted.size() > 1 && splitted.back() == "{")
 		{
 			if (splitted.front() == "server" && splitted.size() == 2)
@@ -107,14 +105,14 @@ void	Server::Parser(const std::string &config_name)
 				continue ;
 			}
 			if (splitted.front() == "location" && splitted.size() == 3 && true == in_config)
-				cur.locations.push_back(parse_location(file, splitted.at(1), line_nb));
+				_config.locations.push_back(parse_location(file, splitted.at(1), line_nb));
 		}
 		else if (true == in_config)
 		{
 			if (splitted.front() == "listen" && splitted.size() == 2)
 			{
 				std::stringstream	ss(splitted.at(1));
-				if (ss >> cur.port)
+				if (ss >> _config.port)
 				{
 					if (false == ss.eof())
 						throw ConfigError("Error at end of line: " + to_string(line_nb));
@@ -123,9 +121,9 @@ void	Server::Parser(const std::string &config_name)
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
 			}
 			else if (splitted.front() == "host" && splitted.size() == 2)
-				cur.address = stoip(splitted.at(1), line_nb);
+				_config.address = stoip(splitted.at(1), line_nb);
 			else if (splitted.front() == "server_name" && splitted.size() == 2)
-				cur.servername = splitted.at(1);
+				_config.servername = splitted.at(1);
 			else if (splitted.front() == "error_page" && splitted.size() == 3)
 			{
 				std::stringstream	ss(splitted.at(1));
@@ -134,7 +132,7 @@ void	Server::Parser(const std::string &config_name)
 				{
 					if (false == ss.eof())
 						throw ConfigError("Error at end of line: " + to_string(line_nb));
-					cur.error_page.insert(std::make_pair(value, splitted.at(2)));
+					_config.error_page.insert(std::make_pair(value, splitted.at(2)));
 					continue ;
 				}
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
@@ -142,7 +140,7 @@ void	Server::Parser(const std::string &config_name)
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
 			{
 				std::stringstream	ss(splitted.at(1));
-				if (ss >> cur.client_max_body_size)
+				if (ss >> _config.client_max_body_size)
 				{
 					if (false == ss.eof())
 						throw ConfigError("Error at end of line: " + to_string(line_nb));
@@ -151,29 +149,12 @@ void	Server::Parser(const std::string &config_name)
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
 			}
 			else if (splitted.front() == "root" && splitted.size() == 2)
-				cur.servername = splitted.at(1);
+				_config.root = splitted.at(1);
 			else if (splitted.front() == "index" && splitted.size() == 2)
-				cur.servername = splitted.at(1);
+				_config.servername = splitted.at(1);
 			else
 				throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
 		}
 	}
-	if (_config.empty())
-		throw ConfigError("Couldn't create server section");
-}
-
-void	Server::Get(const std::string &data, const std::string &reqPath)
-{
-	std::stringstream	ss(data);
-	std::string			line;
-
-	std::getline(ss, line);
-	std::getline(ss, line);
-	if (line.length() < 20 ||  0 != line.compare(0, 6, "Host: "))
-		throw ConfigError("Missing <Host> line");
-	if (0 != line.compare(6, 9, iptos(_address)) || line[15] != ':'
-			|| 0 != line.compare(16, line.length() - 16, to_string(_port)))
-		throw ConfigError("Wrong <Host> line");
-	std::getline(ss, line);
-	(void)reqPath;
+	throw ConfigError("Couldn't create server section");
 }

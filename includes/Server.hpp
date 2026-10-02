@@ -29,7 +29,7 @@ class	Cgi;
 class Server : public IDevice
 {
 	private:
-		std::vector<t_config>	_config;
+		t_config	_config;
 
 		std::map<int, Client>	_clients;
 		std::map<int, Cgi>		_cgis;
@@ -40,16 +40,15 @@ class Server : public IDevice
 		status		AcceptClient();
 		size_t		updateCgis();
 		std::string	Receive(const Client &client);
-		status		Send(const Client &client, const std::string data);
+		status		Send(const Client &client, const std::string &data);
 
 	public:
 		Server(const std::string &config_name);
 		Server(const Server &other);
 		~Server();
 
-		void	DefaultParser();
 		void	Parser(const std::string &config_name);
-		void	Get(const std::string &data, const std::string &reqPath);
+		void	Get(const std::string &req_data, const std::string &req_path, const Client &_client);
 
 		status	Start();
 		status	Run();

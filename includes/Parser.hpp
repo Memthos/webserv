@@ -10,7 +10,7 @@ typedef struct s_location
 {
 	std::string					path;
 	std::vector<std::string>	allow_methods;
-	std::string					redirection;
+	std::map<int, std::string>	redirection;
 	std::string					root;
 	bool						autoindex;
 	std::string					index;

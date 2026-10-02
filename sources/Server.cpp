@@ -4,12 +4,10 @@ server_status	Server::_status = SERV_HEALTHY;
 
 Server::Server(const std::string &config_name)
 {
-	if (config_name == "default")
-		DefaultParser();
-	else
+	if (config_name != "default")
 		Parser(config_name);
 	_socket = INVALID_SOCKET;
-	_address = _config.front().address; _port = _config.front().port;
+	_address = _config.address; _port = _config.port;
 	_sin = (sockaddr_in){
 		.sin_family = AF_INET,
 		.sin_port = htons(_port),
@@ -173,12 +171,37 @@ status	Server::Run()
 					disconnected = true;
 				else
 				{
-					std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
+					try
+					{
+						std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
 
-					if (subdata.length() < 14 || 0 != data.compare(subdata.length() - 9, 9, " HTTP/1.1"))
-					{}
-					if (0 == data.compare(0, 4, "GET "))
-						Get(data, subdata.substr(4, subdata.length() - 13));
+						if (subdata.length() < 14 || 0 != data.compare(subdata.length() - 9, 9, " HTTP/1.1"))
+						{}
+						if (0 == data.compare(0, 4, "GET "))
+							Get(data, subdata.substr(4, subdata.length() - 13), curClient);
+						if (0 == subdata.compare("stop"))
+						{
+							return (SUCCESS);
+						}
+						if (0 == subdata.compare(0, 8, "cgi-bin/"))
+						{
+							Cgi	new_cgi(*this, curClient);
+
+							int	status = new_cgi.Exec(subdata);
+							if (INVALID_PID == status || FAILURE == status)
+								return (SUCCESS);
+							_cgis[new_cgi.getPid()] = new_cgi;
+							updated = true;
+						}
+					}
+					catch (const int code)
+					{
+						switch (code)
+						{
+							default:
+								std::cout << "ERROR: " << code << std::endl;
+						}
+					}
 				}
 			}
 			if (disconnected)
@@ -263,7 +286,7 @@ std::string	Server::Receive(const Client &client)
 	return (data);
 }
 
-status	Server::Send(const Client &client, const std::string data)
+status	Server::Send(const Client &client, const std::string &data)
 {
 	if (INVALID_PID == client.getSocket())
 		return (FAILURE);
