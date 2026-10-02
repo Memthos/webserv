@@ -17,10 +17,12 @@
 # include "IDevice.hpp"
 # include "Client.hpp"
 # include "Cgi.hpp"
+# include "Parser.hpp"
+# include "Request.hpp"
+# include "requests.hpp"
+# include "Exceptions.hpp"
 # include "Signal.hpp"
 # include "utils.hpp"
-# include "Parser.hpp"
-# include "Exceptions.hpp"
 
 # define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
 
