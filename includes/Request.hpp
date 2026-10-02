@@ -8,31 +8,37 @@
 # include "Server.hpp"
 # include "Client.hpp"
 
-typedef void (*requestptr)(const Client&, const Server&, const std::string);
+typedef void (*requestFnptr)(const Client&, const Server&, const std::string);
 
 class Request
 {
 	private:
-		std::string	_type;
-		requestptr	_request;
-		Client		_client;
+		Server			_server;
+		Client			_client;
+		std::string		_data;
+		std::string		_type;
+		requestFnptr	_requestFn;
 	public:
 		Request();
-		Request(const std::string type, Client &client, requestptr request);
+		Request(const Client &client, const std::string &data, const Server& server);
 		Request(const Request &other);
 		Request &operator=(const Request &other);
 		~Request();
 
-		const std::string	&getType() const;
-		const requestptr	&getRequest() const;
+		const Server		&getServer() const;
 		const Client		&getClient() const;
+		const std::string	&getData() const;
+		const std::string	&getType() const;
+		const requestFnptr	&getRequestFn() const;
 
-		void	exec(const std::string data, const Server& server);
+		void	exec();
 
 		class NullRequestPtrException : public std::exception
 		{
 			const char *what() const throw();
 		};
 };
+
+requestFnptr	getRequestFnptr(const std::string &name);
 
 #endif

@@ -2,17 +2,17 @@
 
 Request::Request()
 {
-	_type = "";
-	_request = NULL;
-	_client = Client();
+	_requestFn = NULL;
 	return ;
 }
 
-Request::Request(const std::string type, Client &client, requestptr request)
+Request::Request(const Client &client, const std::string &data, const Server &server)
 {
-	_type = type;
-	_request = request;
 	_client = client;
+	_data = data;
+	_server = server;
+	_type = data.substr(0, 3);
+	_requestFn = getRequestFnptr(_type);
 	return ;
 }
 
@@ -20,9 +20,11 @@ Request::Request(const Request &other)
 {
 	if (this != &other)
 	{
-		_type = other.getType();
-		_request = other.getRequest();
+		_server = other.getServer();
 		_client = other.getClient();
+		_data = other.getData();
+		_type = other.getType();
+		_requestFn = other.getRequestFn();
 	}
 	return ;
 }
@@ -31,23 +33,20 @@ Request &Request::operator=(const Request &other)
 {
 	if (this != &other)
 	{
-		_type = other.getType();
-		_request = other.getRequest();
+		_server = other.getServer();
 		_client = other.getClient();
+		_data = other.getData();
+		_type = other.getType();
+		_requestFn = other.getRequestFn();
 	}
 	return (*this);
 }
 
 Request::~Request() {}
 
-const std::string	&Request::getType() const
+const Server		&Request::getServer() const
 {
-	return (_type);
-}
-
-const requestptr	&Request::getRequest() const
-{
-	return (_request);
+	return (_server);
 }
 
 const Client		&Request::getClient() const
@@ -55,13 +54,28 @@ const Client		&Request::getClient() const
 	return (_client);
 }
 
-void	Request::exec(const std::string data, const Server &server)
+const std::string	&Request::getData() const
+{
+	return (_data);
+}
+
+const std::string	&Request::getType() const
+{
+	return (_type);
+}
+
+const requestFnptr	&Request::getRequestFn() const
+{
+	return (_requestFn);
+}
+
+void	Request::exec()
 {
 	try
 	{
-		if (NULL == _request)
-			throw ;
-		_request(_client, server, data);
+		if (NULL == _requestFn)
+			throw NullRequestPtrException();
+		_requestFn(_client, _server, _data);
 	}
 	catch(const std::exception &e)
 	{
@@ -72,6 +86,11 @@ void	Request::exec(const std::string data, const Server &server)
 
 const char *Request::NullRequestPtrException::what() const throw()
 {
-	return ("cannot execute request: function pointer is NULL");
+	return ("cannot execute request: is incomplete");
 }
 
+requestFnptr	getRequestFnptr(const std::string &name)
+{
+	(void)name;
+	return (NULL);
+}
