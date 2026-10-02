@@ -4,13 +4,15 @@ Request::Request()
 {
 	_type = "";
 	_request = NULL;
+	_client = Client();
 	return ;
 }
 
-Request::Request(const std::string type, requestptr request)
+Request::Request(const std::string type, Client &client, requestptr request)
 {
 	_type = type;
 	_request = request;
+	_client = client;
 	return ;
 }
 
@@ -20,6 +22,7 @@ Request::Request(const Request &other)
 	{
 		_type = other.getType();
 		_request = other.getRequest();
+		_client = other.getClient();
 	}
 	return ;
 }
@@ -30,6 +33,7 @@ Request &Request::operator=(const Request &other)
 	{
 		_type = other.getType();
 		_request = other.getRequest();
+		_client = other.getClient();
 	}
 	return (*this);
 }
@@ -46,13 +50,18 @@ const requestptr	&Request::getRequest() const
 	return (_request);
 }
 
-void	Request::exec(const Client &client, const Server &server, const std::string data)
+const Client		&Request::getClient() const
+{
+	return (_client);
+}
+
+void	Request::exec(const std::string data, const Server &server)
 {
 	try
 	{
 		if (NULL == _request)
 			throw ;
-		_request(client, server, data);
+		_request(_client, server, data);
 	}
 	catch(const std::exception &e)
 	{
