@@ -148,8 +148,7 @@ status	Server::Run()
 				continue;
 			}
 
-			const Client	curClient(clientIt->second);
-			bool			disconnected = false;
+			Client	&curClient(clientIt->second);
 
 			if (pollfdIt->revents & POLLERR)
 			{
@@ -160,41 +159,20 @@ status	Server::Run()
 					SERVER_ERROR("failed to retrieve error for " << curClient);
 				else
 					SERVER_ERROR("an error occurred");
-				disconnected = true;
+				curClient.setStatus(CLIENT_DISCONNECTED);
 			}
 			if (pollfdIt->revents & (POLLHUP | POLLNVAL))
 			{
-				disconnected = true;
+				curClient.setStatus(CLIENT_DISCONNECTED);
 			}
 			if (pollfdIt->revents & POLLIN)
 			{
-				std::string	data = Receive(curClient);
-				if (data.empty())
-					disconnected = true;
-				else
+				Request	*clientRequest = Receive(curClient);
+				if (NULL != clientRequest)
 				{
 					try
 					{
-						std::string	subdata = data.substr(0, data.find_first_of("\n\r"));
-
-						if (subdata.length() < 14 || 0 != data.compare(subdata.length() - 9, 9, " HTTP/1.1"))
-						{}
-						if (0 == data.compare(0, 4, "GET "))
-							// Get(data, subdata.substr(4, subdata.length() - 13), curClient);
-						if (0 == subdata.compare("stop"))
-						{
-							return (SUCCESS);
-						}
-						if (0 == subdata.compare(0, 8, "cgi-bin/"))
-						{
-							Cgi	new_cgi(*this, curClient);
-
-							int	status = new_cgi.Exec(subdata);
-							if (INVALID_PID == status || FAILURE == status)
-								return (SUCCESS);
-							_cgis[new_cgi.getPid()] = new_cgi;
-							updated = true;
-						}
+						clientRequest->exec();
 					}
 					catch (const int code)
 					{
@@ -204,9 +182,10 @@ status	Server::Run()
 								std::cout << "ERROR: " << code << std::endl;
 						}
 					}
+					delete clientRequest;
 				}
 			}
-			if (disconnected)
+			if (CLIENT_DISCONNECTED == curClient.getStatus())
 			{
 				std::cout << "Server: " << curClient << " disconnected" << std::endl;
 				close(curClient.getSocket());
@@ -273,7 +252,7 @@ size_t	Server::updateCgis()
 	return (_cgis.size());
 }
 
-Request	*Server::Receive(const Client &client)
+Request	*Server::Receive(Client &client)
 {
 	std::string	data(BUFFER_SIZE + 1, '\0');
 
@@ -281,10 +260,20 @@ Request	*Server::Receive(const Client &client)
 	if (INVALID_SOCKET == received)
 	{
 		SERVER_ERROR("failed to receive data from " << client);
+		client.setStatus(CLIENT_DISCONNECTED);
 		return (NULL);
 	}
 	if (0 == received)
+	{
+		client.setStatus(CLIENT_DISCONNECTED);
 		return (NULL);
+	}
+	client.addData(data);
+	if (received < BUFFER_SIZE || (client.getData().length() > 3 && client.getData().substr(client.getData().length() - 4).compare("\r\n\r\n")))
+	{
+		Request	*req = new Request(client, *this);
+		return (req);
+	}
 	return (NULL);
 }
 

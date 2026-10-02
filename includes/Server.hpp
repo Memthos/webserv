@@ -26,6 +26,7 @@
 # define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
 
 class	Cgi;
+class	Request;
 
 class Server : public IDevice
 {
@@ -40,7 +41,7 @@ class Server : public IDevice
 
 		status		AcceptClient();
 		size_t		updateCgis();
-		Request		*Receive(const Client &client);
+		Request		*Receive(Client &client);
 
 	public:
 		Server();
