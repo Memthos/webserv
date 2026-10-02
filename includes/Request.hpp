@@ -22,7 +22,7 @@ class Request
 		requestFnptr	_requestFn;
 	public:
 		Request();
-		Request(const Client &client, const std::string &data, const Server &server);
+		Request(const Client &client, const Server &server);
 		Request(const Request &other);
 		Request &operator=(const Request &other);
 		~Request();

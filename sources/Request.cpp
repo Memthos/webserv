@@ -6,12 +6,12 @@ Request::Request()
 	return ;
 }
 
-Request::Request(const Client &client, const std::string &data, const Server &server)
+Request::Request(const Client &client, const Server &server)
 {
 	_client = &client;
-	_data = data;
+	_data = client.getData();
 	_server = &server;
-	_type = data.substr(0, 3);
+	_type = _data.substr(0, 3);
 	_requestFn = getRequestFnptr(_type);
 	return ;
 }
