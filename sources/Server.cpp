@@ -340,6 +340,11 @@ const std::vector<pollfd>	&Server::getPollfds() const
 	return (_pollfds);
 }
 
+const t_config	&Server::getConfig() const
+{
+	return (_config);
+}
+
 server_status	Server::getStatus()
 {
 	return (_status);

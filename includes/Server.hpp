@@ -54,10 +54,11 @@ class Server : public IDevice
 		status	Run();
 		void	Stop();
 
-		uint32		getAddress() const;
-		uint16		getPort() const;
-		int			getSocket() const;
-		sockaddr_in	getSin() const;
+		uint32			getAddress() const;
+		uint16			getPort() const;
+		int				getSocket() const;
+		sockaddr_in		getSin() const;
+		const t_config	&getConfig() const;
 
 		static server_status	getStatus();
 		static void				setStatus(server_status status);
