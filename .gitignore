@@ -1,4 +1,10 @@
-.vscode/
-objs/
+#executable file
 webserv
+#objects files
+objs/
+#website files
 website/
+#test files
+*.test
+#vscode files
+.vscode/
