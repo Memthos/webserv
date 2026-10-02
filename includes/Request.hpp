@@ -8,19 +8,19 @@
 # include "Server.hpp"
 # include "Client.hpp"
 
-typedef void (*requestFnptr)(const Client&, const Server&, const std::string);
+typedef void (*requestFnptr)(const Client*, const Server*, const std::string);
 
 class Request
 {
 	private:
-		Server			_server;
-		Client			_client;
+		const Server	*_server;
+		const Client	*_client;
 		std::string		_data;
 		std::string		_type;
 		requestFnptr	_requestFn;
 	public:
 		Request();
-		Request(const Client &client, const std::string &data, const Server& server);
+		Request(const Client &client, const std::string &data, const Server &server);
 		Request(const Request &other);
 		Request &operator=(const Request &other);
 		~Request();

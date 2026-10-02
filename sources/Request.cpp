@@ -8,9 +8,9 @@ Request::Request()
 
 Request::Request(const Client &client, const std::string &data, const Server &server)
 {
-	_client = client;
+	_client = &client;
 	_data = data;
-	_server = server;
+	_server = &server;
 	_type = data.substr(0, 3);
 	_requestFn = getRequestFnptr(_type);
 	return ;
@@ -20,8 +20,8 @@ Request::Request(const Request &other)
 {
 	if (this != &other)
 	{
-		_server = other.getServer();
-		_client = other.getClient();
+		_server = &other.getServer();
+		_client = &other.getClient();
 		_data = other.getData();
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
@@ -33,8 +33,8 @@ Request &Request::operator=(const Request &other)
 {
 	if (this != &other)
 	{
-		_server = other.getServer();
-		_client = other.getClient();
+		_server = &other.getServer();
+		_client = &other.getClient();
 		_data = other.getData();
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
@@ -46,12 +46,12 @@ Request::~Request() {}
 
 const Server		&Request::getServer() const
 {
-	return (_server);
+	return (*_server);
 }
 
 const Client		&Request::getClient() const
 {
-	return (_client);
+	return (*_client);
 }
 
 const std::string	&Request::getData() const
