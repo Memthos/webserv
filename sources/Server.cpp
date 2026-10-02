@@ -286,7 +286,7 @@ std::string	Server::Receive(const Client &client)
 	return (data);
 }
 
-status	Server::Send(const Client &client, const std::string &data)
+status	Server::Send(const Client &client, const std::string &data) const
 {
 	if (INVALID_PID == client.getSocket())
 		return (FAILURE);

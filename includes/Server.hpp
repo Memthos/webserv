@@ -40,7 +40,6 @@ class Server : public IDevice
 		status		AcceptClient();
 		size_t		updateCgis();
 		std::string	Receive(const Client &client);
-		status		Send(const Client &client, const std::string &data);
 
 	public:
 		Server(const std::string &config_name);
@@ -53,6 +52,7 @@ class Server : public IDevice
 		status	Start();
 		status	Run();
 		void	Stop();
+		status	Send(const Client &client, const std::string &data) const;
 
 		uint32			getAddress() const;
 		uint16			getPort() const;
