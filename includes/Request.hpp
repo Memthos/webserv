@@ -8,6 +8,8 @@
 # include "Server.hpp"
 # include "Client.hpp"
 
+class	Server;
+
 typedef void (*requestFnptr)(const Client*, const Server*, const std::string);
 
 class Request
