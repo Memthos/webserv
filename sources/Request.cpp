@@ -88,9 +88,3 @@ const char *Request::NullRequestPtrException::what() const throw()
 {
 	return ("cannot execute request: is incomplete");
 }
-
-requestFnptr	getRequestFnptr(const std::string &name)
-{
-	(void)name;
-	return (NULL);
-}

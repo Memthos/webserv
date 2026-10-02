@@ -1,6 +1,6 @@
-#include "requests.hpp"
+#include "Request.hpp"
 
-void	requestGet(const Client &client, const Server &server, const std::string data)
+static void	requestGet(const Client &client, const Server &server, const std::string data)
 {
 	std::stringstream	requestStringStream(data);
 	std::string			path = data.substr(4, data.length() - 13);
@@ -60,4 +60,20 @@ void	requestGet(const Client &client, const Server &server, const std::string da
 	dataToSend.append(ss_file.str());
 
 	server.Send(client, dataToSend);
+}
+
+requestFnptr	getRequestFnptr(const std::string &name)
+{
+	size_t index;
+	const std::pair<std::string, requestFnptr>	requests[] = {std::pair<std::string, requestFnptr>("GET", &requestGet)};
+	size_t	size = sizeof(requests) / sizeof(requests[0]);
+
+	for (index = 0; index < size; ++index)
+	{
+		if (0 == requests[index].first.compare(name))
+			break;
+	}
+	if (index >= size)
+		return (NULL);
+	return (requests[index].second);
 }
