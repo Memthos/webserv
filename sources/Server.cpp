@@ -15,7 +15,8 @@ Server::Server(const std::string &config_name)
 		.sin_port = htons(_port),
 		.sin_addr = {
 			.s_addr = htonl(_address)
-		}
+		},
+		.sin_zero = {0}
 	};
 	if (FAILURE == Start())
 	{

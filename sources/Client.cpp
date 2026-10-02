@@ -33,13 +33,7 @@ Client::Client(const Client &other)
 		_socket = other.getSocket();
 		_address = other.getAddress();
 		_port = other.getPort();
-		_sin = (sockaddr_in){
-			.sin_family = AF_INET,
-			.sin_port = htons(_port),
-			.sin_addr = {
-				.s_addr = htonl(_address)
-			}
-		};
+		_sin = other.getSin();
 		_pendingData = other.getData();
 		_status = other.getStatus();
 	}
@@ -53,13 +47,7 @@ Client	&Client::operator=(const Client &other)
 		_socket = other.getSocket();
 		_address = other.getAddress();
 		_port = other.getPort();
-		_sin = (sockaddr_in){
-			.sin_family = AF_INET,
-			.sin_port = htons(_port),
-			.sin_addr = {
-				.s_addr = htonl(_address)
-			}
-		};
+		_sin = other.getSin();
 		_pendingData = other.getData();
 		_status = other.getStatus();
 	}
