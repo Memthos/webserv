@@ -17,6 +17,7 @@
 # include "IDevice.hpp"
 # include "Client.hpp"
 # include "Cgi.hpp"
+# include "Request.hpp"
 # include "Parser.hpp"
 # include "Exceptions.hpp"
 # include "Signal.hpp"
