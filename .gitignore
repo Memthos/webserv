@@ -8,3 +8,4 @@ website/
 *.test
 #vscode files
 .vscode/
+compile_commands.json
