@@ -35,13 +35,16 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 		if (server->getConfig().locations.at(i).path == path)
 			break ;
 	}
-	if (server->getConfig().locations.at(i).path != path)
+	if (i == server->getConfig().locations.size())
+	{
+		std::cout << "PATH: <" << path << ">" << std::endl;
 		throw 404;
+	}
 
 	std::string	filepath;
 	int			code = 200;
 
-	if (true == server->getConfig().locations.at(i).root.empty())
+	if (false == server->getConfig().root.empty())
 		filepath = server->getConfig().root;
 	else
 		filepath = server->getConfig().locations.at(i).root;
