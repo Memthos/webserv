@@ -1,12 +1,30 @@
 #include "Server.hpp"
 
-static t_location	parse_location(std::ifstream &file, const std::string &in, size_t &line_nb)
+static t_location	parse_location(std::ifstream &file, const std::vector<std::string> &in, size_t &line_nb)
 {
 	t_location					location;
 	std::vector<std::string>	splitted;
 	std::string					line;
 
-	location.path = in;
+	location.path = in.at(1);
+	if (in.size() == 4)
+	{
+		if (0 != location.path.compare("~") || 0 != in.at(2).compare(0, 2, ".(") || in.at(2)[in.at(2).length() - 1] != ')')
+			throw ConfigError("Wrong path for location at line:" + to_string(line_nb));
+		std::string	ext = ".";
+		for (size_t i = 2; i < in.at(2).length() - 1; i++)
+		{
+			if (in.at(2)[i] != '|')
+					ext.push_back(in.at(2)[i]);
+			else
+			{
+				if (true == ext.empty())
+					throw ConfigError("Wrong extension for location at line:" + to_string(line_nb));
+				location.extensions.push_back(ext);
+				ext = ".";
+			}
+		}
+	}
 
 	while (std::getline(file, line))
 	{
@@ -104,8 +122,8 @@ void	Server::Parser(const std::string &config_name)
 				in_config = true;
 				continue ;
 			}
-			if (splitted.front() == "location" && splitted.size() == 3 && true == in_config)
-				_config.locations.push_back(parse_location(file, splitted.at(1), line_nb));
+			if (splitted.front() == "location" && (splitted.size() == 3 || splitted.size() == 4) && true == in_config)
+				_config.locations.push_back(parse_location(file, splitted, line_nb));
 		}
 		else if (true == in_config)
 		{
@@ -151,7 +169,7 @@ void	Server::Parser(const std::string &config_name)
 			else if (splitted.front() == "root" && splitted.size() == 2)
 				_config.root = splitted.at(1);
 			else if (splitted.front() == "index" && splitted.size() == 2)
-				_config.servername = splitted.at(1);
+				_config.index = splitted.at(1);
 			else
 				throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
 		}
