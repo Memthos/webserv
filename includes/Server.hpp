@@ -31,6 +31,8 @@ class	Request;
 class Server : public IDevice
 {
 	private:
+		Server();
+
 		t_config	_config;
 
 		std::map<int, Client>	_clients;
@@ -44,7 +46,6 @@ class Server : public IDevice
 		Request		*Receive(Client &client);
 
 	public:
-		Server();
 		Server(const std::string &config_name);
 		Server(const Server &other);
 		~Server();

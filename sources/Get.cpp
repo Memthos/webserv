@@ -1,12 +1,20 @@
 #include "Request.hpp"
 
-static void	requestGet(const Client *client, const Server *server, const std::string data)
+void	Request::Get(const Client *client, const Server *server, const std::string &data)
 {
 	std::stringstream	requestStringStream(data);
-	std::string			path = data.substr(4, data.find(" ", 5) - 4);
+	std::string			path;
 	std::string			line;
 
 	std::getline(requestStringStream, line);
+	if (line.find(' ') != std::string::npos && line.find(' ') + 1 <= line.length())
+		path = line.erase(0, line.find(' ') + 1);
+	else
+		throw 400;
+	if (line.find(' ') != std::string::npos)
+		path.erase(path.find(' '), path.length());
+	else
+		throw 400;
 	std::getline(requestStringStream, line);
 	if (line.length() < 15 ||  0 != line.compare(0, 6, "Host: "))
 		throw 400;
@@ -21,8 +29,8 @@ static void	requestGet(const Client *client, const Server *server, const std::st
 	if (0 != line.compare(0, line.length(), to_string(server->getPort())))
 		throw 400;
 
-	size_t	i = 0;
-	for (; i < server->getConfig().locations.size(); i++)
+	size_t	i;
+	for (i = 0; i < server->getConfig().locations.size(); i++)
 	{
 		if (server->getConfig().locations.at(i).path == path)
 			break ;
@@ -48,6 +56,7 @@ static void	requestGet(const Client *client, const Server *server, const std::st
 	std::ifstream    	file;
 	std::stringstream	ss_file;
 
+	std::cout << "FILEPATH: " << filepath << std::endl;
 	file.open(filepath.c_str());
 	if (false == file.is_open())
 		throw 404;
@@ -60,20 +69,4 @@ static void	requestGet(const Client *client, const Server *server, const std::st
 	dataToSend.append(ss_file.str());
 
 	server->Send(*client, dataToSend);
-}
-
-requestFnptr	getRequestFnptr(const std::string &name)
-{
-	size_t index;
-	const std::pair<std::string, requestFnptr>	requests[] = {std::pair<std::string, requestFnptr>("GET", &requestGet)};
-	size_t	size = sizeof(requests) / sizeof(requests[0]);
-
-	for (index = 0; index < size; ++index)
-	{
-		if (0 == requests[index].first.compare(name))
-			break;
-	}
-	if (index >= size)
-		return (NULL);
-	return (requests[index].second);
 }

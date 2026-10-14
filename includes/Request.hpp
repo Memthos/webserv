@@ -9,20 +9,22 @@
 # include "Client.hpp"
 
 class	Server;
+class	Request;
 
-typedef void (*requestFnptr)(const Client*, const Server*, const std::string);
+typedef void (Request::*requestFnptr)(const Client*, const Server*, const std::string &);
 
 class Request
 {
 	private:
+		Request();
+
 		const Server	*_server;
 		const Client	*_client;
 		std::string		_data;
 		std::string		_type;
 		requestFnptr	_requestFn;
 	public:
-		Request();
-		Request(const Client &client, const Server &server);
+		Request(const Client &client, const Server &server, const std::string &type);
 		Request(const Request &other);
 		Request &operator=(const Request &other);
 		~Request();
@@ -34,6 +36,8 @@ class Request
 		const requestFnptr	&getRequestFn() const;
 
 		void	exec();
+
+		void	Get(const Client *client, const Server *server, const std::string &data);
 
 		class NullRequestPtrException : public std::exception
 		{

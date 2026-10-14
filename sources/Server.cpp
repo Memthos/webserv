@@ -2,8 +2,6 @@
 
 server_status	Server::_status = SERV_HEALTHY;
 
-Server::Server() {}
-
 Server::Server(const std::string &config_name)
 {
 	if (config_name != "default")
@@ -255,9 +253,9 @@ size_t	Server::updateCgis()
 
 Request	*Server::Receive(Client &client)
 {
-	std::string	data(BUFFER_SIZE + 1, '\0');
+	std::string	data(_config.client_max_body_size + 1, '\0');
 
-	int	received = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE, 0);
+	int	received = recv(client.getSocket(), (void *)data.c_str(), _config.client_max_body_size, 0);
 	if (INVALID_SOCKET == received)
 	{
 		SERVER_ERROR("failed to receive data from " << client);
@@ -270,9 +268,13 @@ Request	*Server::Receive(Client &client)
 		return (NULL);
 	}
 	client.addData(data);
-	if (received < BUFFER_SIZE || (client.getData().length() > 3 && client.getData().substr(client.getData().length() - 4).compare("\r\n\r\n")))
+	if (std::string::npos == data.find_first_of(' '))
+		return (NULL);
+
+	const std::string	reqHeader = data.substr(0, data.find_first_of(' '));
+	if (received < (int) _config.client_max_body_size || 0 == reqHeader.compare("GET") || 0 == reqHeader.compare("POST") || 0 == reqHeader.compare("DELETE"))
 	{
-		Request	*req = new Request(client, *this);
+		Request	*req = new Request(client, *this, reqHeader);
 		return (req);
 	}
 	return (NULL);

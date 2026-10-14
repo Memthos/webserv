@@ -1,17 +1,11 @@
 #include "Request.hpp"
 
-Request::Request()
-{
-	_requestFn = NULL;
-	return ;
-}
-
-Request::Request(const Client &client, const Server &server)
+Request::Request(const Client &client, const Server &server, const std::string &type)
 {
 	_client = &client;
 	_data = client.getData();
 	_server = &server;
-	_type = _data.substr(0, 3);
+	_type = type;
 	_requestFn = getRequestFnptr(_type);
 	return ;
 }
@@ -75,13 +69,29 @@ void	Request::exec()
 	{
 		if (NULL == _requestFn)
 			throw NullRequestPtrException();
-		_requestFn(_client, _server, _data);
+		(this->*_requestFn)(_client, _server, _data);
 	}
 	catch(const std::exception &e)
 	{
 		std::cerr << "Error: " << e.what() << std::endl;
 	}
 	return ;
+}
+
+requestFnptr	getRequestFnptr(const std::string &name)
+{
+	size_t index;
+	const std::pair<std::string, requestFnptr>	requests[] = {std::pair<std::string, requestFnptr>("GET", &Request::Get)};
+	size_t	size = sizeof(requests) / sizeof(requests[0]);
+
+	for (index = 0; index < size; ++index)
+	{
+		if (0 == requests[index].first.compare(name))
+			break;
+	}
+	if (index >= size)
+		return (NULL);
+	return (requests[index].second);
 }
 
 const char *Request::NullRequestPtrException::what() const throw()
