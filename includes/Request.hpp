@@ -4,6 +4,8 @@
 # include <iostream>
 # include <string>
 # include <exception>
+# include <sys/types.h>
+# include <sys/stat.h>
 
 # include "Server.hpp"
 # include "Client.hpp"

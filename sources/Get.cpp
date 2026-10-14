@@ -1,5 +1,21 @@
 #include "Request.hpp"
 
+bool	containPath(const t_location &location, std::string path)
+{
+	if (0 == path.compare(0, location.path.length(), location.path))
+		return (true);
+	else if (0 == location.path.compare("~") && std::string::npos != path.find('.'))
+	{
+		std::string	ext = path.substr(path.find('.'));
+		for (size_t i = 0; i < location.extensions.size(); i++)
+		{
+			if (0 == ext.compare(location.extensions.at(i)))
+				return (true);
+		}
+	}
+	return (false);
+}
+
 void	Request::Get(const Client *client, const Server *server, const std::string &data)
 {
 	std::stringstream	requestStringStream(data);
@@ -32,24 +48,35 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 	size_t	i;
 	for (i = 0; i < server->getConfig().locations.size(); i++)
 	{
-		if (server->getConfig().locations.at(i).path == path)
+		if (containPath(server->getConfig().locations.at(i), path))
 			break ;
 	}
 	if (i == server->getConfig().locations.size())
-	{
-		std::cout << "PATH: <" << path << ">" << std::endl;
 		throw 404;
-	}
 
 	std::string	filepath;
 	int			code = 200;
 
-	if (false == server->getConfig().root.empty())
+	if (true == server->getConfig().locations.at(i).root.empty())
 		filepath = server->getConfig().root;
 	else
 		filepath = server->getConfig().locations.at(i).root;
 	if (true == server->getConfig().locations.at(i).redirection.empty())
-		filepath.append(server->getConfig().locations.at(i).index);
+	{
+		struct stat	st;
+		std::string	tmp = filepath + path;
+		if (stat(tmp.c_str(), &st) != 0)
+			throw 007;
+		if (S_ISDIR(st.st_mode))
+		{
+			if (true == server->getConfig().locations.at(i).index.empty())
+				filepath.append(server->getConfig().index);
+			else
+				filepath.append(server->getConfig().locations.at(i).index);
+		}
+		else
+			filepath = tmp;
+	}
 	else
 	{
 		code = server->getConfig().locations.at(i).redirection.begin()->first;
@@ -59,7 +86,7 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 	std::ifstream    	file;
 	std::stringstream	ss_file;
 
-	std::cout << "FILEPATH: " << filepath << std::endl;
+	std::cout << "VALID FILEPATH: " << filepath << std::endl;
 	file.open(filepath.c_str());
 	if (false == file.is_open())
 		throw 404;

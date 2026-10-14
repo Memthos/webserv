@@ -72,9 +72,9 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 			else if (splitted.front() == "sendfile" && splitted.size() > 1)
 			{
 				if (splitted.at(1) == "on" && splitted.size() == 3)
-					location.sendfile.insert(std::make_pair(true, splitted.at(2)));
+					location.sendfile = std::make_pair(true, splitted.at(2));
 				else if (splitted.at(1) == "off" && splitted.size() == 2)
-					location.sendfile.insert(std::make_pair(false, ""));
+					location.sendfile = std::make_pair(false, "");
 				else
 					throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
 			}
@@ -123,7 +123,13 @@ void	Server::Parser(const std::string &config_name)
 				continue ;
 			}
 			if (splitted.front() == "location" && (splitted.size() == 3 || splitted.size() == 4) && true == in_config)
-				_config.locations.push_back(parse_location(file, splitted, line_nb));
+			{
+				t_location	loc = parse_location(file, splitted, line_nb);
+				if (0 == loc.path.compare("/"))
+					_config.locations.push_back(loc);
+				else
+					_config.locations.insert(_config.locations.begin(), loc);
+			}
 		}
 		else if (true == in_config)
 		{

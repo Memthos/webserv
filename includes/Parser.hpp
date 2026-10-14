@@ -8,15 +8,15 @@
 
 typedef struct s_location
 {
-	std::string					path;
-	std::vector<std::string>	extensions;
-	std::vector<std::string>	allow_methods;
-	std::map<int, std::string>	redirection;
-	std::string					root;
-	bool						autoindex;
-	std::string					index;
-	std::map<bool, std::string>	sendfile;
-	std::string					fast_cgi;
+	std::string						path;
+	std::vector<std::string>		extensions;
+	std::vector<std::string>		allow_methods;
+	std::map<int, std::string>		redirection;
+	std::string						root;
+	bool							autoindex;
+	std::string						index;
+	std::pair<bool, std::string>	sendfile;
+	std::string						fast_cgi;
 }	t_location;
 
 typedef struct s_config
