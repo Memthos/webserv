@@ -12,15 +12,17 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 		if (0 != location.path.compare("~") || 0 != in.at(2).compare(0, 2, ".(") || in.at(2)[in.at(2).length() - 1] != ')')
 			throw ConfigError("Wrong path for location at line:" + to_string(line_nb));
 		std::string	ext = ".";
-		for (size_t i = 2; i < in.at(2).length() - 1; i++)
+		for (size_t i = 2; i < in.at(2).length(); i++)
 		{
-			if (in.at(2)[i] != '|')
+			if (in.at(2)[i] != '|' && in.at(2)[i] != ')')
 					ext.push_back(in.at(2)[i]);
 			else
 			{
 				if (true == ext.empty())
 					throw ConfigError("Wrong extension for location at line:" + to_string(line_nb));
 				location.extensions.push_back(ext);
+				if (in.at(2)[i] == ')')
+					break ;
 				ext = ".";
 			}
 		}

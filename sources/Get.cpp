@@ -1,6 +1,6 @@
 #include "Request.hpp"
 
-bool	containPath(const t_location &location, std::string path)
+static bool	containPath(const t_location &location, std::string path)
 {
 	if (0 == path.compare(0, location.path.length(), location.path))
 		return (true);
@@ -14,6 +14,19 @@ bool	containPath(const t_location &location, std::string path)
 		}
 	}
 	return (false);
+}
+
+static std::string	GetContentType(const std::string &filepath)
+{
+	std::string	ext = filepath.substr(filepath.find('.'));
+
+	if (0 == ext.compare("png"))
+		return ("image/png");
+	else if (0 == ext.compare("jpg"))
+		return ("image/jpg");
+	else if (0 == ext.compare("jpeg"))
+		return ("image/jpeg");
+	return ("text/html");
 }
 
 void	Request::Get(const Client *client, const Server *server, const std::string &data)
@@ -66,7 +79,10 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 		struct stat	st;
 		std::string	tmp = filepath + path;
 		if (stat(tmp.c_str(), &st) != 0)
+		{
+			std::cout << "TEST: " << tmp << std::endl;
 			throw 007;
+		}
 		if (S_ISDIR(st.st_mode))
 		{
 			if (true == server->getConfig().locations.at(i).index.empty())
@@ -86,15 +102,16 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 	std::ifstream    	file;
 	std::stringstream	ss_file;
 
-	std::cout << "VALID FILEPATH: " << filepath << std::endl;
 	file.open(filepath.c_str());
 	if (false == file.is_open())
 		throw 404;
 	ss_file << file.rdbuf();
 
+	std::cout << "PATH: " << filepath << " | DATA: " << data.substr(0, data.find('\n')) << std::endl;
 	std::string	dataToSend = "HTTP/1.1 ";
 	dataToSend.append(to_string(code) + " \n");
-	dataToSend.append("Content-Type: text/html\n");
+	dataToSend.append("Content-Type: ");
+	dataToSend.append(GetContentType(filepath) + "\n");
 	dataToSend.append("Content-Length: " + to_string(ss_file.str().length()) + "\n\n");
 	dataToSend.append(ss_file.str());
 
