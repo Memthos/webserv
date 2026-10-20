@@ -35,6 +35,7 @@ class Client : public IDevice
 
 		const std::string	&getData() const;
 		void				addData(const std::string &data);
+		void				clearData();
 };
 
 std::ostream	&operator<<(std::ostream &os, const Client &client);

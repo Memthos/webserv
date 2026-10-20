@@ -93,6 +93,11 @@ const std::string	&Client::getData() const
 	return (_pendingData);
 }
 
+void	Client::clearData()
+{
+	_pendingData.clear();
+}
+
 void	Client::addData(const std::string &data)
 {
 	_pendingData.append(data);

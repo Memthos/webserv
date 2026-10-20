@@ -20,13 +20,17 @@ static std::string	GetContentType(const std::string &filepath)
 {
 	std::string	ext = filepath.substr(filepath.find('.'));
 
-	if (0 == ext.compare("png"))
+	if (0 == ext.compare(".png"))
 		return ("image/png");
-	else if (0 == ext.compare("jpg"))
+	else if (0 == ext.compare(".jpg"))
 		return ("image/jpg");
-	else if (0 == ext.compare("jpeg"))
-		return ("image/jpeg");
-	return ("text/html");
+	else if (0 == ext.compare(".css"))
+		return ("text/css");
+	else if (0 == ext.compare(".js"))
+		return ("text/javascript");
+	else if (0 == ext.compare(".html"))
+		return ("text/html");
+	return ("text/plain");
 }
 
 void	Request::Get(const Client *client, const Server *server, const std::string &data)
@@ -107,7 +111,6 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 		throw 404;
 	ss_file << file.rdbuf();
 
-	std::cout << "PATH: " << filepath << " | DATA: " << data.substr(0, data.find('\n')) << std::endl;
 	std::string	dataToSend = "HTTP/1.1 ";
 	dataToSend.append(to_string(code) + " \n");
 	dataToSend.append("Content-Type: ");

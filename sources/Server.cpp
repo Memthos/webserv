@@ -169,6 +169,7 @@ status	Server::Run()
 				Request	*clientRequest = Receive(curClient);
 				if (NULL != clientRequest)
 				{
+					std::cout << clientRequest->getData().substr(0, clientRequest->getData().find('\n')) << std::endl;
 					try
 					{
 						clientRequest->exec();
@@ -272,9 +273,10 @@ Request	*Server::Receive(Client &client)
 		return (NULL);
 
 	const std::string	reqHeader = data.substr(0, data.find_first_of(' '));
-	if (received < (int) _config.client_max_body_size || 0 == reqHeader.compare("GET") || 0 == reqHeader.compare("POST") || 0 == reqHeader.compare("DELETE"))
+	if (received < (int) _config.client_max_body_size || reqHeader == "GET" || reqHeader == "POST" || reqHeader == "DELETE")
 	{
 		Request	*req = new Request(client, *this, reqHeader);
+		client.clearData();
 		return (req);
 	}
 	return (NULL);
