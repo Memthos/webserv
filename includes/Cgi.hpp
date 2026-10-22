@@ -16,7 +16,6 @@ class Cgi
 {
 	private:
 		int				_pid;
-		int				_inputfd;
 		Server			*_server;
 		const Client	*_client;
 		time_t			_startTime;
@@ -30,7 +29,6 @@ class Cgi
 		const static time_t	timeout;
 
 		int				getPid() const;
-		int				getInputFd() const;
 		const Server	&getServer() const;
 		const Client	&getClient() const;
 		time_t			getStartTime() const;
