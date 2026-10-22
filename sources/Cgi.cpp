@@ -78,26 +78,26 @@ int	Cgi::Exec(const std::string &path)
 		return (FAILURE);
 	if (0 != access(path.c_str(), F_OK))
 	{
-		std::cerr << "Error: '" << path << "' not found" << std::endl;
+		std::cerr << "Cgi: Error: '" << path << "' not found" << std::endl;
 		return (FAILURE);
 	}
 	if (0 != access(path.c_str(), X_OK))
 	{
-		std::cerr << "Error: cannot execute '" << path << "'" << std::endl;
+		std::cerr << "Cgi: Error: cannot execute '" << path << "'" << std::endl;
 		return (FAILURE);
 	}
 
 	int	pid = fork();
 	if (INVALID_PID == pid)
 	{
-		std::cerr << "Error: " << strerror(errno) << std::endl;
+		std::cerr << "Cgi: Error: " << strerror(errno) << std::endl;
 		return (FAILURE);
 	}
 	if (0 == pid)
 	{
 		if (INVALID_PID == dup2(_client->getSocket(), STDOUT_FILENO))
 		{
-			std::cerr << "Error: " << strerror(errno) << std::endl;
+			std::cerr << "Cgi: Error: " << strerror(errno) << std::endl;
 			_server->Stop();
 			return (INVALID_PID);
 		}
