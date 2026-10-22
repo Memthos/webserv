@@ -5,6 +5,7 @@ const time_t	Cgi::timeout = 3;
 Cgi::Cgi()
 {
 	_pid = INVALID_PID;
+	_inputfd = INVALID_SOCKET;
 	_client = NULL;
 	_server = NULL;
 	_startTime = time(NULL);
@@ -13,6 +14,7 @@ Cgi::Cgi()
 Cgi::Cgi(Server &serv, const Client &client)
 {
 	_pid = INVALID_PID;
+	_inputfd = INVALID_SOCKET;
 	_server = &serv;
 	_client = &client;
 	_startTime = time(NULL);
@@ -24,6 +26,7 @@ Cgi::Cgi(const Cgi &other)
 	if (this != &other)
 	{
 		_pid = other.getPid();
+		_inputfd = other.getInputFd();
 		_server = other._server;
 		_client = other._client;
 		_startTime = other.getStartTime();
@@ -36,6 +39,7 @@ Cgi	&Cgi::operator=(const Cgi &other)
 	if (this != &other)
 	{
 		_pid = other.getPid();
+		_inputfd = other.getInputFd();
 		_server = other._server;
 		_client = other._client;
 		_startTime = other._startTime;
@@ -48,6 +52,11 @@ Cgi::~Cgi() {}
 int	Cgi::getPid() const
 {
 	return (_pid);
+}
+
+int	Cgi::getInputFd() const
+{
+	return (_inputfd);
 }
 
 const Server	&Cgi::getServer() const
