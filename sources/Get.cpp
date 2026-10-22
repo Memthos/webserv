@@ -18,7 +18,7 @@ static bool	containPath(const t_location &location, std::string path)
 
 static std::string	GetContentType(const std::string &filepath)
 {
-	std::string	ext = filepath.substr(filepath.find('.'));
+	std::string	ext = filepath.substr(filepath.find_last_of('.'));
 
 	if (0 == ext.compare(".png"))
 		return ("image/png");
@@ -28,8 +28,11 @@ static std::string	GetContentType(const std::string &filepath)
 		return ("text/css");
 	else if (0 == ext.compare(".js"))
 		return ("text/javascript");
+	else if (0 == ext.compare(".woff"))
+		return ("font/woff");
 	else if (0 == ext.compare(".html"))
 		return ("text/html");
+	std::cout << "EXT: " << ext << std::endl;
 	return ("text/plain");
 }
 
@@ -48,6 +51,9 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 		path.erase(path.find(' '), path.length());
 	else
 		throw 400;
+	if (path.find('?') != std::string::npos)
+		path.erase(path.find('?'));
+
 	std::getline(requestStringStream, line);
 	if (line.length() < 15 ||  0 != line.compare(0, 6, "Host: "))
 		throw 400;
@@ -83,10 +89,7 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 		struct stat	st;
 		std::string	tmp = filepath + path;
 		if (stat(tmp.c_str(), &st) != 0)
-		{
-			std::cout << "TEST: " << tmp << std::endl;
-			throw 007;
-		}
+			throw 404;
 		if (S_ISDIR(st.st_mode))
 		{
 			if (true == server->getConfig().locations.at(i).index.empty())

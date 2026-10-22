@@ -169,7 +169,6 @@ status	Server::Run()
 				Request	*clientRequest = Receive(curClient);
 				if (NULL != clientRequest)
 				{
-					std::cout << clientRequest->getData().substr(0, clientRequest->getData().find('\n')) << std::endl;
 					try
 					{
 						clientRequest->exec();
