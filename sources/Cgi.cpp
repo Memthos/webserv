@@ -70,6 +70,18 @@ time_t			Cgi::getTimeout() const
 	return (timeout);
 }
 
+status	Cgi::SendData(const std::string &data)
+{
+	if (INVALID_PID == _pid || INVALID_SOCKET == _client->getSocket() || -1 == _inputfd)
+		return (FAILURE);
+	if (-1 == write(_inputfd, data.c_str(), data.length()))
+	{
+		std::cerr << "Cgi: Error: failed to send data to input fd: " << strerror(errno) << std::endl;
+		return (FAILURE);
+	}
+	return (SUCCESS);
+}
+
 int	Cgi::Exec(const std::string &path)
 {
 	int		_pipe[2];

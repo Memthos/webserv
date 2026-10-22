@@ -35,6 +35,7 @@ class Cgi
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
 
+		status	SendData(const std::string &data);
 		pid_t	Exec(const std::string &path);
 };
 
