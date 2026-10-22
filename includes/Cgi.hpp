@@ -16,6 +16,7 @@ class Cgi
 {
 	private:
 		int				_pid;
+		int				_inputfd;
 		Server			*_server;
 		const Client	*_client;
 		time_t			_startTime;
