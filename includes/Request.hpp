@@ -9,6 +9,7 @@
 
 # include "Server.hpp"
 # include "Client.hpp"
+# include "Parser.hpp"
 
 class	Server;
 class	Request;
@@ -40,6 +41,14 @@ class Request
 		void	exec();
 
 		void	Get(const Client *client, const Server *server, const std::string &data);
+
+		std::string					BuildRequestData(const std::pair<std::string, int> &reqParams);
+		std::string					GetReqAskedPath(const std::string &reqType, const std::string &input);
+		bool						IsValidLocation(const t_location &location, std::string path);
+		std::pair<std::string, int>	GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath);
+		std::string 				GetReqContentType(const std::string &filepath);
+
+
 
 		class NullRequestPtrException : public std::exception
 		{

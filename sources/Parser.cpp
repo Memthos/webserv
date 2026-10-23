@@ -53,7 +53,7 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 				{
 					if (false == ss.eof())
 						throw ConfigError("Error at end of line: " + to_string(line_nb));
-					location.redirection.insert(std::make_pair(code, splitted.at(2)));
+					location.redirection = std::make_pair(splitted.at(2), code);
 					continue ;
 				}
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
@@ -74,9 +74,9 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 			else if (splitted.front() == "sendfile" && splitted.size() > 1)
 			{
 				if (splitted.at(1) == "on" && splitted.size() == 3)
-					location.sendfile = std::make_pair(true, splitted.at(2));
+					location.sendfile = std::make_pair(splitted.at(2), true);
 				else if (splitted.at(1) == "off" && splitted.size() == 2)
-					location.sendfile = std::make_pair(false, "");
+					location.sendfile = std::make_pair("", false);
 				else
 					throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
 			}

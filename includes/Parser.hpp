@@ -11,11 +11,11 @@ typedef struct s_location
 	std::string						path;
 	std::vector<std::string>		extensions;
 	std::vector<std::string>		allow_methods;
-	std::map<int, std::string>		redirection;
+	std::pair<std::string, int>		redirection;
 	std::string						root;
 	bool							autoindex;
 	std::string						index;
-	std::pair<bool, std::string>	sendfile;
+	std::pair<std::string, bool>	sendfile;
 	std::string						fast_cgi;
 }	t_location;
 

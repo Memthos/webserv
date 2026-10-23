@@ -1,0 +1,121 @@
+#include "Request.hpp"
+
+std::string	Request::BuildRequestData(const std::pair<std::string, int> &reqParams)
+{
+	std::ifstream    	file;
+	std::stringstream	ss_file;
+
+	file.open(reqParams.first.c_str());
+	if (false == file.is_open())
+		throw 404;
+	ss_file << file.rdbuf();
+
+	std::string	header = "HTTP/1.1 " + to_string(reqParams.second) + " \r\n";
+	header.append("Content-Type: " + GetReqContentType(reqParams.first) + "\r\n");
+	header.append("Content-Length: " + to_string(ss_file.str().length()) + "\r\n\n");
+	header.append(ss_file.str());
+
+	return (header);
+}
+
+std::pair<std::string, int>	Request::GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath)
+{
+	std::pair<std::string, int> reqParams = std::pair<std::string, int>("", 200);
+
+	if (!loc.root.empty())
+		reqParams.first = loc.root;
+	else if (!serverConf.root.empty())
+		reqParams.first = serverConf.root;
+
+	if (loc.redirection.first.empty())
+	{
+		struct stat	st;
+
+		if (stat((reqParams.first + reqAskedPath).c_str(), &st) != 0)
+			throw 404;
+		if (S_ISREG(st.st_mode))
+			reqParams.first.append(reqAskedPath);
+		else if (S_ISDIR(st.st_mode))
+		{
+			std::string	tmpPath = reqParams.first;
+			if (!loc.index.empty())
+				tmpPath.append(loc.index);
+			else if (!serverConf.index.empty())
+				tmpPath.append(serverConf.index);
+
+			if (stat(tmpPath.c_str(), &st) != 0)
+				throw 404;
+			if (S_ISREG(st.st_mode))
+				reqParams.first = tmpPath;
+			else if (true == loc.autoindex)
+			{
+				//Show folder content
+			}
+			else
+				throw 403;
+		}
+		else
+			throw 404;
+	}
+	else
+	{
+		reqParams.first.append(loc.redirection.first);
+		reqParams.second = loc.redirection.second;
+	}
+	return (reqParams);
+}
+
+std::string	Request::GetReqAskedPath(const std::string &reqType, const std::string &input)
+{
+	std::string	path;
+	if (0 != input.compare(0, reqType.length() + 1, reqType + " "))
+		throw 400;
+	path = input.substr(reqType.length() + 1);
+	if (0 != path.compare(path.find(' '), 10, " HTTP/1.1\r"))
+		throw 400;
+	path.erase(path.find(' '));
+	if (path.find('?') != std::string::npos && reqType != "GET")
+		path.erase(path.find('?'));
+	return (path);
+}
+
+std::string Request::GetReqContentType(const std::string &filepath)
+{
+	const std::pair<std::string, std::string>	extensions[] = {
+		std::pair<std::string, std::string>(".png", "image/png"),
+		std::pair<std::string, std::string>(".jpg", "image/jpg"),
+		std::pair<std::string, std::string>(".ico", "image/ico"),
+		std::pair<std::string, std::string>(".css", "text/css"),
+		std::pair<std::string, std::string>(".js", "text/javascript"),
+		std::pair<std::string, std::string>(".woff", "text/woff"),
+		std::pair<std::string, std::string>(".woff2", "text/woff2"),
+		std::pair<std::string, std::string>(".html", "text/html")};
+
+	if (filepath.find('.') == std::string::npos)
+		return ("text/plain");
+	std::string	ext = filepath.substr(filepath.find_last_of('.'));
+
+	for (size_t i = 0; i < sizeof(extensions) / sizeof(extensions[0]); i++)
+	{
+		if (extensions[i].first == ext)
+			return (extensions[i].second);
+	}
+	std::cout << "NEW EXT: " << ext << std::endl;
+	return ("text/plain");
+}
+
+bool	Request::IsValidLocation(const t_location &location, std::string path)
+{
+	if (0 == path.compare(0, location.path.length(), location.path))
+		return (true);
+	else if (0 == location.path.compare("~") && std::string::npos != path.find('.'))
+	{
+		std::string	ext = path.substr(path.find('.'));
+		for (size_t i = 0; i < location.extensions.size(); i++)
+		{
+			if (0 == ext.compare(location.extensions.at(i)))
+				return (true);
+		}
+	}
+	return (false);
+}
