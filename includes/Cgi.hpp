@@ -16,6 +16,7 @@ class Cgi
 {
 	private:
 		int				_pid;
+		int				_inputfd;
 		Server			*_server;
 		const Client	*_client;
 		time_t			_startTime;
@@ -34,6 +35,7 @@ class Cgi
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
 
+		status	SendData(const std::string &data);
 		pid_t	Exec(const std::string &path);
 };
 
