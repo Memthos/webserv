@@ -1,5 +1,29 @@
 #include "Server.hpp"
 
+static void	ParseLocationExtensions(t_location &loc, const std::string &input, size_t &line_nb)
+{
+	if (loc.path != "~")
+		throw ConfigError("Wrong path for location at line:" + to_string(line_nb));
+	if (0 != input.compare(0, 2, ".(") || input[input.length() - 1] != ')')
+		throw ConfigError("Wrong path for location at line:" + to_string(line_nb));
+
+	std::string	ext = ".";
+	for (size_t i = 2; i < input.length(); i++)
+	{
+		if (input[i] != '|' && input[i] != ')')
+				ext.push_back(input[i]);
+		else
+		{
+			if (true == ext.empty())
+				throw ConfigError("Wrong extension for location at line:" + to_string(line_nb));
+			loc.extensions.push_back(ext);
+			if (input[i] == ')')
+				break ;
+			ext = ".";
+		}
+	}
+}
+
 static t_location	parse_location(std::ifstream &file, const std::vector<std::string> &in, size_t &line_nb)
 {
 	t_location					location;
@@ -8,83 +32,73 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 
 	location.path = in.at(1);
 	if (in.size() == 4)
-	{
-		if (0 != location.path.compare("~") || 0 != in.at(2).compare(0, 2, ".(") || in.at(2)[in.at(2).length() - 1] != ')')
-			throw ConfigError("Wrong path for location at line:" + to_string(line_nb));
-		std::string	ext = ".";
-		for (size_t i = 2; i < in.at(2).length(); i++)
-		{
-			if (in.at(2)[i] != '|' && in.at(2)[i] != ')')
-					ext.push_back(in.at(2)[i]);
-			else
-			{
-				if (true == ext.empty())
-					throw ConfigError("Wrong extension for location at line:" + to_string(line_nb));
-				location.extensions.push_back(ext);
-				if (in.at(2)[i] == ')')
-					break ;
-				ext = ".";
-			}
-		}
-	}
+		ParseLocationExtensions(location, in.at(2), line_nb);
 
 	while (std::getline(file, line))
 	{
 		++line_nb;
+
 		if (line.empty())
 			continue ;
-		else if (line.find_first_of("};") == std::string::npos)
+
+		if (line.find_first_of("};") == std::string::npos)
 			throw ConfigError("Missing symbol at end of line: " + to_string(line_nb));
+
 		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
 		if (splitted.size() == 1 && splitted.front() == "}")
 			return (location);
-		else
+
+		if (splitted.front() == "allow_methods" && splitted.size() > 1)
 		{
-			if (splitted.front() == "allow_methods" && splitted.size() > 1)
-			{
-				for (std::size_t i = 1; i < splitted.size(); i++)
-					location.allow_methods.push_back(splitted.at(i));
-			}
-			else if (splitted.front() == "return" && splitted.size() == 3)
-			{
-				std::stringstream	ss(splitted.at(1));
-				int					code;
-				if (ss >> code)
-				{
-					if (false == ss.eof())
-						throw ConfigError("Error at end of line: " + to_string(line_nb));
-					location.redirection = std::make_pair(splitted.at(2), code);
-					continue ;
-				}
-				throw ConfigError("Overflow at line: " + to_string(line_nb));
-			}
-			else if (splitted.front() == "root" && splitted.size() == 2)
-				location.root = splitted.at(1);
-			else if (splitted.front() == "autoindex" && splitted.size() == 2)
-			{
-				if (splitted.at(1) == "on")
-					location.autoindex = true;
-				else if (splitted.at(1) == "off")
-					location.autoindex = false;
-				else
-					throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
-			}
-			else if (splitted.front() == "index" && splitted.size() == 2)
-				location.index = splitted.at(1);
-			else if (splitted.front() == "sendfile" && splitted.size() > 1)
-			{
-				if (splitted.at(1) == "on" && splitted.size() == 3)
-					location.sendfile = std::make_pair(splitted.at(2), true);
-				else if (splitted.at(1) == "off" && splitted.size() == 2)
-					location.sendfile = std::make_pair("", false);
-				else
-					throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
-			}
-			else if (splitted.front() == "cgi_pass" && splitted.size() == 2)
-					location.fast_cgi = splitted.at(1);
-			else
-				throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
+			for (std::size_t i = 1; i < splitted.size(); i++)
+				location.allow_methods.push_back(splitted.at(i));
 		}
+
+		else if (splitted.front() == "return" && splitted.size() == 3)
+		{
+			std::stringstream	ss(splitted.at(1));
+			int					code;
+			if (ss >> code)
+			{
+				if (false == ss.eof())
+					throw ConfigError("Error at end of line: " + to_string(line_nb));
+				location.redirection = std::make_pair(splitted.at(2), code);
+				continue ;
+			}
+			throw ConfigError("Overflow at line: " + to_string(line_nb));
+		}
+
+		else if (splitted.front() == "root" && splitted.size() == 2)
+			location.root = splitted.at(1);
+
+		else if (splitted.front() == "autoindex" && splitted.size() == 2)
+		{
+			if (splitted.at(1) == "on")
+				location.autoindex = true;
+			else if (splitted.at(1) == "off")
+				location.autoindex = false;
+			else
+				throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
+		}
+
+		else if (splitted.front() == "index" && splitted.size() == 2)
+			location.index = splitted.at(1);
+
+		else if (splitted.front() == "sendfile" && splitted.size() > 1)
+		{
+			if (splitted.at(1) == "on" && splitted.size() == 3)
+				location.sendfile = std::make_pair(splitted.at(2), true);
+			else if (splitted.at(1) == "off" && splitted.size() == 2)
+				location.sendfile = std::make_pair("", false);
+			else
+				throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
+		}
+
+		else if (splitted.front() == "cgi_pass" && splitted.size() == 2)
+				location.fast_cgi = splitted.at(1);
+
+		else
+			throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
 	}
 	throw ConfigError("Couldn't create location section");
 }
@@ -107,24 +121,26 @@ void	Server::Parser(const std::string &config_name)
 
 	if (false == file.is_open())
 		throw ConfigError("Failed to open config file");
+
 	while (std::getline(file, line))
 	{
 		++line_nb;
+
 		if (line.empty())
 			continue ;
-		else if (line.find_first_of("{};") == std::string::npos)
+
+		if (line.find_first_of("{};") == std::string::npos)
 			throw ConfigError("Missing symbol at end of line: " + to_string(line_nb));
+
 		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
 		if (splitted.size() == 1 && splitted.front() == "}" && true == in_config)
 			return ;
-		else if (splitted.size() > 1 && splitted.back() == "{")
+
+		if (splitted.size() > 1 && splitted.back() == "{")
 		{
 			if (splitted.front() == "server" && splitted.size() == 2)
-			{
 				in_config = true;
-				continue ;
-			}
-			if (splitted.front() == "location" && (splitted.size() == 3 || splitted.size() == 4) && true == in_config)
+			else if (splitted.front() == "location" && (splitted.size() == 3 || splitted.size() == 4) && true == in_config)
 			{
 				t_location	loc = parse_location(file, splitted, line_nb);
 				if (0 == loc.path.compare("/"))
@@ -133,6 +149,7 @@ void	Server::Parser(const std::string &config_name)
 					_config.locations.insert(_config.locations.begin(), loc);
 			}
 		}
+
 		else if (true == in_config)
 		{
 			if (splitted.front() == "listen" && splitted.size() == 2)
@@ -146,10 +163,13 @@ void	Server::Parser(const std::string &config_name)
 				}
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
 			}
+
 			else if (splitted.front() == "host" && splitted.size() == 2)
 				_config.address = stoip(splitted.at(1), line_nb);
+
 			else if (splitted.front() == "server_name" && splitted.size() == 2)
 				_config.servername = splitted.at(1);
+
 			else if (splitted.front() == "error_page" && splitted.size() == 3)
 			{
 				std::stringstream	ss(splitted.at(1));
@@ -163,6 +183,7 @@ void	Server::Parser(const std::string &config_name)
 				}
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
 			}
+
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
 			{
 				std::stringstream	ss(splitted.at(1));
@@ -174,10 +195,13 @@ void	Server::Parser(const std::string &config_name)
 				}
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
 			}
+
 			else if (splitted.front() == "root" && splitted.size() == 2)
 				_config.root = splitted.at(1);
+
 			else if (splitted.front() == "index" && splitted.size() == 2)
 				_config.index = splitted.at(1);
+
 			else
 				throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
 		}
