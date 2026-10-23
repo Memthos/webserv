@@ -170,18 +170,23 @@ void	Server::Parser(const std::string &config_name)
 			else if (splitted.front() == "server_name" && splitted.size() == 2)
 				_config.servername = splitted.at(1);
 
-			else if (splitted.front() == "error_page" && splitted.size() == 3)
+			else if (splitted.front() == "error_page" && splitted.size() >= 3 && splitted.size() % 2)
 			{
-				std::stringstream	ss(splitted.at(1));
-				uint16				value;
-				if (ss >> value)
+				size_t	i = 1;
+				for (; i < splitted.size() - 1; i += 2)
 				{
-					if (false == ss.eof())
-						throw ConfigError("Error at end of line: " + to_string(line_nb));
-					_config.error_page.insert(std::make_pair(value, splitted.at(2)));
-					continue ;
+					std::stringstream	ss(splitted.at(i));
+					uint16				value;
+
+					if (ss >> value)
+					{
+						if (false == ss.eof())
+							throw ConfigError("Error at end of line: " + to_string(line_nb));
+						_config.error_page.insert(std::make_pair(value, splitted.at(i + 1)));
+						continue ;
+					}
+					throw ConfigError("Overflow at line: " + to_string(line_nb));
 				}
-				throw ConfigError("Overflow at line: " + to_string(line_nb));
 			}
 
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
