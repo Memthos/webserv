@@ -78,10 +78,13 @@ void	Request::exec()
 	return ;
 }
 
-requestFnptr	getRequestFnptr(const std::string &name)
+requestFnptr	Request::getRequestFnptr(const std::string &name)
 {
 	size_t index;
-	const std::pair<std::string, requestFnptr>	requests[] = {std::pair<std::string, requestFnptr>("GET", &Request::Get)};
+	const std::pair<std::string, requestFnptr>	requests[] = {
+		std::pair<std::string, requestFnptr>("GET", &Request::Get),
+		std::pair<std::string, requestFnptr>("POST", &Request::Post),
+		std::pair<std::string, requestFnptr>("DELETE", &Request::Delete)};
 	size_t	size = sizeof(requests) / sizeof(requests[0]);
 
 	for (index = 0; index < size; ++index)

@@ -26,6 +26,15 @@ class Request
 		std::string		_data;
 		std::string		_type;
 		requestFnptr	_requestFn;
+
+		requestFnptr	getRequestFnptr(const std::string &name);
+
+		std::string					BuildRequestData(const std::pair<std::string, int> &reqParams);
+		std::string					GetReqAskedPath(const std::string &reqType, const std::string &input);
+		bool						IsValidLocation(const t_location &location, std::string path);
+		std::pair<std::string, int>	GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath);
+		std::string 				GetReqContentType(const std::string &filepath);
+
 	public:
 		Request(const Client &client, const Server &server, const std::string &type);
 		Request(const Request &other);
@@ -41,21 +50,13 @@ class Request
 		void	exec();
 
 		void	Get(const Client *client, const Server *server, const std::string &data);
-
-		std::string					BuildRequestData(const std::pair<std::string, int> &reqParams);
-		std::string					GetReqAskedPath(const std::string &reqType, const std::string &input);
-		bool						IsValidLocation(const t_location &location, std::string path);
-		std::pair<std::string, int>	GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath);
-		std::string 				GetReqContentType(const std::string &filepath);
-
-
+		void	Post(const Client *client, const Server *server, const std::string &data);
+		void	Delete(const Client *client, const Server *server, const std::string &data);
 
 		class NullRequestPtrException : public std::exception
 		{
 			const char *what() const throw();
 		};
 };
-
-requestFnptr	getRequestFnptr(const std::string &name);
 
 #endif
