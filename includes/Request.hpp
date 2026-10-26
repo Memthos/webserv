@@ -14,14 +14,14 @@
 class	Server;
 class	Request;
 
-typedef void (Request::*requestFnptr)(const Client*, const Server*, const std::string &);
+typedef void (Request::*requestFnptr)(const Client*, Server*, const std::string &);
 
 class Request
 {
 	private:
 		Request();
 
-		const Server	*_server;
+		Server			*_server;
 		const Client	*_client;
 		std::string		_data;
 		std::string		_type;
@@ -29,19 +29,20 @@ class Request
 
 		requestFnptr	getRequestFnptr(const std::string &name);
 
-		std::string					BuildRequestData(const std::pair<std::string, int> &reqParams);
+		std::string					BuildRequest(const std::string &data, const std::pair<std::string, int> &reqParams);
+		std::string					GetFileData(const std::string &filepath);
 		std::string					GetReqAskedPath(const std::string &reqType, const std::string &input);
 		bool						IsValidLocation(const t_location &location, std::string path);
 		std::pair<std::string, int>	GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath);
 		std::string 				GetReqContentType(const std::string &filepath);
 
 	public:
-		Request(const Client &client, const Server &server, const std::string &type);
+		Request(const Client &client, Server &server, const std::string &type);
 		Request(const Request &other);
 		Request &operator=(const Request &other);
 		~Request();
 
-		const Server		&getServer() const;
+		Server				&getServer() const;
 		const Client		&getClient() const;
 		const std::string	&getData() const;
 		const std::string	&getType() const;
@@ -49,9 +50,9 @@ class Request
 
 		void	exec();
 
-		void	Get(const Client *client, const Server *server, const std::string &data);
-		void	Post(const Client *client, const Server *server, const std::string &data);
-		void	Delete(const Client *client, const Server *server, const std::string &data);
+		void	Get(const Client *client, Server *server, const std::string &data);
+		void	Post(const Client *client, Server *server, const std::string &data);
+		void	Delete(const Client *client, Server *server, const std::string &data);
 
 		class NullRequestPtrException : public std::exception
 		{

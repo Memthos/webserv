@@ -22,7 +22,7 @@ class Cgi
 		time_t			_startTime;
 	public:
 		Cgi();
-		Cgi(Server &serv, const Client &client);
+		Cgi(Server &serv);
 		Cgi(const Cgi &other);
 		Cgi	&operator=(const Cgi &other);
 		~Cgi();

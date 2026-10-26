@@ -10,7 +10,7 @@ Cgi::Cgi()
 	_startTime = time(NULL);
 }
 
-Cgi::Cgi(Server &serv, const Client &client)
+Cgi::Cgi(Server &serv)
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;

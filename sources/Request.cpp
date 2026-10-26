@@ -1,6 +1,6 @@
 #include "Request.hpp"
 
-Request::Request(const Client &client, const Server &server, const std::string &type)
+Request::Request(const Client &client, Server &server, const std::string &type)
 {
 	_client = &client;
 	_data = client.getData();
@@ -38,7 +38,7 @@ Request &Request::operator=(const Request &other)
 
 Request::~Request() {}
 
-const Server		&Request::getServer() const
+Server		&Request::getServer() const
 {
 	return (*_server);
 }

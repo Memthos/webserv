@@ -1,19 +1,24 @@
 #include "Request.hpp"
 
-std::string	Request::BuildRequestData(const std::pair<std::string, int> &reqParams)
+std::string	Request::GetFileData(const std::string &filepath)
 {
 	std::ifstream    	file;
 	std::stringstream	ss_file;
 
-	file.open(reqParams.first.c_str());
+	file.open(filepath.c_str());
 	if (false == file.is_open())
 		throw 404;
 	ss_file << file.rdbuf();
 
+	return (ss_file.str());
+}
+
+std::string	Request::BuildRequest(const std::string &data, const std::pair<std::string, int> &reqParams)
+{
 	std::string	header = "HTTP/1.1 " + to_string(reqParams.second) + " \r\n";
 	header.append("Content-Type: " + GetReqContentType(reqParams.first) + "\r\n");
-	header.append("Content-Length: " + to_string(ss_file.str().length()) + "\r\n\n");
-	header.append(ss_file.str());
+	header.append("Content-Length: " + to_string(data.length()) + "\r\n\n");
+	header.append(data);
 
 	return (header);
 }
