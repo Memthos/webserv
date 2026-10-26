@@ -17,6 +17,7 @@ class Cgi
 	private:
 		int				_pid;
 		int				_inputfd;
+		int				_outputfd;
 		Server			*_server;
 		const Client	*_client;
 		time_t			_startTime;
@@ -35,8 +36,9 @@ class Cgi
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
 
-		status	SendData(const std::string &data);
-		pid_t	Exec(const std::string &path);
+		status		WriteInput(const std::string &data);
+		std::string	ReadOutput(size_t buffer_size);
+		pid_t		Exec(const std::string &path);
 };
 
 std::ostream	&operator<<(std::ostream &os, const Cgi &cgi);

@@ -47,7 +47,14 @@ Cgi	&Cgi::operator=(const Cgi &other)
 	return (*this);
 }
 
-Cgi::~Cgi() {}
+Cgi::~Cgi()
+{
+	close(_inputfd);
+	close(_outputfd);
+	_inputfd = -1;
+	_outputfd = -1;
+	return ;
+}
 
 int	Cgi::getPid() const
 {
@@ -74,7 +81,7 @@ time_t			Cgi::getTimeout() const
 	return (timeout);
 }
 
-status	Cgi::SendData(const std::string &data)
+status	Cgi::WriteInput(const std::string &data)
 {
 	if (INVALID_PID == _pid || INVALID_SOCKET == _client->getSocket() || -1 == _inputfd)
 		return (FAILURE);
@@ -86,9 +93,24 @@ status	Cgi::SendData(const std::string &data)
 	return (SUCCESS);
 }
 
+std::string Cgi::ReadOutput(size_t buffer_size)
+{
+	std::string	data(buffer_size, '\0');
+
+	if (INVALID_PID == _pid || INVALID_SOCKET == _client->getSocket() || -1 == _outputfd)
+		return ("");
+	if (-1 == read(_outputfd, &data[0], buffer_size))
+	{
+		std::cerr << "Cgi: Error: failed to read ouput fd: " << strerror(errno) << std::endl;
+		return ("");
+	}
+	return (data);
+}
+
 int	Cgi::Exec(const std::string &path)
 {
-	int		_pipe[2];
+	int		input_pipe[2];
+	int		output_pipe[2];
 	char	*args[] = {(char *)path.c_str(), NULL};
 
 	if (INVALID_SOCKET == _client->getSocket() || path.empty())
@@ -103,9 +125,16 @@ int	Cgi::Exec(const std::string &path)
 		std::cerr << "Cgi: Error: cannot execute '" << path << "'" << std::endl;
 		return (FAILURE);
 	}
-	if (-1 == pipe(_pipe))
+	if (-1 == pipe(input_pipe))
 	{
 		std::cerr << "Cgi: Error: failed to create pipe: " << strerror(errno) << std::endl;
+		return (FAILURE);
+	}
+	if (-1 == pipe(output_pipe))
+	{
+		std::cerr << "Cgi: Error: failed to create pipe: " << strerror(errno) << std::endl;
+		close(input_pipe[0]);
+		close(input_pipe[1]);
 		return (FAILURE);
 	}
 
@@ -113,31 +142,39 @@ int	Cgi::Exec(const std::string &path)
 	if (INVALID_PID == pid)
 	{
 		std::cerr << "Cgi: Error: " << strerror(errno) << std::endl;
+		close(input_pipe[0]);
+		close(input_pipe[1]);
+		close(output_pipe[0]);
+		close(output_pipe[1]);
 		return (FAILURE);
 	}
 	if (0 == pid)
 	{
-		if (-1 == dup2(_pipe[0], STDIN_FILENO))
+		if (-1 == dup2(input_pipe[1], STDIN_FILENO))
 		{
 			std::cerr << "Cgi: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
 			_server->Stop();
 			return (INVALID_PID);
 		}
-		close(_pipe[0]);
-		close(_pipe[1]);
-		if (-1 == dup2(_client->getSocket(), STDOUT_FILENO))
+		close(input_pipe[0]);
+		close(input_pipe[1]);
+		if (-1 == dup2(output_pipe[1], STDOUT_FILENO))
 		{
 			std::cerr << "Cgi: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
 			_server->Stop();
 			return (INVALID_PID);
 		}
+		close(output_pipe[0]);
+		close(output_pipe[1]);
 		_server->Stop();
 		execve(args[0], args, NULL);
 		return (INVALID_PID);
 	}
 	_pid = pid;
-	_inputfd = _pipe[1];
-	close(_pipe[0]);
+	_inputfd = input_pipe[1];
+	_outputfd = output_pipe[0];
+	close(input_pipe[0]);
+	close(output_pipe[1]);
 	return (pid);
 }
 
