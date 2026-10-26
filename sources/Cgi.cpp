@@ -117,7 +117,7 @@ int	Cgi::Exec(const std::string &path)
 	}
 	if (0 == pid)
 	{
-		if (-1 == dup2(_pipe[0], STDIN_FILENO))
+		if (-1 == dup2(_pipe[1], STDIN_FILENO))
 		{
 			std::cerr << "Cgi: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
 			_server->Stop();

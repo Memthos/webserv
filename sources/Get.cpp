@@ -1,6 +1,6 @@
 #include "Request.hpp"
 
-void	Request::Get(const Client *client, const Server *server, const std::string &data)
+void	Request::Get(const Client *client, Server *server, const std::string &data)
 {
 	std::stringstream	requestStringStream(data);
 	std::string			reqAskedPath;
@@ -23,6 +23,7 @@ void	Request::Get(const Client *client, const Server *server, const std::string 
 		throw 404;
 
 	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);
-	std::string	dataToSend = BuildRequestData(reqAnswerParams);
+	std::string	reqOutData = GetFileData(reqAnswerParams.first);
+	std::string	dataToSend = BuildRequest(reqOutData, reqAnswerParams);
 	server->Send(*client, dataToSend);
 }
