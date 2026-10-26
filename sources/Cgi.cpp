@@ -159,6 +159,7 @@ int	Cgi::Exec(const std::string &path)
 		close(output_pipe[1]);
 		_server->Stop();
 		execve(args[0], args, NULL);
+		std::cerr << "Cgi: Error: failed to run: '" << args[0] << "': " << strerror(errno) << std::endl;
 		return (INVALID_PID);
 	}
 	_pid = pid;
