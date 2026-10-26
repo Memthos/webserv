@@ -25,6 +25,7 @@ Cgi::Cgi(const Cgi &other)
 	{
 		_pid = other.getPid();
 		_inputfd = other._inputfd;
+		_outputfd = other._outputfd;
 		_server = other._server;
 		_startTime = other.getStartTime();
 	}
@@ -37,6 +38,7 @@ Cgi	&Cgi::operator=(const Cgi &other)
 	{
 		_pid = other.getPid();
 		_inputfd = other._inputfd;
+		_outputfd = other._outputfd;
 		_server = other._server;
 		_startTime = other._startTime;
 	}
