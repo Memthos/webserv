@@ -6,7 +6,6 @@ Cgi::Cgi()
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
-	_client = NULL;
 	_server = NULL;
 	_startTime = time(NULL);
 }
@@ -16,7 +15,6 @@ Cgi::Cgi(Server &serv, const Client &client)
 	_pid = INVALID_PID;
 	_inputfd = -1;
 	_server = &serv;
-	_client = &client;
 	_startTime = time(NULL);
 	return ;
 }
@@ -28,7 +26,6 @@ Cgi::Cgi(const Cgi &other)
 		_pid = other.getPid();
 		_inputfd = other._inputfd;
 		_server = other._server;
-		_client = other._client;
 		_startTime = other.getStartTime();
 	}
 	return ;
@@ -41,7 +38,6 @@ Cgi	&Cgi::operator=(const Cgi &other)
 		_pid = other.getPid();
 		_inputfd = other._inputfd;
 		_server = other._server;
-		_client = other._client;
 		_startTime = other._startTime;
 	}
 	return (*this);
@@ -66,11 +62,6 @@ const Server	&Cgi::getServer() const
 	return (*_server);
 }
 
-const Client	&Cgi::getClient() const
-{
-	return (*_client);
-}
-
 time_t			Cgi::getStartTime() const
 {
 	return (_startTime);
@@ -83,7 +74,7 @@ time_t			Cgi::getTimeout() const
 
 status	Cgi::WriteInput(const std::string &data)
 {
-	if (INVALID_PID == _pid || INVALID_SOCKET == _client->getSocket() || -1 == _inputfd)
+	if (INVALID_PID == _pid || -1 == _inputfd)
 		return (FAILURE);
 	if (-1 == write(_inputfd, data.c_str(), data.length()))
 	{
@@ -97,7 +88,7 @@ std::string Cgi::ReadOutput(size_t buffer_size)
 {
 	std::string	data(buffer_size, '\0');
 
-	if (INVALID_PID == _pid || INVALID_SOCKET == _client->getSocket() || -1 == _outputfd)
+	if (INVALID_PID == _pid || -1 == _outputfd)
 		return ("");
 	if (-1 == read(_outputfd, &data[0], buffer_size))
 	{
@@ -113,7 +104,7 @@ int	Cgi::Exec(const std::string &path)
 	int		output_pipe[2];
 	char	*args[] = {(char *)path.c_str(), NULL};
 
-	if (INVALID_SOCKET == _client->getSocket() || path.empty())
+	if (path.empty())
 		return (FAILURE);
 	if (0 != access(path.c_str(), F_OK))
 	{

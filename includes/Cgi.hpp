@@ -19,7 +19,6 @@ class Cgi
 		int				_inputfd;
 		int				_outputfd;
 		Server			*_server;
-		const Client	*_client;
 		time_t			_startTime;
 	public:
 		Cgi();
@@ -32,7 +31,6 @@ class Cgi
 
 		int				getPid() const;
 		const Server	&getServer() const;
-		const Client	&getClient() const;
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
 
