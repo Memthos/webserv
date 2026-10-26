@@ -98,7 +98,7 @@ std::string Cgi::ReadOutput(size_t buffer_size)
 	return (data);
 }
 
-int	Cgi::Exec(const std::string &path)
+int	Cgi::Exec(const std::string &path, char *const *env)
 {
 	int		input_pipe[2];
 	int		output_pipe[2];
@@ -158,7 +158,7 @@ int	Cgi::Exec(const std::string &path)
 		close(output_pipe[0]);
 		close(output_pipe[1]);
 		_server->Stop();
-		execve(args[0], args, NULL);
+		execve(args[0], args, env);
 		std::cerr << "Cgi: Error: failed to run: '" << args[0] << "': " << strerror(errno) << std::endl;
 		return (INVALID_PID);
 	}
