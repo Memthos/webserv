@@ -25,6 +25,7 @@ Cgi::Cgi(const Cgi &other)
 	{
 		_pid = other.getPid();
 		_inputfd = other._inputfd;
+		_outputfd = other._outputfd;
 		_server = other._server;
 		_startTime = other.getStartTime();
 	}
@@ -37,6 +38,7 @@ Cgi	&Cgi::operator=(const Cgi &other)
 	{
 		_pid = other.getPid();
 		_inputfd = other._inputfd;
+		_outputfd = other._outputfd;
 		_server = other._server;
 		_startTime = other._startTime;
 	}
@@ -157,6 +159,7 @@ int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 		close(output_pipe[1]);
 		_server->Stop();
 		execve(cgiArgs[0], cgiArgs, cgiEnvp);
+		std::cerr << "Cgi: Error: failed to run: '" << cgiArgs[0] << "': " << strerror(errno) << std::endl;
 		return (INVALID_PID);
 	}
 	_pid = pid;
