@@ -87,7 +87,6 @@ status	Cgi::WriteInput(const std::string &data)
 std::string Cgi::ReadOutput(size_t buffer_size)
 {
 	std::string	data(buffer_size, '\0');
-
 	if (INVALID_PID == _pid || -1 == _outputfd)
 		return ("");
 	if (-1 == read(_outputfd, &data[0], buffer_size))
@@ -98,22 +97,21 @@ std::string Cgi::ReadOutput(size_t buffer_size)
 	return (data);
 }
 
-int	Cgi::Exec(const std::string &path)
+int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 {
 	int		input_pipe[2];
 	int		output_pipe[2];
-	char	*args[] = {(char *)path.c_str(), NULL};
 
-	if (path.empty())
+	if (!cgiArgs || !cgiArgs[0])
 		return (FAILURE);
-	if (0 != access(path.c_str(), F_OK))
+	if (0 != access(cgiArgs[0], F_OK))
 	{
-		std::cerr << "Cgi: Error: '" << path << "' not found" << std::endl;
+		std::cerr << "Cgi: Error: '" << cgiArgs[0] << "' not found" << std::endl;
 		return (FAILURE);
 	}
-	if (0 != access(path.c_str(), X_OK))
+	if (0 != access(cgiArgs[0], X_OK))
 	{
-		std::cerr << "Cgi: Error: cannot execute '" << path << "'" << std::endl;
+		std::cerr << "Cgi: Error: cannot execute '" << cgiArgs[0] << "'" << std::endl;
 		return (FAILURE);
 	}
 	if (-1 == pipe(input_pipe))
@@ -158,7 +156,7 @@ int	Cgi::Exec(const std::string &path)
 		close(output_pipe[0]);
 		close(output_pipe[1]);
 		_server->Stop();
-		execve(args[0], args, NULL);
+		execve(cgiArgs[0], cgiArgs, cgiEnvp);
 		return (INVALID_PID);
 	}
 	_pid = pid;
