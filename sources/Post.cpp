@@ -39,6 +39,8 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 	}
 	if (index == server->getConfig().locations.size())
 		throw 404;
+	else if (false == IsMethodAllowed(server->getConfig().locations.at(index), "GET"))
+		throw 405;
 
 	while (0 != curLine.compare(0, 14, "Content-Type: "))
 		std::getline(requestStringStream, curLine);
@@ -90,6 +92,6 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 	cgi.WriteInput(reqInData);
 	std::string	reqOutData = cgi.ReadOutput(4096);
 
-	std::string	dataToSend = BuildRequest(reqOutData, reqAnswerParams);
+	std::string	dataToSend = BuildRequest(reqOutData, "text/plain", reqAnswerParams.second);
 	server->Send(*client, dataToSend);
 }

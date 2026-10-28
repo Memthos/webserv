@@ -21,9 +21,12 @@ void	Request::Get(const Client *client, Server *server, const std::string &data)
 	}
 	if (index == server->getConfig().locations.size())
 		throw 404;
+	else if (false == IsMethodAllowed(server->getConfig().locations.at(index), "GET"))
+		throw 405;
 
 	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);
-	std::string	reqOutData = GetFileData(reqAnswerParams.first);
-	std::string	dataToSend = BuildRequest(reqOutData, reqAnswerParams);
+
+	std::string	dataToSend = BuildRequest(GetFileData(reqAnswerParams.first), GetReqContentType(reqAnswerParams.first), reqAnswerParams.second);
+
 	server->Send(*client, dataToSend);
 }

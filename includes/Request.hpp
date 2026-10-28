@@ -29,10 +29,11 @@ class Request
 
 		requestFnptr	getRequestFnptr(const std::string &name);
 
-		std::string					BuildRequest(const std::string &data, const std::pair<std::string, int> &reqParams);
+		std::string					BuildRequest(const std::string &data, const std::string &contentType, const int retCode);
 		std::string					GetFileData(const std::string &filepath);
 		std::string					GetReqAskedPath(const std::string &reqType, const std::string &input);
 		bool						IsValidLocation(const t_location &location, std::string path);
+		bool						IsMethodAllowed(const t_location &loc, const std::string &method);
 		std::pair<std::string, int>	GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath);
 		std::string 				GetReqContentType(const std::string &filepath);
 

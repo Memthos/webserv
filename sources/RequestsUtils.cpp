@@ -13,10 +13,10 @@ std::string	Request::GetFileData(const std::string &filepath)
 	return (ss_file.str());
 }
 
-std::string	Request::BuildRequest(const std::string &data, const std::pair<std::string, int> &reqParams)
+std::string	Request::BuildRequest(const std::string &data, const std::string &contentType, const int retCode)
 {
-	std::string	header = "HTTP/1.1 " + to_string(reqParams.second) + " \r\n";
-	header.append("Content-Type: " + GetReqContentType(reqParams.first) + "\r\n");
+	std::string	header = "HTTP/1.1 " + to_string(retCode) + " \r\n";
+	header.append("Content-Type: " + contentType + "\r\n");
 	header.append("Content-Length: " + to_string(data.length()) + "\r\n\n");
 	header.append(data);
 
@@ -123,4 +123,13 @@ bool	Request::IsValidLocation(const t_location &location, std::string path)
 		}
 	}
 	return (false);
+}
+
+bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
+{
+	for (size_t i = 0; i < loc.allow_methods.size(); i++)
+		{
+			if (loc.allow_methods.at(i) != "GET")
+				throw 405;
+		}
 }
