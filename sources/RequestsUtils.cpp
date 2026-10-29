@@ -132,5 +132,5 @@ bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 			if (loc.allow_methods.at(i) == method)
 				return (true);
 		}
-	throw 405;
+	return (false);
 }
