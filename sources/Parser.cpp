@@ -1,5 +1,10 @@
 #include "Server.hpp"
 
+s_location::s_location()
+{
+	allow_methods.push_back("GET");
+}
+
 static void	ParseLocationExtensions(t_location &loc, const std::string &input, size_t &line_nb)
 {
 	if (loc.path != "~")
@@ -50,6 +55,7 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 
 		if (splitted.front() == "allow_methods" && splitted.size() > 1)
 		{
+			location.allow_methods.clear();
 			for (std::size_t i = 1; i < splitted.size(); i++)
 				location.allow_methods.push_back(splitted.at(i));
 		}
