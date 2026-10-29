@@ -92,7 +92,7 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 	Cgi	cgi(*server);
 	cgi.Exec(VecToCharTab(cgiArgs), VecToCharTab(cgiEnvp));
 	cgi.WriteInput(reqInData);
-	std::string	reqOutData = cgi.ReadOutput(4096);
+	std::string	reqOutData = cgi.ReadOutput();
 
 	std::string	dataToSend = BuildRequest(reqOutData, "text/plain", reqAnswerParams.second);
 	server->Send(*client, dataToSend);
