@@ -3,7 +3,7 @@
 s_location::s_location()
 {
 	allow_methods.push_back("GET");
-	client_max_body_size = 1024;
+	client_max_body_size = std::make_pair(false, 1024);
 }
 
 static void	ParseLocationExtensions(t_location &loc, const std::string &input, size_t &line_nb)
@@ -91,10 +91,11 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 		else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
 		{
 			std::stringstream	ss(splitted.at(1));
-			if (ss >> location.client_max_body_size)
+			if (ss >> location.client_max_body_size.second)
 			{
 				if (false == ss.eof())
 					throw ConfigError("Error at end of line: " + to_string(line_nb));
+				location.client_max_body_size.first = true;
 				continue ;
 			}
 			throw ConfigError("Overflow at line: " + to_string(line_nb));
@@ -127,7 +128,7 @@ s_config::s_config()
 	address = INADDR_ANY;
 	port = 0;
 	servername = "localhost";
-	client_max_body_size = 1024;
+	client_max_body_size = std::make_pair(false, 1024);
 }
 
 void	Server::Parser(const std::string &config_name)
@@ -211,10 +212,11 @@ void	Server::Parser(const std::string &config_name)
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
 			{
 				std::stringstream	ss(splitted.at(1));
-				if (ss >> _config.client_max_body_size)
+				if (ss >> _config.client_max_body_size.second)
 				{
 					if (false == ss.eof())
 						throw ConfigError("Error at end of line: " + to_string(line_nb));
+					_config.client_max_body_size.first = true;
 					continue ;
 				}
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
