@@ -1,9 +1,9 @@
-#executable file
+# Executable file
 webserv
-#objects files
+
+# Objects files
 objs/
-#test files
-*.test
-#vscode files
+
+# Editor files
 .vscode/
 compile_commands.json
