@@ -86,15 +86,25 @@ status	Cgi::WriteInput(const std::string &data)
 	return (SUCCESS);
 }
 
-std::string Cgi::ReadOutput(size_t buffer_size)
+std::string Cgi::ReadOutput()
 {
-	std::string	data(buffer_size, '\0');
+	const size_t	buffer_size = 1024;
+	char			buffer[buffer_size];
+	std::string		data;
+
 	if (INVALID_PID == _pid || -1 == _outputfd)
 		return ("");
-	if (-1 == read(_outputfd, &data[0], buffer_size))
+	while (true)
 	{
-		std::cerr << "Cgi: Error: failed to read ouput fd: " << strerror(errno) << std::endl;
-		return ("");
+		int status = read(_outputfd, buffer, buffer_size);
+		if (-1 == status)
+		{
+			std::cerr << "Cgi: Error: failed to read ouput fd: " << strerror(errno) << std::endl;
+			return (data);
+		}
+		if (0 == status)
+			break;
+		data.append(buffer);
 	}
 	return (data);
 }
