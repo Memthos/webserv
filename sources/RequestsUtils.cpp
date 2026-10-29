@@ -129,7 +129,8 @@ bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 {
 	for (size_t i = 0; i < loc.allow_methods.size(); i++)
 		{
-			if (loc.allow_methods.at(i) != "GET")
-				throw 405;
+			if (loc.allow_methods.at(i) == method)
+				return (true);
 		}
+	throw 405;
 }
