@@ -3,6 +3,7 @@
 s_location::s_location()
 {
 	allow_methods.push_back("GET");
+	client_max_body_size = 1024;
 }
 
 static void	ParseLocationExtensions(t_location &loc, const std::string &input, size_t &line_nb)
@@ -85,6 +86,18 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 				location.autoindex = false;
 			else
 				throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
+		}
+
+		else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
+		{
+			std::stringstream	ss(splitted.at(1));
+			if (ss >> location.client_max_body_size)
+			{
+				if (false == ss.eof())
+					throw ConfigError("Error at end of line: " + to_string(line_nb));
+				continue ;
+			}
+			throw ConfigError("Overflow at line: " + to_string(line_nb));
 		}
 
 		else if (splitted.front() == "index" && splitted.size() == 2)

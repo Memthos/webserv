@@ -16,6 +16,7 @@ typedef struct s_location
 	std::pair<std::string, int>		redirection;
 	std::string						root;
 	bool							autoindex;
+	uint32							client_max_body_size;
 	std::string						index;
 	std::pair<std::string, bool>	sendfile;
 	std::string						fast_cgi;
