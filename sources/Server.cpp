@@ -253,9 +253,9 @@ size_t	Server::updateCgis()
 
 Request	*Server::Receive(Client &client)
 {
-	std::string	data(_config.client_max_body_size + 1, '\0');
+	std::string	data(_config.client_max_body_size.second + 1, '\0');
 
-	int	received = recv(client.getSocket(), (void *)data.c_str(), _config.client_max_body_size, 0);
+	int	received = recv(client.getSocket(), (void *)data.c_str(), _config.client_max_body_size.second, 0);
 	if (INVALID_SOCKET == received)
 	{
 		SERVER_ERROR("failed to receive data from " << client);
@@ -272,7 +272,7 @@ Request	*Server::Receive(Client &client)
 		return (NULL);
 
 	const std::string	reqHeader = data.substr(0, data.find_first_of(' '));
-	if (received < (int) _config.client_max_body_size || reqHeader == "GET" || reqHeader == "POST" || reqHeader == "DELETE")
+	if (received < (int) _config.client_max_body_size.second || reqHeader == "GET" || reqHeader == "POST" || reqHeader == "DELETE")
 	{
 		Request	*req = new Request(client, *this, reqHeader);
 		client.clearData();
