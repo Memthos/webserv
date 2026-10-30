@@ -142,14 +142,13 @@ bool	Request::IsBodyTooLarge(const std::string &contLen, Server *server, const t
 	uint32	bodySize;
 	std::stringstream	ss(contLen);
 
-	if (ss >> bodySize)
-	{
-		if (loc.client_max_body_size.first == true && loc.client_max_body_size.second >= bodySize)
-			return (false);
-		else if (server->getConfig().client_max_body_size.second >= bodySize)
-			return (false);
-	}
-	return (true);
+	if (contLen.empty())
+		bodySize = 0;
+	else if (!(ss >> bodySize))
+		return (true);
+	if (loc.client_max_body_size.first == true && loc.client_max_body_size.second < bodySize)
+		return (false);
+	return (server->getConfig().client_max_body_size.second < bodySize);
 }
 
 bool	Request::IsValidLocation(const t_location &location, std::string path)

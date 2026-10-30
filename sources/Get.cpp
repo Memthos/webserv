@@ -37,10 +37,8 @@ void	Request::Get(const Client *client, Server *server, const std::string &data)
 			break ;
 		}
 	}
-
 	if (IsBodyTooLarge(reqContentLength, server, server->getConfig().locations.at(index)))
 		throw 413;
-
 	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);
 
 	std::string	dataToSend = BuildRequest(GetFileData(reqAnswerParams.first), GetReqContentType(reqAnswerParams.first), reqAnswerParams.second);
