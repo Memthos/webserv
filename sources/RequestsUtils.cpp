@@ -1,4 +1,32 @@
+#include <sstream>
+#include <fstream>
+#include <sys/stat.h>
+
 #include "Request.hpp"
+#include "Exceptions.hpp"
+#include "Server.hpp"
+#include "utils.hpp"
+
+std::string	Request::GetContentLength(const std::string &str)
+{
+	std::string	data;
+
+	if (0 == str.compare(0, 16, "Content-Length: "))
+	{
+		std::stringstream	ss(str.substr(16));
+
+		if (ss >> data)
+		{
+			std::string	tmp;
+			ss >> tmp;
+			if (tmp != "\0" || false == ss.eof())
+				throw ConfigError("Error at end of Content-Length line");
+		}
+		else
+			throw ConfigError("Overflow on Content-Length line");
+	}
+	return ("0");
+}
 
 std::string	Request::GetFileData(const std::string &filepath)
 {
@@ -107,6 +135,21 @@ std::string Request::GetReqContentType(const std::string &filepath)
 	}
 	std::cout << "NEW EXT: " << ext << std::endl;
 	return ("text/plain");
+}
+
+bool	Request::IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc)
+{
+	uint32	bodySize;
+	std::stringstream	ss(contLen);
+
+	if (ss >> bodySize)
+	{
+		if (loc.client_max_body_size.first == true && loc.client_max_body_size.second >= bodySize)
+			return (false);
+		else if (server->getConfig().client_max_body_size.second >= bodySize)
+			return (false);
+	}
+	return (true);
 }
 
 bool	Request::IsValidLocation(const t_location &location, std::string path)

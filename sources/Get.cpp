@@ -1,4 +1,8 @@
+#include <sstream>
+
 #include "Request.hpp"
+#include "Server.hpp"
+#include "utils.hpp"
 
 void	Request::Get(const Client *client, Server *server, const std::string &data)
 {
@@ -23,6 +27,13 @@ void	Request::Get(const Client *client, Server *server, const std::string &data)
 		throw 404;
 	else if (false == IsMethodAllowed(server->getConfig().locations.at(index), "GET"))
 		throw 405;
+
+	while (0 != curLine.compare(0, 16, "Content-Length: "))
+		std::getline(requestStringStream, curLine);
+	std::string	ReqContentLength = GetContentLength(curLine);
+
+	if (IsBodyTooLarge(ReqContentLength, server, server->getConfig().locations.at(index)))
+		throw 413;
 
 	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);
 

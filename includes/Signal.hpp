@@ -1,13 +1,6 @@
 #ifndef SIGNAL_HPP
 # define SIGNAL_HPP
 
-# include <iostream>
-# include <cstring>
-# include <csignal>
-# include <cerrno>
-
-# include "Server.hpp"
-
 class Signal
 {
 	private:

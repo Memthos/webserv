@@ -1,4 +1,9 @@
+#include <cstring>
+#include <csignal>
+#include <iostream>
+
 #include "Signal.hpp"
+#include "Server.hpp"
 
 Signal::Signal()
 {

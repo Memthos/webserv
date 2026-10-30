@@ -1,32 +1,20 @@
 #ifndef SERVER_HPP
 # define SERVER_HPP
 
-# include <iostream>
-# include <fstream>
-# include <string>
-# include <vector>
-# include <map>
-# include <algorithm>
-# include <cstring>
-# include <csignal>
-# include <cerrno>
 # include <poll.h>
-# include <unistd.h>
-# include <sys/wait.h>
+# include <vector>
+# include <string>
+# include <cstring>
+# include <map>
+# include <cerrno>
 
 # include "IDevice.hpp"
-# include "Client.hpp"
-# include "Cgi.hpp"
-# include "Request.hpp"
 # include "Parser.hpp"
-# include "Exceptions.hpp"
-# include "Signal.hpp"
-# include "utils.hpp"
+# include "Client.hpp"
+# include "Request.hpp"
+# include "Cgi.hpp"
 
 # define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
-
-class	Cgi;
-class	Request;
 
 class Server : public IDevice
 {

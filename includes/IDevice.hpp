@@ -1,7 +1,8 @@
 #ifndef IDEVICE_HPP
 # define IDEVICE_HPP
 
-# include <arpa/inet.h>
+# include <netinet/in.h>
+
 # include "types.hpp"
 
 class IDevice

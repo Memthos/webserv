@@ -1,11 +1,9 @@
 #ifndef CLIENT_HPP
 # define CLIENT_HPP
 
-# include <iostream>
-# include <cstring>
+# include <string>
 
 # include "IDevice.hpp"
-# include "utils.hpp"
 
 typedef enum e_client_status
 {

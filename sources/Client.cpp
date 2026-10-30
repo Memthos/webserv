@@ -1,4 +1,8 @@
+#include <cstring>
+#include <iostream>
+
 #include "Client.hpp"
+#include "utils.hpp"
 
 Client::Client()
 {

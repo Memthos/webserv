@@ -1,22 +1,17 @@
 #ifndef REQUEST_HPP
 # define REQUEST_HPP
 
-# include <iostream>
 # include <string>
-# include <exception>
-# include <sys/types.h>
-# include <sys/stat.h>
 
-# include "Server.hpp"
-# include "Client.hpp"
 # include "Parser.hpp"
+# include "Client.hpp"
 
-class	Server;
 class	Request;
+class	Server;
 
 typedef void (Request::*requestFnptr)(const Client*, Server*, const std::string &);
 
-class Request
+class	Request
 {
 	private:
 		Request();
@@ -36,6 +31,8 @@ class Request
 		bool						IsMethodAllowed(const t_location &loc, const std::string &method);
 		std::pair<std::string, int>	GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath);
 		std::string 				GetReqContentType(const std::string &filepath);
+		std::string					GetContentLength(const std::string &str);
+		bool						IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc);
 
 	public:
 		Request(const Client &client, Server &server, const std::string &type);

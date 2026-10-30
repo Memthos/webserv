@@ -1,4 +1,8 @@
+#include <signal.h>
+
 #include "Server.hpp"
+#include "Signal.hpp"
+#include "utils.hpp"
 
 server_status	Server::_status = SERV_HEALTHY;
 

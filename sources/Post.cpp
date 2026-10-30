@@ -1,4 +1,8 @@
+#include <sstream>
+
 #include "Request.hpp"
+#include "Server.hpp"
+#include "utils.hpp"
 
 char	**VecToCharTab(const std::vector<std::string> &vec)
 {
@@ -50,22 +54,10 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 
 	while (0 != curLine.compare(0, 16, "Content-Length: "))
 		std::getline(requestStringStream, curLine);
-	std::string	ReqContentLength = "0";
-	if (0 == curLine.compare(0, 16, "Content-Length: "))
-	{
-		std::stringstream	ss(curLine.substr(16));
+	std::string	ReqContentLength = GetContentLength(curLine);
 
-		if (ss >> ReqContentLength)
-		{
-			std::string	tmp;
-			ss >> tmp;
-			if (tmp != "\0" || false == ss.eof())
-				throw ConfigError("Error at end of Content-Length line");
-		}
-		else
-			throw ConfigError("Overflow on Content-Length line");
-	}
-		reqContentType = curLine.substr(14);
+	if (IsBodyTooLarge(ReqContentLength, server, server->getConfig().locations.at(index)))
+		throw 413;
 
 	while (0 != curLine.compare("\r"))
 		std::getline(requestStringStream, curLine);

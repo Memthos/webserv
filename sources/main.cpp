@@ -1,4 +1,7 @@
-#include "webserv.hpp"
+#include <iostream>
+
+#include "Server.hpp"
+#include "types.hpp"
 
 // nc -N 127.0.0.1 6969
 

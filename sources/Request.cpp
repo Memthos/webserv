@@ -1,3 +1,5 @@
+#include <iostream>
+
 #include "Request.hpp"
 
 Request::Request(const Client &client, Server &server, const std::string &type)

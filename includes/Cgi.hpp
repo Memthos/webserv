@@ -1,18 +1,14 @@
 #ifndef CGI_HPP
 # define CGI_HPP
 
-#include <iostream>
-#include <string>
-#include <ctime>
-#include <cerrno>
-#include <unistd.h>
+# include <ctime>
+# include <string>
 
-# include "Server.hpp"
-# include "Client.hpp"
+# include "types.hpp"
 
 class	Server;
 
-class Cgi
+class	Cgi
 {
 	private:
 		int				_pid;

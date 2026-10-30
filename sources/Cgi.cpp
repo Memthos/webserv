@@ -1,4 +1,9 @@
+#include <unistd.h>
+#include <cstring>
+#include <iostream>
+
 #include "Cgi.hpp"
+#include "Server.hpp"
 
 const time_t	Cgi::timeout = 3;
 
