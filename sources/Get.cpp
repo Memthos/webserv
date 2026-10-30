@@ -28,11 +28,17 @@ void	Request::Get(const Client *client, Server *server, const std::string &data)
 	else if (false == IsMethodAllowed(server->getConfig().locations.at(index), "GET"))
 		throw 405;
 
-	while (0 != curLine.compare(0, 16, "Content-Length: "))
-		std::getline(requestStringStream, curLine);
-	std::string	ReqContentLength = GetContentLength(curLine);
+	std::string	reqContentLength;
+	while (std::getline(requestStringStream, curLine))
+	{
+		if (0 == curLine.compare(0, 16, "Content-Length: "))
+		{
+			reqContentLength = GetContentLength(curLine);
+			break ;
+		}
+	}
 
-	if (IsBodyTooLarge(ReqContentLength, server, server->getConfig().locations.at(index)))
+	if (IsBodyTooLarge(reqContentLength, server, server->getConfig().locations.at(index)))
 		throw 413;
 
 	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);

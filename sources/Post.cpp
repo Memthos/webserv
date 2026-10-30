@@ -52,11 +52,17 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 	if (0 == curLine.compare(0, 14, "Content-Type: "))
 		reqContentType = curLine.substr(14);
 
-	while (0 != curLine.compare(0, 16, "Content-Length: "))
-		std::getline(requestStringStream, curLine);
-	std::string	ReqContentLength = GetContentLength(curLine);
+	std::string	reqContentLength;
+	while (std::getline(requestStringStream, curLine))
+	{
+		if (0 == curLine.compare(0, 16, "Content-Length: "))
+		{
+			reqContentLength = GetContentLength(curLine);
+			break ;
+		}
+	}
 
-	if (IsBodyTooLarge(ReqContentLength, server, server->getConfig().locations.at(index)))
+	if (IsBodyTooLarge(reqContentLength, server, server->getConfig().locations.at(index)))
 		throw 413;
 
 	while (0 != curLine.compare("\r"))
@@ -71,7 +77,7 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 	cgiEnvp.push_back("REQUEST_METHOD=POST");
 	cgiEnvp.push_back("SCRIPT_FILENAME=" + reqAnswerParams.first);
 	cgiEnvp.push_back("REDIRECT_STATUS=200");
-	cgiEnvp.push_back("CONTENT_LENGTH=" + ReqContentLength);
+	cgiEnvp.push_back("CONTENT_LENGTH=" + reqContentLength);
 	cgiEnvp.push_back("CONTENT_TYPE=" + reqContentType);
 
 	if (false == reqHeaderArgs.empty())
