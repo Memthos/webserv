@@ -6,4 +6,5 @@ objs/
 
 # Editor files
 .vscode/
+compile_flags.txt
 compile_commands.json
