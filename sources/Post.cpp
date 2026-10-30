@@ -46,30 +46,24 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 	else if (false == IsMethodAllowed(server->getConfig().locations.at(index), "POST"))
 		throw 405;
 
-	while (0 != curLine.compare(0, 14, "Content-Type: "))
-		std::getline(requestStringStream, curLine);
-	std::string	reqContentType;
-	if (0 == curLine.compare(0, 14, "Content-Type: "))
-		reqContentType = curLine.substr(14);
-
 	std::string	reqContentLength;
+	std::string	reqInData;
+	std::string	reqContentType;
 	while (std::getline(requestStringStream, curLine))
 	{
-		if (0 == curLine.compare(0, 16, "Content-Length: "))
-		{
+		if (0 == curLine.compare(0, 14, "Content-Type: "))
+			reqContentType = curLine.substr(14);
+		else if (0 == curLine.compare(0, 16, "Content-Length: "))
 			reqContentLength = GetContentLength(curLine);
+		else if (0 == curLine.compare("\r"))
+		{
+			std::getline(requestStringStream, reqInData);
 			break ;
 		}
 	}
 
 	if (IsBodyTooLarge(reqContentLength, server, server->getConfig().locations.at(index)))
 		throw 413;
-
-	while (0 != curLine.compare("\r"))
-		std::getline(requestStringStream, curLine);
-
-	std::string	reqInData;
-	std::getline(requestStringStream, reqInData);
 
 	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);
 
