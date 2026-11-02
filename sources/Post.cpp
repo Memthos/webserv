@@ -1,4 +1,5 @@
 #include <sstream>
+#include <unistd.h>
 
 #include "Request.hpp"
 #include "Server.hpp"
@@ -68,6 +69,9 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 		throw 413;
 
 	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);
+
+	if (-1 == access(reqAnswerParams.first.c_str(), X_OK))
+		throw 403;
 
 	std::vector<std::string>	cgiEnvp;
 	cgiEnvp.push_back("REQUEST_METHOD=POST");

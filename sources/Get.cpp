@@ -1,4 +1,5 @@
 #include <sstream>
+#include <unistd.h>
 
 #include "Request.hpp"
 #include "Server.hpp"
@@ -42,6 +43,9 @@ void	Request::Get(const Client *client, Server *server, const std::string &data)
 	if (IsBodyTooLarge(reqContentLength, server, server->getConfig().locations.at(index)))
 		throw 413;
 	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);
+
+	if (-1 == access(reqAnswerParams.first.c_str(), R_OK))
+		throw 403;
 
 	std::string	dataToSend = BuildRequest(GetFileData(reqAnswerParams.first), GetReqContentType(reqAnswerParams.first), reqAnswerParams.second);
 

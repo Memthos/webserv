@@ -36,7 +36,7 @@ class	Request
 		bool						IsMethodAllowed(const t_location &loc, const std::string &method);
 		bool						IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc);
 
-		std::pair<std::string, int>	GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath);
+		std::pair<std::string, int>	GetReqCompleteFilepath(const t_config &serverConf, const t_location &loc, const std::string reqAskedPath);
 		std::string 				GetReqContentType(const std::string &filepath);
 		std::string					GetContentLength(const std::string &str);
 

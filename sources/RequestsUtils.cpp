@@ -24,6 +24,7 @@ void	Request::BuildErrorRequestBody(const int code)
 {
 	std::string	body = "<!DOCTYPE html>\n<html>\n<body>\n\n<h1>" + to_string(code) + "</h1>\n\n</body>\n</html>";
 	std::string	contentType = "text/html";
+
 	std::map<uint16, std::string>::const_iterator	it = getServer().getConfig().error_page.find(code);
 
 	if (it != getServer().getConfig().error_page.end())
@@ -63,50 +64,56 @@ std::string	Request::GetFileData(const std::string &filepath)
 	return (ss_file.str());
 }
 
-std::pair<std::string, int>	Request::GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath)
+std::pair<std::string, int>	Request::GetReqCompleteFilepath(const t_config &serverConf, const t_location &loc, const std::string reqAskedPath)
 {
 	std::pair<std::string, int> reqParams = std::pair<std::string, int>("", 200);
 
-	if (!loc.root.empty())
-		reqParams.first = loc.root;
-	else if (!serverConf.root.empty())
-		reqParams.first = serverConf.root;
-
-	if (loc.redirection.first.empty())
+	if (false == loc.redirection.first.empty())
 	{
-		struct stat	st;
+		reqParams.first = loc.redirection.first;
+		reqParams.second = loc.redirection.second;
 
-		if (stat((reqParams.first + reqAskedPath).c_str(), &st) != 0)
+		return (reqParams);
+	}
+
+	std::string	fullpath = (!loc.root.empty() ? loc.root : serverConf.root) + reqAskedPath;
+	struct stat	st;
+
+	if (stat((fullpath).c_str(), &st) != 0)
+	{
+		if (errno == EACCES)
+			throw 403;
+		else if (errno == ENOENT || errno == ENOTDIR)
 			throw 404;
-		if (S_ISREG(st.st_mode))
-			reqParams.first.append(reqAskedPath);
-		else if (S_ISDIR(st.st_mode))
+		throw 500;
+	}
+	if (S_ISREG(st.st_mode))
+		reqParams.first = fullpath;
+	else if (S_ISDIR(st.st_mode))
+	{
+		if (fullpath[fullpath.size() - 1 != '/'])
+			fullpath += '/';
+		std::string	index = (!loc.index.empty() ? loc.index : serverConf.index);
+		if (false == index.empty())
 		{
-			std::string	tmpPath = reqParams.first;
-			if (!loc.index.empty())
-				tmpPath.append(loc.index);
-			else if (!serverConf.index.empty())
-				tmpPath.append(serverConf.index);
-
-			if (stat(tmpPath.c_str(), &st) != 0)
-				throw 404;
-			if (S_ISREG(st.st_mode))
-				reqParams.first = tmpPath;
-			else if (true == loc.autoindex)
+			std::string	indexpath = fullpath + index;
+			if (stat(indexpath.c_str(), &st) == 0 && S_ISREG(st.st_mode))
 			{
-				//Show folder content
+				reqParams.first = indexpath;
+				return (reqParams);
 			}
-			else
-				throw 403;
+		}
+		if (true == loc.autoindex)
+		{
+			// reqParams.first = fullpath; Add later
+			std::cout << "AUTOINDEX" << std::endl;
 		}
 		else
-			throw 404;
+			throw 403;
 	}
 	else
-	{
-		reqParams.first.append(loc.redirection.first);
-		reqParams.second = loc.redirection.second;
-	}
+		throw 403;
+
 	return (reqParams);
 }
 
