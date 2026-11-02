@@ -76,9 +76,10 @@ std::pair<std::string, int>	Request::GetReqCompleteFilepath(const t_config &serv
 		return (reqParams);
 	}
 
-	std::string	fullpath = (!loc.root.empty() ? loc.root : serverConf.root) + reqAskedPath;
-	struct stat	st;
+	std::string	fullpath = (!loc.root.empty() ? loc.root : serverConf.root);
+	fullpath.append(reqAskedPath.size() > 0 && reqAskedPath[0] == '/' ? reqAskedPath.substr(1) : reqAskedPath);
 
+	struct stat	st;
 	if (stat((fullpath).c_str(), &st) != 0)
 	{
 		if (errno == EACCES)
@@ -91,7 +92,7 @@ std::pair<std::string, int>	Request::GetReqCompleteFilepath(const t_config &serv
 		reqParams.first = fullpath;
 	else if (S_ISDIR(st.st_mode))
 	{
-		if (fullpath[fullpath.size() - 1 != '/'])
+		if (fullpath[fullpath.size() - 1] != '/')
 			fullpath += '/';
 		std::string	index = (!loc.index.empty() ? loc.index : serverConf.index);
 		if (false == index.empty())
