@@ -25,7 +25,9 @@ void	Request::Get(const Client *client, Server *server, const std::string &data)
 	}
 	if (index == server->getConfig().locations.size())
 		throw 404;
-	else if (false == IsMethodAllowed(server->getConfig().locations.at(index), "GET"))
+
+	_validLocation = &server->getConfig().locations.at(index);
+	if (false == IsMethodAllowed(server->getConfig().locations.at(index), "GET"))
 		throw 405;
 
 	std::string	reqContentLength;

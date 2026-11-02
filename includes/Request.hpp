@@ -16,23 +16,29 @@ class	Request
 	private:
 		Request();
 
-		Server			*_server;
-		const Client	*_client;
-		std::string		_data;
-		std::string		_type;
-		requestFnptr	_requestFn;
+		Server				*_server;
+		const Client		*_client;
+		std::string			_data;
+		std::string			_type;
+		requestFnptr		_requestFn;
+		const t_location	*_validLocation;
 
-		requestFnptr	getRequestFnptr(const std::string &name);
+		requestFnptr				getRequestFnptr(const std::string &name);
 
-		std::string					BuildRequest(const std::string &data, const std::string &contentType, const int retCode);
+		std::string					BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
+		void						BuildErrorRequestBody(const int code);
+		void						AddAdditionalHeaderFlags(std::string &header, const int code);
+
 		std::string					GetFileData(const std::string &filepath);
 		std::string					GetReqAskedPath(const std::string &reqType, const std::string &input);
+
 		bool						IsValidLocation(const t_location &location, std::string path);
 		bool						IsMethodAllowed(const t_location &loc, const std::string &method);
+		bool						IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc);
+
 		std::pair<std::string, int>	GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath);
 		std::string 				GetReqContentType(const std::string &filepath);
 		std::string					GetContentLength(const std::string &str);
-		bool						IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc);
 
 	public:
 		Request(const Client &client, Server &server, const std::string &type);
@@ -45,6 +51,7 @@ class	Request
 		const std::string	&getData() const;
 		const std::string	&getType() const;
 		const requestFnptr	&getRequestFn() const;
+		const t_location	&getvalidLocation() const;
 
 		void	exec();
 

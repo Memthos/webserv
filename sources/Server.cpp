@@ -173,18 +173,7 @@ status	Server::Run()
 				Request	*clientRequest = Receive(curClient);
 				if (NULL != clientRequest)
 				{
-					try
-					{
-						clientRequest->exec();
-					}
-					catch (const int code)
-					{
-						switch (code)
-						{
-							default:
-								std::cout << "ERROR: " << code << std::endl;
-						}
-					}
+					clientRequest->exec();
 					delete clientRequest;
 				}
 			}

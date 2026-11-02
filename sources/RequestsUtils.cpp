@@ -7,25 +7,47 @@
 #include "Server.hpp"
 #include "utils.hpp"
 
-std::string	Request::GetContentLength(const std::string &str)
+std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)
 {
-	std::string	data;
+	std::string	header = "HTTP/1.1 " + to_string(retCode) + " \r\n";
+	header.append("Content-Type: " + contentType + "\r\n");
+	header.append("Content-Length: " + to_string(body.length()) + "\r\n");
+	AddAdditionalHeaderFlags(header, retCode);
+	header.append("\r\n");
 
-	if (0 == str.compare(0, 16, "Content-Length: "))
+	header.append(body);
+
+	return (header);
+}
+
+void	Request::BuildErrorRequestBody(const int code)
+{
+	std::string	body = "<!DOCTYPE html>\n<html>\n<body>\n\n<h1>" + to_string(code) + "</h1>\n\n</body>\n</html>";
+	std::string	contentType = "text/html";
+	std::map<uint16, std::string>::const_iterator	it = getServer().getConfig().error_page.find(code);
+
+	if (it != getServer().getConfig().error_page.end())
 	{
-		std::stringstream	ss(str.substr(16));
-
-		if (ss >> data)
-		{
-			std::string	tmp;
-			ss >> tmp;
-			if (tmp != "\0" || false == ss.eof())
-				throw ConfigError("Error at end of Content-Length line");
-		}
-		else
-			throw ConfigError("Overflow on Content-Length line");
+		body = GetFileData(it->second);
+		contentType = GetReqContentType(it->second);
 	}
-	return ("0");
+
+	std::string	dataToSend = BuildRequest(body, contentType, code);
+	getServer().Send(getClient(), dataToSend);
+}
+
+void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
+{
+	if (code == 405)
+	{
+		header.append("Allow: ");
+		for (size_t i = 0; i < getvalidLocation().allow_methods.size(); i++)
+		{
+			header.append(getvalidLocation().allow_methods.at(i));
+			header.append(i < getvalidLocation().allow_methods.size() - 1 ? ", " : "\r\n");
+		}
+	}
+
 }
 
 std::string	Request::GetFileData(const std::string &filepath)
@@ -39,16 +61,6 @@ std::string	Request::GetFileData(const std::string &filepath)
 	ss_file << file.rdbuf();
 
 	return (ss_file.str());
-}
-
-std::string	Request::BuildRequest(const std::string &data, const std::string &contentType, const int retCode)
-{
-	std::string	header = "HTTP/1.1 " + to_string(retCode) + " \r\n";
-	header.append("Content-Type: " + contentType + "\r\n");
-	header.append("Content-Length: " + to_string(data.length()) + "\r\n\n");
-	header.append(data);
-
-	return (header);
 }
 
 std::pair<std::string, int>	Request::GetReqCompleteFilepath(t_config serverConf, t_location loc, const std::string reqAskedPath)
@@ -135,6 +147,27 @@ std::string Request::GetReqContentType(const std::string &filepath)
 	}
 	std::cout << "NEW EXT: " << ext << std::endl;
 	return ("text/plain");
+}
+
+std::string	Request::GetContentLength(const std::string &str)
+{
+	std::string	data;
+
+	if (0 == str.compare(0, 16, "Content-Length: "))
+	{
+		std::stringstream	ss(str.substr(16));
+
+		if (ss >> data)
+		{
+			std::string	tmp;
+			ss >> tmp;
+			if (tmp != "\0" || false == ss.eof())
+				throw ConfigError("Error at end of Content-Length line");
+		}
+		else
+			throw ConfigError("Overflow on Content-Length line");
+	}
+	return ("0");
 }
 
 bool	Request::IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc)

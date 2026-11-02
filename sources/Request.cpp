@@ -1,6 +1,8 @@
 #include <iostream>
 
 #include "Request.hpp"
+#include "Server.hpp"
+#include "utils.hpp"
 
 Request::Request(const Client &client, Server &server, const std::string &type)
 {
@@ -9,6 +11,7 @@ Request::Request(const Client &client, Server &server, const std::string &type)
 	_server = &server;
 	_type = type;
 	_requestFn = getRequestFnptr(_type);
+	_validLocation = NULL;
 	return ;
 }
 
@@ -21,6 +24,7 @@ Request::Request(const Request &other)
 		_data = other.getData();
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
+		_validLocation = other._validLocation;
 	}
 	return ;
 }
@@ -34,6 +38,7 @@ Request &Request::operator=(const Request &other)
 		_data = other.getData();
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
+		_validLocation = other._validLocation;
 	}
 	return (*this);
 }
@@ -65,13 +70,26 @@ const requestFnptr	&Request::getRequestFn() const
 	return (_requestFn);
 }
 
+const t_location	&Request::getvalidLocation() const
+{
+	return (*_validLocation);
+}
+
+
 void	Request::exec()
 {
 	try
 	{
 		if (NULL == _requestFn)
 			throw NullRequestPtrException();
-		(this->*_requestFn)(_client, _server, _data);
+		try
+		{
+			(this->*_requestFn)(_client, _server, _data);
+		}
+		catch(const int code)
+		{
+			BuildErrorRequestBody(code);
+		}
 	}
 	catch(const std::exception &e)
 	{
