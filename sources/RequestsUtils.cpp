@@ -58,7 +58,7 @@ std::string	Request::GetFileData(const std::string &filepath)
 
 	file.open(filepath.c_str());
 	if (false == file.is_open())
-		throw 404;
+		throw 500;
 	ss_file << file.rdbuf();
 
 	return (ss_file.str());
