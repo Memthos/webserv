@@ -49,9 +49,9 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 	if (false == IsMethodAllowed(server->getConfig().locations.at(index), "POST"))
 		throw 405;
 
-	std::string	reqContentLength;
+	std::string	reqContentType = "text/plain";
+	std::string	reqContentLength = "0";
 	std::string	reqInData;
-	std::string	reqContentType;
 	while (std::getline(requestStringStream, curLine))
 	{
 		if (0 == curLine.compare(0, 14, "Content-Type: "))

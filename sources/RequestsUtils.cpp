@@ -160,22 +160,18 @@ std::string Request::GetReqContentType(const std::string &filepath)
 std::string	Request::GetContentLength(const std::string &str)
 {
 	std::string	data;
+	std::stringstream	ss(str.substr(16));
 
-	if (0 == str.compare(0, 16, "Content-Length: "))
+	if (ss >> data)
 	{
-		std::stringstream	ss(str.substr(16));
-
-		if (ss >> data)
-		{
-			std::string	tmp;
-			ss >> tmp;
-			if (tmp != "\0" || false == ss.eof())
-				throw ConfigError("Error at end of Content-Length line");
-		}
-		else
-			throw ConfigError("Overflow on Content-Length line");
+		std::string	tmp;
+		ss >> tmp;
+		if (tmp != "\0" || false == ss.eof())
+			throw ConfigError("Error at end of Content-Length line");
+		return (data);
 	}
-	return ("0");
+	else
+		throw ConfigError("Overflow on Content-Length line");
 }
 
 bool	Request::IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc)
