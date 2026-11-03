@@ -48,7 +48,8 @@ void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
 			header.append(i < getvalidLocation().allow_methods.size() - 1 ? ", " : "\r\n");
 		}
 	}
-
+	if (code == 413)
+		header.append("Connection: close");
 }
 
 std::string	Request::GetFileData(const std::string &filepath)
