@@ -205,12 +205,15 @@ bool	Request::IsValidLocation(const t_location &location, std::string path)
 	return (false);
 }
 
-bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
+void	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 {
+	if (method != "GET" && method != "POST" && method != "DELETE")
+		throw 501;
+
 	for (size_t i = 0; i < loc.allow_methods.size(); i++)
 		{
 			if (loc.allow_methods.at(i) == method)
-				return (true);
+				return ;
 		}
-	return (false);
+	throw 405;
 }

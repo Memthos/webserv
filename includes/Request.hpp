@@ -33,7 +33,7 @@ class	Request
 		std::string					GetReqAskedPath(const std::string &reqType, const std::string &input);
 
 		bool						IsValidLocation(const t_location &location, std::string path);
-		bool						IsMethodAllowed(const t_location &loc, const std::string &method);
+		void						IsMethodAllowed(const t_location &loc, const std::string &method);
 		bool						IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc);
 
 		std::pair<std::string, int>	GetReqCompleteFilepath(const t_config &serverConf, const t_location &loc, const std::string reqAskedPath);

@@ -28,8 +28,8 @@ void	Request::Get(const Client *client, Server *server, const std::string &data)
 		throw 404;
 
 	_validLocation = &server->getConfig().locations.at(index);
-	if (false == IsMethodAllowed(server->getConfig().locations.at(index), "GET"))
-		throw 405;
+
+	IsMethodAllowed(server->getConfig().locations.at(index), "GET");
 
 	std::string	reqContentLength = "0";
 	while (std::getline(requestStringStream, curLine))

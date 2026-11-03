@@ -46,8 +46,8 @@ void	Request::Post(const Client *client, Server *server, const std::string &data
 		throw 404;
 
 	_validLocation = &server->getConfig().locations.at(index);
-	if (false == IsMethodAllowed(server->getConfig().locations.at(index), "POST"))
-		throw 405;
+
+	IsMethodAllowed(server->getConfig().locations.at(index), "POST");
 
 	std::string	reqContentType = "text/plain";
 	std::string	reqContentLength = "0";
