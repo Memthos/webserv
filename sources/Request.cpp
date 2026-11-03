@@ -170,3 +170,16 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 
 	_reqAnswerParams = GetReqAnswerParams(server.getConfig(), getvalidLocation(), _reqStartLine.first);
 }
+
+std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)
+{
+	std::string	header = "HTTP/1.1 " + to_string(retCode) + " \r\n";
+	header.append("Content-Type: " + contentType + "\r\n");
+	header.append("Content-Length: " + to_string(body.length()) + "\r\n");
+	AddAdditionalHeaderFlags(header, retCode);
+	header.append("\r\n");
+
+	header.append(body);
+
+	return (header);
+}

@@ -187,19 +187,6 @@ std::string Request::GetReqAnswerContentType(const std::string &filepath)
 	return ("text/plain");
 }
 
-std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)
-{
-	std::string	header = "HTTP/1.1 " + to_string(retCode) + " \r\n";
-	header.append("Content-Type: " + contentType + "\r\n");
-	header.append("Content-Length: " + to_string(body.length()) + "\r\n");
-	AddAdditionalHeaderFlags(header, retCode);
-	header.append("\r\n");
-
-	header.append(body);
-
-	return (header);
-}
-
 void	Request::BuildErrorRequestBody(const int code)
 {
 	std::string	body = "<!DOCTYPE html>\n<html>\n<body>\n\n<h1>" + to_string(code) + "</h1>\n\n</body>\n</html>";
