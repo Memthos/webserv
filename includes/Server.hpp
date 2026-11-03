@@ -14,6 +14,8 @@
 # include "Request.hpp"
 # include "Cgi.hpp"
 
+# define BUFFER_SIZE 4096
+
 # define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
 
 class Server : public IDevice
