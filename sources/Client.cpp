@@ -100,6 +100,7 @@ const std::string	&Client::getData() const
 void	Client::clearData()
 {
 	_pendingData.clear();
+	return ;
 }
 
 void	Client::addData(const std::string &data)

@@ -9,60 +9,65 @@
 class	Request;
 class	Server;
 
-typedef void (Request::*requestFnptr)(const Client*, Server*, const std::string &);
+typedef void (Request::*requestFnptr)(Client*, Server*, const std::string &);
 
 class	Request
 {
 	private:
 		Request();
+		Request	&operator=(const Request &other);
 
 		Server				*_server;
-		const Client		*_client;
+		Client				*_client;
 		std::string			_data;
 		std::string			_type;
 		requestFnptr		_requestFn;
-		const t_location	*_validLocation;
 
-		requestFnptr				getRequestFnptr(const std::string &name);
+		const t_location					*_validLocation;
+		std::pair<std::string, std::string>	_reqStartLine;
+		std::pair<std::string, int> 		_reqAnswerParams;
 
-		std::string					BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
-		void						BuildErrorRequestBody(const int code);
-		void						AddAdditionalHeaderFlags(std::string &header, const int code);
+		requestFnptr						getRequestFnptr(const std::string &name);
 
-		std::string					GetFileData(const std::string &filepath);
-		std::string					GetReqAskedPath(const std::string &reqType, const std::string &input);
+		std::pair<std::string, std::string>	GetReqStartLine(std::string &input);
+		std::string							GetContentLength(const std::string &str);
+		std::pair<std::string, int>			GetReqAnswerParams(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile);
 
-		bool						IsValidLocation(const t_location &location, std::string path);
-		void						IsMethodAllowed(const t_location &loc, const std::string &method);
-		bool						IsBodyTooLarge(const std::string &contLen, Server *server, const t_location &loc);
+		bool								IsValidLocation(const t_location &location, std::string path);
+		bool								IsMethodAllowed(const t_location &loc, const std::string &method);
+		bool								IsBodyTooLarge(const std::string &contLen, const Server &server);
 
-		std::pair<std::string, int>	GetReqCompleteFilepath(const t_config &serverConf, const t_location &loc, const std::string reqAskedPath);
-		std::string 				GetReqContentType(const std::string &filepath);
-		std::string					GetContentLength(const std::string &str);
+
+
+
+		std::string							BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
+		void								BuildErrorRequestBody(const int code);
+		void								AddAdditionalHeaderFlags(std::string &header, const int code);
+
+
+		std::string							GetFileData(const std::string &filepath);
+		std::string 						GetReqContentType(const std::string &filepath);
 
 	public:
-		Request(const Client &client, Server &server, const std::string &type);
+		Request(Client &client, Server &server);
 		Request(const Request &other);
-		Request &operator=(const Request &other);
 		~Request();
 
 		Server				&getServer() const;
-		const Client		&getClient() const;
+		Client				&getClient() const;
 		const std::string	&getData() const;
 		const std::string	&getType() const;
 		const requestFnptr	&getRequestFn() const;
 		const t_location	&getvalidLocation() const;
+		void				clearData();
 
 		void	exec();
 
-		void	Get(const Client *client, Server *server, const std::string &data);
-		void	Post(const Client *client, Server *server, const std::string &data);
-		void	Delete(const Client *client, Server *server, const std::string &data);
+		void	ParseRequestHeader(const std::string &data, const Server &server);
 
-		class NullRequestPtrException : public std::exception
-		{
-			const char *what() const throw();
-		};
+		void	Get(Client *client, Server *server, const std::string &data);
+		void	Post(Client *client, Server *server, const std::string &data);
+		void	Delete(Client *client, Server *server, const std::string &data);
 };
 
 #endif

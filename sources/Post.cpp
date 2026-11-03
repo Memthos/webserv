@@ -16,63 +16,8 @@ char	**VecToCharTab(const std::vector<std::string> &vec)
 	return (tab);
 }
 
-void	Request::Post(const Client *client, Server *server, const std::string &data)
+void	Request::Post(Client *client, Server *server, const std::string &data)
 {
-	std::stringstream	requestStringStream(data);
-	std::string			reqAskedPath;
-	std::string			reqHeaderArgs;
-	std::string			curLine;
-
-	std::getline(requestStringStream, curLine);
-	reqAskedPath = GetReqAskedPath("POST", curLine);
-
-	if (reqAskedPath.find('?') != std::string::npos)
-	{
-		reqHeaderArgs = reqAskedPath.substr(reqAskedPath.find('?'));
-		reqAskedPath.erase(reqAskedPath.find('?'));
-	}
-
-	std::getline(requestStringStream, curLine);
-	if (0 != curLine.compare("Host: " + iptos(server->getAddress()) + ":" + to_string(server->getPort()) + "\r"))
-		throw 400;
-
-	size_t	index = 0;
-	for (; index < server->getConfig().locations.size(); index++)
-	{
-		if (IsValidLocation(server->getConfig().locations.at(index), reqAskedPath))
-			break ;
-	}
-	if (index == server->getConfig().locations.size())
-		throw 404;
-
-	_validLocation = &server->getConfig().locations.at(index);
-
-	IsMethodAllowed(server->getConfig().locations.at(index), "POST");
-
-	std::string	reqContentType = "text/plain";
-	std::string	reqContentLength = "0";
-	std::string	reqInData;
-	while (std::getline(requestStringStream, curLine))
-	{
-		if (0 == curLine.compare(0, 14, "Content-Type: "))
-			reqContentType = curLine.substr(14);
-		else if (0 == curLine.compare(0, 16, "Content-Length: "))
-			reqContentLength = GetContentLength(curLine);
-		else if (0 == curLine.compare("\r"))
-		{
-			std::getline(requestStringStream, reqInData);
-			break ;
-		}
-	}
-
-	if (IsBodyTooLarge(reqContentLength, server, server->getConfig().locations.at(index)))
-		throw 413;
-
-	std::pair<std::string, int> reqAnswerParams = GetReqCompleteFilepath(server->getConfig(), server->getConfig().locations.at(index), reqAskedPath);
-
-	if (-1 == access(reqAnswerParams.first.c_str(), X_OK))
-		throw 403;
-
 	std::vector<std::string>	cgiEnvp;
 	cgiEnvp.push_back("REQUEST_METHOD=POST");
 	cgiEnvp.push_back("SCRIPT_FILENAME=" + reqAnswerParams.first);

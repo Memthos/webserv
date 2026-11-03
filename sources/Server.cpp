@@ -1,4 +1,5 @@
 #include <signal.h>
+#include <sstream>
 
 #include "Server.hpp"
 #include "Signal.hpp"
@@ -20,6 +21,7 @@ Server::Server(const std::string &config_name)
 		},
 		.sin_zero = {0}
 	};
+	_lastReceivedBytes = 0;
 	if (FAILURE == Start())
 	{
 		Stop();
@@ -40,6 +42,7 @@ Server::Server(const Server &other)
 		_clients = other._clients;
 		_cgis = other._cgis;
 		_pollfds = other._pollfds;
+		_lastReceivedBytes = other._lastReceivedBytes;
 	}
 	return ;
 }
@@ -168,14 +171,11 @@ status	Server::Run()
 			{
 				curClient.setStatus(CLIENT_DISCONNECTED);
 			}
-			if (pollfdIt->revents & POLLIN)
+			if (pollfdIt->revents & POLLIN && Receive(curClient))
 			{
-				Request	*clientRequest = Receive(curClient);
-				if (NULL != clientRequest)
-				{
-					clientRequest->exec();
-					delete clientRequest;
-				}
+				Request	clientRequest(curClient, *this);
+				curClient.clearData();
+				clientRequest.exec();
 			}
 			if (CLIENT_DISCONNECTED == curClient.getStatus())
 			{
@@ -244,34 +244,41 @@ size_t	Server::updateCgis()
 	return (_cgis.size());
 }
 
-Request	*Server::Receive(Client &client)
+bool	Server::FinishedReceiveHeader(const std::string str)
+{
+	std::stringstream	ss(str);
+	std::string			curLine;
+
+	while (std::getline(ss, curLine))
+	{
+		if (curLine == "\r\n")
+			return (true);
+	}
+	return (false);
+}
+
+bool	Server::Receive(Client &client)
 {
 	std::string	data(BUFFER_SIZE + 1, '\0');
 
-	int	received = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE, 0);
-	if (INVALID_SOCKET == received)
+	_lastReceivedBytes = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE, 0);
+	if (INVALID_SOCKET == _lastReceivedBytes)
 	{
 		SERVER_ERROR("failed to receive data from " << client);
 		client.setStatus(CLIENT_DISCONNECTED);
-		return (NULL);
+		return (false);
 	}
-	if (0 == received)
+	if (0 == _lastReceivedBytes)
 	{
+		//Pourquoi ?
 		client.setStatus(CLIENT_DISCONNECTED);
-		return (NULL);
+		return (false);
 	}
 	client.addData(data);
-	if (std::string::npos == data.find_first_of(' '))
-		return (NULL);
 
-	const std::string	reqHeader = data.substr(0, data.find_first_of(' '));
-	if (received < BUFFER_SIZE || reqHeader == "GET" || reqHeader == "POST" || reqHeader == "DELETE")
-	{
-		Request	*req = new Request(client, *this, reqHeader);
-		client.clearData();
-		return (req);
-	}
-	return (NULL);
+	if (_lastReceivedBytes < BUFFER_SIZE || FinishedReceiveHeader(data))
+		return (true);
+	return (false);
 }
 
 status	Server::Send(const Client &client, const std::string &data) const
@@ -336,6 +343,11 @@ const t_config	&Server::getConfig() const
 server_status	Server::getStatus()
 {
 	return (_status);
+}
+
+ssize_t			Server::getLastReceivedBytes() const
+{
+	return (_lastReceivedBytes);
 }
 
 void	Server::setStatus(server_status status)

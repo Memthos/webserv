@@ -1,14 +1,18 @@
-#include <iostream>
+#include <sstream>
+#include <unistd.h>
 
 #include "Request.hpp"
+#include "Client.hpp"
 #include "Server.hpp"
+#include "utils.hpp"
 
-Request::Request(const Client &client, Server &server, const std::string &type)
+Request::Request(Client &client, Server &server)
 {
 	_client = &client;
 	_data = client.getData();
 	_server = &server;
-	_type = type;
+	if (getData().find_first_of(' ') != std::string::npos)
+		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
 	return ;
@@ -49,7 +53,7 @@ Server		&Request::getServer() const
 	return (*_server);
 }
 
-const Client		&Request::getClient() const
+Client		&Request::getClient() const
 {
 	return (*_client);
 }
@@ -74,27 +78,33 @@ const t_location	&Request::getvalidLocation() const
 	return (*_validLocation);
 }
 
+void	Request::clearData()
+{
+	_data.clear();
+	return ;
+}
 
 void	Request::exec()
 {
+	if (NULL == _requestFn)
+	{
+		BuildErrorRequestBody(501);
+		return ;
+	}
 	try
 	{
-		if (NULL == _requestFn)
-			throw NullRequestPtrException();
-		try
-		{
-			(this->*_requestFn)(_client, _server, _data);
-		}
-		catch(const int code)
-		{
-			BuildErrorRequestBody(code);
-		}
+		ParseRequestHeader(getData(), getServer());
+		// Update data
+		while (_server->getLastReceivedBytes() >= BUFFER_SIZE)
+			_server->Receive(getClient());
+		_data.append(getClient().getData());
+		getClient().clearData();
+		(this->*_requestFn)(_client, _server, _data);
 	}
-	catch(const std::exception &e)
+	catch(const int code)
 	{
-		std::cerr << "Error: " << e.what() << std::endl;
+		BuildErrorRequestBody(code);
 	}
-	return ;
 }
 
 requestFnptr	Request::getRequestFnptr(const std::string &name)
@@ -116,7 +126,49 @@ requestFnptr	Request::getRequestFnptr(const std::string &name)
 	return (requests[index].second);
 }
 
-const char *Request::NullRequestPtrException::what() const throw()
+void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 {
-	return ("cannot execute request: is incomplete");
+	std::stringstream	ss(data);
+	std::string			curLine;
+
+	std::getline(ss, curLine);
+	_data.erase(0, _data.find('\n'));
+	_reqStartLine = GetReqStartLine(curLine);
+
+	std::getline(ss, curLine);
+	_data.erase(0, _data.find('\n'));
+	if (0 != curLine.compare("Host: " + iptos(server.getAddress()) + ":" + to_string(server.getPort()) + "\r"))
+		throw 400;
+
+	size_t	index = 0;
+	_validLocation = NULL;
+	for (; index < server.getConfig().locations.size(); index++)
+	{
+		if (IsValidLocation(server.getConfig().locations.at(index), _reqStartLine.first))
+			break ;
+	}
+	if (index == server.getConfig().locations.size())
+		throw 404;
+	_validLocation = &server.getConfig().locations.at(index);
+
+	if (false == IsMethodAllowed(server.getConfig().locations.at(index), "GET"))
+		throw 405;
+
+	std::string	reqContentType = "text/plain";
+	std::string	reqContentLength = "0";
+	while (std::getline(ss, curLine))
+	{
+		_data.erase(0, _data.find('\n'));
+		if (0 == curLine.compare(0, 14, "Content-Type: "))
+			reqContentType = curLine.substr(14);
+		else if (0 == curLine.compare(0, 16, "Content-Length: "))
+			reqContentLength = GetContentLength(curLine);
+		else if (curLine == "\r\n")
+			break ;
+	}
+
+	if (IsBodyTooLarge(reqContentLength, server))
+		throw 413;
+
+	_reqAnswerParams = GetReqAnswerParams(server.getConfig(), getvalidLocation(), _reqStartLine.first);
 }
