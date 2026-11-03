@@ -1,4 +1,5 @@
 #include <sstream>
+#include <fstream>
 
 #include "Exceptions.hpp"
 #include "utils.hpp"
@@ -71,4 +72,17 @@ std::string	to_string(size_t nb)
 
 	s << nb;
 	return (s.str());
+}
+
+std::string	GetFileData(const std::string &filepath)
+{
+	std::ifstream    	file;
+	std::stringstream	ss_file;
+
+	file.open(filepath.c_str());
+	if (false == file.is_open())
+		throw 500;
+	ss_file << file.rdbuf();
+
+	return (ss_file.str());
 }

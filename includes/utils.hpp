@@ -16,6 +16,8 @@ std::string	to_string(size_t nb);
 
 std::vector<std::string>	split(const std::string &str, char delim = ' ');
 
+std::string	GetFileData(const std::string &filepath);
+
 template<typename T>
 std::ostream &operator<<(std::ostream &os, const std::vector<T> &vec)
 {

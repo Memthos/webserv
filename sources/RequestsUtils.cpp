@@ -1,5 +1,4 @@
 #include <sstream>
-#include <fstream>
 #include <sys/stat.h>
 
 #include "Request.hpp"
@@ -144,7 +143,26 @@ bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 	return (false);
 }
 
-std::string Request::GetReqContentType(const std::string &filepath)
+void	Request::ReadLeftData()
+{
+	ssize_t	bytesToRead;
+	std::stringstream	ss(_reqContentData.second);
+
+	if (true == _reqContentData.second.empty())
+		bytesToRead = 0;
+	else if (!(ss >> bytesToRead))
+		bytesToRead = -1;
+
+	while (bytesToRead > 0)
+	{
+		_server->Receive(getClient());
+		_data.append(getClient().getData());
+		getClient().clearData();
+		bytesToRead -= getServer().getLastReceivedBytes();
+	}
+}
+
+std::string Request::GetReqAnswerContentType(const std::string &filepath)
 {
 	const std::pair<std::string, std::string>	extensions[] = {
 		std::pair<std::string, std::string>(".png", "image/png"),
@@ -192,7 +210,7 @@ void	Request::BuildErrorRequestBody(const int code)
 	if (it != getServer().getConfig().error_page.end())
 	{
 		body = GetFileData(it->second);
-		contentType = GetReqContentType(it->second);
+		contentType = GetReqAnswerContentType(it->second);
 	}
 
 	std::string	dataToSend = BuildRequest(body, contentType, code);
@@ -212,17 +230,4 @@ void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
 	}
 	if (code == 413)
 		header.append("Connection: close");
-}
-
-std::string	Request::GetFileData(const std::string &filepath)
-{
-	std::ifstream    	file;
-	std::stringstream	ss_file;
-
-	file.open(filepath.c_str());
-	if (false == file.is_open())
-		throw 500;
-	ss_file << file.rdbuf();
-
-	return (ss_file.str());
 }

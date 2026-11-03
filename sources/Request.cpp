@@ -1,5 +1,7 @@
 #include <sstream>
+#include <string>
 #include <unistd.h>
+#include <utility>
 
 #include "Request.hpp"
 #include "Client.hpp"
@@ -94,16 +96,13 @@ void	Request::exec()
 	try
 	{
 		ParseRequestHeader(getData(), getServer());
-		// Update data
-		while (_server->getLastReceivedBytes() >= BUFFER_SIZE)
-			_server->Receive(getClient());
-		_data.append(getClient().getData());
-		getClient().clearData();
+		ReadLeftData();
 		(this->*_requestFn)(_client, _server, _data);
 	}
 	catch(const int code)
 	{
 		BuildErrorRequestBody(code);
+		ReadLeftData();
 	}
 }
 
@@ -154,20 +153,19 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	if (false == IsMethodAllowed(server.getConfig().locations.at(index), "GET"))
 		throw 405;
 
-	std::string	reqContentType = "text/plain";
-	std::string	reqContentLength = "0";
+	_reqContentData = std::pair<std::string, std::string>("text/plain", "0");
 	while (std::getline(ss, curLine))
 	{
 		_data.erase(0, _data.find('\n'));
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
-			reqContentType = curLine.substr(14);
+			_reqContentData.first = curLine.substr(14);
 		else if (0 == curLine.compare(0, 16, "Content-Length: "))
-			reqContentLength = GetContentLength(curLine);
+			_reqContentData.second = GetContentLength(curLine);
 		else if (curLine == "\r\n")
 			break ;
 	}
 
-	if (IsBodyTooLarge(reqContentLength, server))
+	if (IsBodyTooLarge(_reqContentData.second, server))
 		throw 413;
 
 	_reqAnswerParams = GetReqAnswerParams(server.getConfig(), getvalidLocation(), _reqStartLine.first);

@@ -1,9 +1,7 @@
-#include <sstream>
 #include <unistd.h>
 
 #include "Request.hpp"
 #include "Server.hpp"
-#include "utils.hpp"
 
 char	**VecToCharTab(const std::vector<std::string> &vec)
 {
@@ -16,27 +14,31 @@ char	**VecToCharTab(const std::vector<std::string> &vec)
 	return (tab);
 }
 
-void	Request::Post(Client *client, Server *server, const std::string &data)
+void	Request::Post(Client *client, Server *server, const std::string &reqInBody)
 {
+	if (-1 == access(_reqAnswerParams.first.c_str(), X_OK))
+		throw 403;
+
 	std::vector<std::string>	cgiEnvp;
 	cgiEnvp.push_back("REQUEST_METHOD=POST");
-	cgiEnvp.push_back("SCRIPT_FILENAME=" + reqAnswerParams.first);
+	cgiEnvp.push_back("SCRIPT_FILENAME=" + _reqAnswerParams.first);
 	cgiEnvp.push_back("REDIRECT_STATUS=200");
-	cgiEnvp.push_back("CONTENT_LENGTH=" + reqContentLength);
-	cgiEnvp.push_back("CONTENT_TYPE=" + reqContentType);
+	cgiEnvp.push_back("CONTENT_LENGTH=" + _reqContentData.second);
+	cgiEnvp.push_back("CONTENT_TYPE=" + _reqContentData.first);
 
-	if (false == reqHeaderArgs.empty())
-		cgiEnvp.push_back("QUERY_STRING=" + reqHeaderArgs);
+	if (false == _reqStartLine.second.empty())
+		cgiEnvp.push_back("QUERY_STRING=" + _reqStartLine.second);
 
 	std::vector<std::string>	cgiArgs;
 	cgiArgs.push_back("/usr/bin/php-cgi");
-	cgiArgs.push_back(reqAnswerParams.first);
+	cgiArgs.push_back(_reqAnswerParams.first);
 
 	Cgi	cgi(*server);
 	cgi.Exec(VecToCharTab(cgiArgs), VecToCharTab(cgiEnvp));
-	cgi.WriteInput(reqInData);
-	std::string	reqOutData = cgi.ReadOutput();
+	cgi.WriteInput(reqInBody);
+	std::string	reqAnswerBody = cgi.ReadOutput();
 
-	std::string	dataToSend = BuildRequest(reqOutData, "text/plain", reqAnswerParams.second);
+	std::string	dataToSend = BuildRequest(reqAnswerBody, "text/plain", _reqAnswerParams.second);
+
 	server->Send(*client, dataToSend);
 }
