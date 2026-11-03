@@ -2,7 +2,6 @@
 
 #include "Request.hpp"
 #include "Server.hpp"
-#include "utils.hpp"
 
 Request::Request(const Client &client, Server &server, const std::string &type)
 {
