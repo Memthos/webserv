@@ -102,6 +102,11 @@ void	Request::exec()
 	catch(const int code)
 	{
 		BuildErrorRequestBody(code);
+		if (code == 413)
+		{
+			getClient().setStatus((CLIENT_DISCONNECTED));
+			return ;
+		}
 		ReadLeftData();
 	}
 }
