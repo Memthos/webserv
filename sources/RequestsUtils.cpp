@@ -62,7 +62,7 @@ std::pair<std::string, int>	Request::GetReqAnswerParams(const t_config &serverCo
 	}
 
 	std::string	fullpath = (!loc.root.empty() ? loc.root : serverConf.root);
-	fullpath.append(reqAskedFile.size() > 0 && reqAskedFile[0] == '/' ? reqAskedFile.substr(1) : reqAskedFile);
+	fullpath.append(reqAskedFile.size() > 0 && reqAskedFile[0] == '/' ? reqAskedFile : '/' + reqAskedFile);
 
 	struct stat	st;
 	if (stat((fullpath).c_str(), &st) != 0)
@@ -148,17 +148,16 @@ void	Request::ReadLeftData()
 	ssize_t	bytesToRead;
 	std::stringstream	ss(_reqContentData.second);
 
-	if (true == _reqContentData.second.empty())
-		bytesToRead = 0;
-	else if (!(ss >> bytesToRead))
+	if (true == _reqContentData.second.empty() || !(ss >> bytesToRead))
 		bytesToRead = -1;
 
-	while (bytesToRead > 0)
+	while (bytesToRead > 0 || (bytesToRead == -1 && getServer().getLastReceivedBytes() >= BUFFER_SIZE))
 	{
 		_server->Receive(getClient());
 		_data.append(getClient().getData());
 		getClient().clearData();
-		bytesToRead -= getServer().getLastReceivedBytes();
+		if (bytesToRead != -1)
+			bytesToRead -= getServer().getLastReceivedBytes();
 	}
 }
 
