@@ -15,7 +15,7 @@ std::pair<std::string, std::string>	Request::GetReqStartLine(std::string &input)
 	if (input.find(' ') == std::string::npos)
 		throw 400;
 
-	startLine.first = input.substr(input.find(' '));
+	startLine.first = input.substr(0, input.find(' '));
 	input.erase(0, input.find(' ') + 1);
 
 	if (0 != input.compare(0, 5, "HTTP/"))
