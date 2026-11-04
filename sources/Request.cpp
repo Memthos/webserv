@@ -17,6 +17,7 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
+	_isAutoindex = false;
 	return ;
 }
 
@@ -30,6 +31,10 @@ Request::Request(const Request &other)
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
 		_validLocation = other._validLocation;
+		_reqStartLine = other._reqStartLine;
+		_reqContentData = other._reqContentData;
+		_reqAnswerParams = other._reqAnswerParams;
+		_isAutoindex = other._isAutoindex;
 	}
 	return ;
 }

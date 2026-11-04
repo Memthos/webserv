@@ -91,8 +91,8 @@ std::pair<std::string, int>	Request::GetReqAnswerParams(const t_config &serverCo
 		}
 		if (true == loc.autoindex)
 		{
-			// reqParams.first = fullpath; Add later
-			std::cout << "AUTOINDEX" << std::endl;
+			reqParams.first = fullpath;
+			_isAutoindex = true;
 		}
 		else
 			throw 403;
@@ -173,7 +173,9 @@ std::string Request::GetReqAnswerContentType(const std::string &filepath)
 		std::pair<std::string, std::string>(".woff2", "text/woff2"),
 		std::pair<std::string, std::string>(".html", "text/html")};
 
-	if (filepath.find('.') == std::string::npos)
+	if (_isAutoindex)
+		return ("text/html");
+	else if (filepath.find('.') == std::string::npos)
 		return ("text/plain");
 	std::string	ext = filepath.substr(filepath.find_last_of('.'));
 

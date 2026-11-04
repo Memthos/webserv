@@ -27,6 +27,7 @@ class	Request
 		std::pair<std::string, std::string>	_reqStartLine;
 		std::pair<std::string, std::string>	_reqContentData;
 		std::pair<std::string, int> 		_reqAnswerParams;
+		bool								_isAutoindex;
 
 		requestFnptr						getRequestFnptr(const std::string &name);
 
@@ -40,6 +41,7 @@ class	Request
 		bool								IsBodyTooLarge(const std::string &contLen, const Server &server);
 
 		void								ReadLeftData();
+		std::string							GenerateAutoindexPage();
 
 		std::string							BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
 		void								BuildErrorRequestBody(const int code);
