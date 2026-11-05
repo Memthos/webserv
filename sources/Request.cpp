@@ -146,7 +146,23 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 
 	std::getline(ss, curLine);
 	_data.erase(0, _data.find('\n'));
-	if (0 != curLine.compare("Host: " + iptos(server.getAddress()) + ":" + to_string(server.getPort()) + "\r"))
+	if (0 != curLine.compare(0, 6, "Host: "))
+		throw 400;
+
+	std::string	confAddress = iptos(getServer().getAddress());
+	if (0 != curLine.compare(0, confAddress.length(), confAddress))
+	{
+		if (confAddress == "127.0.0.1" || confAddress == "localhost")
+		{
+			if (0 != curLine.compare(6, 9, "127.0.0.1") && 0 != curLine.compare(6, 9, "localhost"))
+				throw 400;
+		}
+		else
+			throw 400;
+	}
+	curLine.erase(0, curLine.find_last_of(':') + 1);
+
+	if (0 != curLine.compare(to_string(server.getPort()) + "\r"))
 		throw 400;
 
 	size_t	index = 0;
