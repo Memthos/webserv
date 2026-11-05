@@ -197,7 +197,7 @@ void	Request::BuildErrorRequestBody(const int code)
 
 	if (it != getServer().getConfig().error_page.end())
 	{
-		body = GetFileData(it->second);
+		body = GetFileData(!getvalidLocation().root.empty() ? getvalidLocation().root : getServer().getConfig().root + it->second);
 		contentType = GetReqAnswerContentType(it->second);
 	}
 
