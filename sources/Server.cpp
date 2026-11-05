@@ -283,19 +283,23 @@ bool	Server::Receive(Client &client)
 
 status	Server::Send(const Client &client, const std::string &data) const
 {
+	size_t	total = 0;
+
 	if (INVALID_PID == client.getSocket())
 		return (FAILURE);
 	if (data.empty())
 		return (SUCCESS);
-	int	sent = send(client.getSocket(), data.c_str(), data.length(), 0);
-	if (INVALID_SOCKET == sent)
+	while ((size_t)total < data.length())
 	{
-		SERVER_ERROR("failed to send data to: " << client);
-		return (FAILURE);
-	}
-	if ((size_t)sent != data.length())
-	{
-		std::cout << "Server: Warning: number of bytes sent doesn't correspond to data length" << std::endl;
+		const char	*dataptr = data.c_str() + total;
+
+		ssize_t	sent = send(client.getSocket(), dataptr, strlen(dataptr), 0);
+		if (INVALID_SOCKET == sent)
+		{
+			SERVER_ERROR("failed to send data to: " << client);
+			return (FAILURE);
+		}
+		total += sent;
 	}
 	return (SUCCESS);
 }
