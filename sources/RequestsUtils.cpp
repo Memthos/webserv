@@ -127,8 +127,8 @@ bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
 		bodySize = 0;
 	else if (!(ss >> bodySize))
 		return (true);
-	if (true == getvalidLocation().client_max_body_size.first && getvalidLocation().client_max_body_size.second < bodySize)
-		return (false);
+	if (true == getvalidLocation().client_max_body_size.first)
+		return (getvalidLocation().client_max_body_size.second < bodySize);
 	return (server.getConfig().client_max_body_size.second < bodySize);
 }
 

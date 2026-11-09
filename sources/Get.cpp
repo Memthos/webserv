@@ -105,11 +105,9 @@ std::string	Request::GenerateAutoindexPage()
 	return (body);
 }
 
-void	Request::Get(Client *client, Server *server, const std::string &reqInBody)
+void	Request::Get(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
-
-	(void) reqInBody;
 
 	if (-1 == access(_reqAnswerParams.first.c_str(), R_OK))
 		throw 403;

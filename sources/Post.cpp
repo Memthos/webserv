@@ -1,4 +1,5 @@
 #include <cstddef>
+#include <string>
 #include <unistd.h>
 #include <vector>
 
@@ -22,6 +23,15 @@ static bool	ShouldExecCgi(const std::string s)
 	if (0 != s.compare(s.find_last_of('.'), 4, ".php"))
 		return (false);
 	return (true);
+}
+
+static std::string	GetBoundary(const std::string &reqData)
+{
+	std::string	boundary;
+
+	if (0 == reqData.compare(0, 30, "multipart/form-data; boundary="))
+		boundary = reqData.substr(10);
+	return (boundary);
 }
 
 std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
@@ -55,14 +65,23 @@ std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
 	return (reqAnswerBody);
 }
 
-void	Request::Post(Client *client, Server *server, const std::string &reqInBody)
+void	Request::Post(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
 
 	if (ShouldExecCgi(_reqAnswerParams.first))
-		reqAnswerBody = ExecCgi(server, reqInBody);
-	else if (true)
-		return ;
+	{
+		ReadLeftData();
+		reqAnswerBody = ExecCgi(server, getData());
+	}
+	else if (true == getvalidLocation().sendfile.second)
+	{
+		std::string	boundary = GetBoundary(_reqContentData.first);
+		if (false == boundary.empty())
+			/*UploadFile(boundary)*/;
+		else
+			throw 400;
+	}
 	else
 		throw 405;
 
@@ -70,3 +89,18 @@ void	Request::Post(Client *client, Server *server, const std::string &reqInBody)
 
 	server->Send(*client, dataToSend);
 }
+
+// Content-Type: multipart/form-data; boundary=----geckoformboundaryaa7531c1af791c304f6e0ab05b51211a
+
+// ------geckoformboundaryaa7531c1af791c304f6e0ab05b51211a
+// Content-Disposition: form-data; name="file"; filename="compile_flags.txt"
+// Content-Type: text/plain
+
+// -Wall
+// -Wextra
+// -Werror
+// -std=c++98
+// -g
+// -Iincludes/
+
+// ------geckoformboundaryaa7531c1af791c304f6e0ab05b51211a--

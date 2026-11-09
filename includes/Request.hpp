@@ -9,7 +9,7 @@
 class	Request;
 class	Server;
 
-typedef void (Request::*requestFnptr)(Client*, Server*, const std::string &);
+typedef void (Request::*requestFnptr)(Client*, Server*);
 
 class	Request
 {
@@ -65,9 +65,9 @@ class	Request
 
 		void	ParseRequestHeader(const std::string &data, const Server &server);
 
-		void	Get(Client *client, Server *server, const std::string &reqInBody);
-		void	Post(Client *client, Server *server, const std::string &reqInBody);
-		void	Delete(Client *client, Server *server, const std::string &reqInBody);
+		void	Get(Client *client, Server *server);
+		void	Post(Client *client, Server *server);
+		void	Delete(Client *client, Server *server);
 };
 
 #endif

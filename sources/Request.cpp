@@ -101,8 +101,7 @@ void	Request::exec()
 	try
 	{
 		ParseRequestHeader(getData(), getServer());
-		ReadLeftData();
-		(this->*_requestFn)(_client, _server, getData());
+		(this->*_requestFn)(_client, _server);
 	}
 	catch(const int code)
 	{
@@ -112,8 +111,6 @@ void	Request::exec()
 			getClient().setStatus((CLIENT_DISCONNECTED));
 			return ;
 		}
-		else
-			ReadLeftData();
 	}
 }
 
