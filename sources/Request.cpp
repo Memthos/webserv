@@ -102,17 +102,18 @@ void	Request::exec()
 	{
 		ParseRequestHeader(getData(), getServer());
 		ReadLeftData();
-		(this->*_requestFn)(_client, _server, _data);
+		(this->*_requestFn)(_client, _server, getData());
 	}
 	catch(const int code)
 	{
 		BuildErrorRequestBody(code);
-		if (code == 413)
+		if (code == 413 || code == 400)
 		{
 			getClient().setStatus((CLIENT_DISCONNECTED));
 			return ;
 		}
-		ReadLeftData();
+		else
+			ReadLeftData();
 	}
 }
 

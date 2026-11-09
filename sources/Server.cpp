@@ -270,13 +270,12 @@ bool	Server::Receive(Client &client)
 	}
 	if (0 == _lastReceivedBytes)
 	{
-		//Pourquoi ?
 		client.setStatus(CLIENT_DISCONNECTED);
 		return (false);
 	}
 	client.addData(data);
 
-	if (_lastReceivedBytes < BUFFER_SIZE || FinishedReceiveHeader(data))
+	if (_lastReceivedBytes < BUFFER_SIZE || FinishedReceiveHeader(client.getData()))
 		return (true);
 	return (false);
 }

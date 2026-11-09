@@ -2,7 +2,6 @@
 #include <sys/stat.h>
 
 #include "Request.hpp"
-#include "Exceptions.hpp"
 #include "Server.hpp"
 #include "utils.hpp"
 
@@ -42,11 +41,11 @@ std::string	Request::GetContentLength(const std::string &str)
 		std::string	tmp;
 		ss >> tmp;
 		if (tmp != "\0" || false == ss.eof())
-			throw ConfigError("Error at end of Content-Length line");
+			throw 400;
 		return (data);
 	}
 	else
-		throw ConfigError("Overflow on Content-Length line");
+		throw 400;
 }
 
 std::pair<std::string, int>	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)

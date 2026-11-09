@@ -1,20 +1,30 @@
+#include <cstddef>
 #include <unistd.h>
+#include <vector>
 
 #include "Request.hpp"
 #include "Server.hpp"
 
-char	**VecToCharTab(const std::vector<std::string> &vec)
+static std::vector<char *>	VecToTab(const std::vector<std::string> &vec)
 {
-	char	**tab = new char*[vec.size()];
+	std::vector<char *>	tab;
 
 	for (size_t i = 0; i < vec.size(); i++)
-		tab[i] = (char *) vec.at(i).c_str();
+		tab.push_back(const_cast<char *>(vec.at(i).c_str()));
 
-	tab[vec.size()] = NULL;
 	return (tab);
 }
 
-void	Request::Post(Client *client, Server *server, const std::string &reqInBody)
+static bool	ShouldExecCgi(const std::string s)
+{
+	if (s.find('.') == std::string::npos)
+		return (false);
+	if (0 != s.compare(s.find_last_of('.'), 4, ".php"))
+		return (false);
+	return (true);
+}
+
+std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
 {
 	if (-1 == access(_reqAnswerParams.first.c_str(), X_OK))
 		throw 403;
@@ -33,16 +43,28 @@ void	Request::Post(Client *client, Server *server, const std::string &reqInBody)
 	cgiArgsVec.push_back("/usr/bin/php-cgi");
 	cgiArgsVec.push_back(_reqAnswerParams.first);
 
-	char	**cgiArgsTab = VecToCharTab(cgiArgsVec);
-	char	**cgiEnvpTab = VecToCharTab(cgiEnvpVec);
+	std::vector<char *>	cgiArgsTab = VecToTab(cgiArgsVec);
+	std::vector<char *>	cgiEnvpTab = VecToTab(cgiEnvpVec);
+
 
 	Cgi	cgi(*server);
-	cgi.Exec(cgiArgsTab, cgiEnvpTab);
+	cgi.Exec(cgiArgsTab.data(), cgiEnvpTab.data());
 	cgi.WriteInput(reqInBody);
 	std::string	reqAnswerBody = cgi.ReadOutput();
 
-	delete[] cgiArgsTab;
-	delete[] cgiEnvpTab;
+	return (reqAnswerBody);
+}
+
+void	Request::Post(Client *client, Server *server, const std::string &reqInBody)
+{
+	std::string	reqAnswerBody;
+
+	if (ShouldExecCgi(_reqAnswerParams.first))
+		reqAnswerBody = ExecCgi(server, reqInBody);
+	else if (true)
+		return ;
+	else
+		throw 405;
 
 	std::string	dataToSend = BuildRequest(reqAnswerBody, "text/plain", _reqAnswerParams.second);
 
