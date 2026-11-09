@@ -117,6 +117,8 @@ void	Request::Get(Client *client, Server *server)
 	else
 		reqAnswerBody = GetFileData(_reqAnswerParams.first);
 
+	ReadLeftData();
+
 	std::string	dataToSend = BuildRequest(reqAnswerBody, GetReqAnswerContentType(_reqAnswerParams.first), _reqAnswerParams.second);
 
 	server->Send(*client, dataToSend);
