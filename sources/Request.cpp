@@ -121,6 +121,8 @@ void	Request::exec()
 			getClient().setStatus((CLIENT_DISCONNECTED));
 			return ;
 		}
+		else
+			ReadLeftData();
 	}
 }
 
