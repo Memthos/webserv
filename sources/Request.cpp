@@ -101,7 +101,10 @@ void	Request::exec()
 	try
 	{
 		ParseRequestHeader(getData(), getServer());
-		(this->*_requestFn)(_client, _server);
+		if (false == getvalidLocation().redirection.first.empty())
+			Redirection(_client, _server);
+		else
+			(this->*_requestFn)(_client, _server);
 	}
 	catch(const int code)
 	{

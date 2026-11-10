@@ -68,6 +68,7 @@ class	Request
 		void	Get(Client *client, Server *server);
 		void	Post(Client *client, Server *server);
 		void	Delete(Client *client, Server *server);
+		void	Redirection(Client *client, Server *server);
 };
 
 #endif
