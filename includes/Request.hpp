@@ -28,6 +28,7 @@ class	Request
 		std::pair<std::string, std::string>	_reqContentData;
 		std::pair<std::string, int> 		_reqAnswerParams;
 		bool								_isAutoindex;
+		bool								_closeConnection;
 
 		requestFnptr						getRequestFnptr(const std::string &name);
 

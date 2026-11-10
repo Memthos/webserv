@@ -215,7 +215,7 @@ void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
 			header.append(i < getvalidLocation().allow_methods.size() - 1 ? ", " : "\r\n");
 		}
 	}
-	if (code == 413)
+	if (true == _closeConnection || code == 413)
 		header.append("Connection: close\r\n");
 	if (code >= 300 && code < 400)
 		header.append("Location: " + _reqAnswerParams.first + "\r\n");
