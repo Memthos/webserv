@@ -298,6 +298,8 @@ status	Server::Send(const Client &client, const std::string &data) const
 			SERVER_ERROR("failed to send data to: " << client);
 			return (FAILURE);
 		}
+		if (0 == sent)
+			break;
 		total += sent;
 	}
 	return (SUCCESS);
