@@ -290,14 +290,16 @@ status	Server::Send(const Client &client, const std::string &data) const
 		return (SUCCESS);
 	while ((size_t)total < data.length())
 	{
-		const char	*dataptr = data.c_str() + total;
+		std::string	data_to_send(data.c_str() + total);
 
-		ssize_t	sent = send(client.getSocket(), dataptr, strlen(dataptr), 0);
+		ssize_t	sent = send(client.getSocket(), data_to_send.c_str(), data_to_send.length(), 0);
 		if (INVALID_SOCKET == sent)
 		{
 			SERVER_ERROR("failed to send data to: " << client);
 			return (FAILURE);
 		}
+		if (0 == sent)
+			break;
 		total += sent;
 	}
 	return (SUCCESS);
