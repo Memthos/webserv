@@ -114,8 +114,8 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 		{
 			if (splitted.at(1) == "on" && splitted.size() == 3)
 				location.sendfile = std::make_pair(splitted.at(2), true);
-			else if (splitted.at(1) == "off" && splitted.size() == 2)
-				location.sendfile = std::make_pair("", false);
+			else if (splitted.at(1) == "off" && (splitted.size() == 2 || splitted.size() == 3))
+				location.sendfile = std::make_pair(splitted.size() == 2 ? "" : splitted.at(2), false);
 			else
 				throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
 		}

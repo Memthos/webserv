@@ -18,6 +18,7 @@ Request::Request(Client &client, Server &server)
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
 	_isAutoindex = false;
+	_closeConnection = false;
 	return ;
 }
 
@@ -35,6 +36,7 @@ Request::Request(const Request &other)
 		_reqContentData = other._reqContentData;
 		_reqAnswerParams = other._reqAnswerParams;
 		_isAutoindex = other._isAutoindex;
+		_closeConnection = other._closeConnection;
 	}
 	return ;
 }
@@ -49,6 +51,11 @@ Request &Request::operator=(const Request &other)
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
 		_validLocation = other._validLocation;
+		_reqStartLine = other._reqStartLine;
+		_reqContentData = other._reqContentData;
+		_reqAnswerParams = other._reqAnswerParams;
+		_isAutoindex = other._isAutoindex;
+		_closeConnection = other._closeConnection;
 	}
 	return (*this);
 }
@@ -101,7 +108,10 @@ void	Request::exec()
 	try
 	{
 		ParseRequestHeader(getData(), getServer());
-		(this->*_requestFn)(_client, _server);
+		if (false == getvalidLocation().redirection.first.empty())
+			Redirection(_client, _server);
+		else
+			(this->*_requestFn)(_client, _server);
 	}
 	catch(const int code)
 	{
@@ -111,6 +121,8 @@ void	Request::exec()
 			getClient().setStatus((CLIENT_DISCONNECTED));
 			return ;
 		}
+		else
+			ReadLeftData();
 	}
 }
 
@@ -185,6 +197,8 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 			_reqContentData.first = curLine.substr(14);
 		else if (0 == curLine.compare(0, 16, "Content-Length: "))
 			_reqContentData.second = GetContentLength(curLine);
+		else if (0 == curLine.compare("Connection: close\r"))
+			_closeConnection = true;
 		else if (curLine == "\r\n")
 			break ;
 	}

@@ -28,6 +28,7 @@ class	Request
 		std::pair<std::string, std::string>	_reqContentData;
 		std::pair<std::string, int> 		_reqAnswerParams;
 		bool								_isAutoindex;
+		bool								_closeConnection;
 
 		requestFnptr						getRequestFnptr(const std::string &name);
 
@@ -68,6 +69,7 @@ class	Request
 		void	Get(Client *client, Server *server);
 		void	Post(Client *client, Server *server);
 		void	Delete(Client *client, Server *server);
+		void	Redirection(Client *client, Server *server);
 };
 
 #endif
