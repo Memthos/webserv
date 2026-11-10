@@ -87,7 +87,7 @@ const requestFnptr	&Request::getRequestFn() const
 	return (_requestFn);
 }
 
-const t_location	&Request::getvalidLocation() const
+const t_location	&Request::GetValidLocation() const
 {
 	return (*_validLocation);
 }
@@ -108,7 +108,7 @@ void	Request::exec()
 	try
 	{
 		ParseRequestHeader(getData(), getServer());
-		if (false == getvalidLocation().redirection.first.empty())
+		if (false == GetValidLocation().redirection.first.empty())
 			Redirection(_client, _server);
 		else
 			(this->*_requestFn)(_client, _server);
@@ -179,6 +179,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	_validLocation = NULL;
 	for (; index < server.getConfig().locations.size(); index++)
 	{
+		// std::cout << "LOCATION: " << server.getConfig().locations.at(index).path << "|" << _reqStartLine.first << std::endl;
 		if (IsValidLocation(server.getConfig().locations.at(index), _reqStartLine.first))
 			break ;
 	}
@@ -186,7 +187,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		throw 404;
 	_validLocation = &server.getConfig().locations.at(index);
 
-	if (false == IsMethodAllowed(server.getConfig().locations.at(index), "GET"))
+	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
 
 	_reqContentData = std::pair<std::string, std::string>("text/plain", "0");
@@ -206,7 +207,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	if (IsBodyTooLarge(_reqContentData.second, server))
 		throw 413;
 
-	_reqAnswerParams = GetReqAnswerParams(server.getConfig(), getvalidLocation(), _reqStartLine.first);
+	_reqAnswerParams = GetReqAnswerParams(server.getConfig(), GetValidLocation(), _reqStartLine.first);
 }
 
 std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)

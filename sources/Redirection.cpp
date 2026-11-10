@@ -10,7 +10,7 @@ void	Request::Redirection(Client *client, Server *server)
 
 	if (_reqAnswerParams.second < 300 || _reqAnswerParams.second >= 400)
 	{
-		std::string	fullpath = (!getvalidLocation().root.empty() ? getvalidLocation().root : getServer().getConfig().root);
+		std::string	fullpath = (!GetValidLocation().root.empty() ? GetValidLocation().root : getServer().getConfig().root);
 		fullpath.append(_reqAnswerParams.first.size() > 0 && _reqAnswerParams.first[0] == '/' ? _reqAnswerParams.first : '/' + _reqAnswerParams.first);
 
 		if (-1 == access(fullpath.c_str(), R_OK))

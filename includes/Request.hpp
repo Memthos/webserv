@@ -59,7 +59,7 @@ class	Request
 		const std::string	&getData() const;
 		const std::string	&getType() const;
 		const requestFnptr	&getRequestFn() const;
-		const t_location	&getvalidLocation() const;
+		const t_location	&GetValidLocation() const;
 		void				clearData();
 
 		void	exec();

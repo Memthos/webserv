@@ -127,8 +127,8 @@ bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
 		bodySize = 0;
 	else if (!(ss >> bodySize))
 		return (true);
-	if (true == getvalidLocation().client_max_body_size.first)
-		return (getvalidLocation().client_max_body_size.second < bodySize);
+	if (true == GetValidLocation().client_max_body_size.first)
+		return (GetValidLocation().client_max_body_size.second < bodySize);
 	return (server.getConfig().client_max_body_size.second < bodySize);
 }
 
@@ -136,6 +136,7 @@ bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 {
 	for (size_t i = 0; i < loc.allow_methods.size(); i++)
 		{
+			// std::cout << "METHOD: " << loc.allow_methods.at(i) << "|" << method << std::endl;
 			if (loc.allow_methods.at(i) == method)
 				return (true);
 		}
@@ -196,7 +197,7 @@ void	Request::BuildErrorRequestBody(const int code)
 
 	if (it != getServer().getConfig().error_page.end())
 	{
-		body = GetFileData(!getvalidLocation().root.empty() ? getvalidLocation().root : getServer().getConfig().root + it->second);
+		body = GetFileData(!GetValidLocation().root.empty() ? GetValidLocation().root : getServer().getConfig().root + it->second);
 		contentType = GetReqAnswerContentType(it->second);
 	}
 
@@ -209,10 +210,10 @@ void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
 	if (code == 405)
 	{
 		header.append("Allow: ");
-		for (size_t i = 0; i < getvalidLocation().allow_methods.size(); i++)
+		for (size_t i = 0; i < GetValidLocation().allow_methods.size(); i++)
 		{
-			header.append(getvalidLocation().allow_methods.at(i));
-			header.append(i < getvalidLocation().allow_methods.size() - 1 ? ", " : "\r\n");
+			header.append(GetValidLocation().allow_methods.at(i));
+			header.append(i < GetValidLocation().allow_methods.size() - 1 ? ", " : "\r\n");
 		}
 	}
 	if (true == _closeConnection || code == 413)

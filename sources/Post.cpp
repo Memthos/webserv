@@ -2,6 +2,7 @@
 #include <string>
 #include <unistd.h>
 #include <vector>
+#include <iostream>
 
 #include "Request.hpp"
 #include "Server.hpp"
@@ -30,7 +31,8 @@ static std::string	GetBoundary(const std::string &reqData)
 	std::string	boundary;
 
 	if (0 == reqData.compare(0, 30, "multipart/form-data; boundary="))
-		boundary = reqData.substr(10);
+		boundary = reqData.substr(30, reqData.length() - 30);
+	std::cout << "BOUNDARY: " << boundary << std::endl;
 	return (boundary);
 }
 
@@ -74,7 +76,7 @@ void	Request::Post(Client *client, Server *server)
 		ReadLeftData();
 		reqAnswerBody = ExecCgi(server, getData());
 	}
-	else if (true == getvalidLocation().sendfile.second)
+	else if (true == GetValidLocation().sendfile.second)
 	{
 		std::string	boundary = GetBoundary(_reqContentData.first);
 		if (false == boundary.empty())
