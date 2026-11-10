@@ -104,9 +104,11 @@ std::pair<std::string, int>	Request::GetReqAnswerParams(const t_config &serverCo
 
 bool	Request::IsValidLocation(const t_location &location, std::string path)
 {
-	if (0 == path.compare(0, location.path.length(), location.path))
+	std::string	locPath = location.path[location.path.length() - 1] == '/' ? location.path.substr(0, location.path.length() - 1) : location.path;
+
+	if (0 == path.compare(0, locPath.length(), locPath))
 		return (true);
-	else if (0 == location.path.compare("~") && std::string::npos != path.find('.'))
+	else if (0 == locPath.compare("~") && std::string::npos != path.find('.'))
 	{
 		std::string	ext = path.substr(path.find('.'));
 		for (size_t i = 0; i < location.extensions.size(); i++)
@@ -136,7 +138,6 @@ bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 {
 	for (size_t i = 0; i < loc.allow_methods.size(); i++)
 		{
-			// std::cout << "METHOD: " << loc.allow_methods.at(i) << "|" << method << std::endl;
 			if (loc.allow_methods.at(i) == method)
 				return (true);
 		}

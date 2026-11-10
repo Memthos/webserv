@@ -176,7 +176,6 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	_validLocation = NULL;
 	for (; index < server.getConfig().locations.size(); index++)
 	{
-		// std::cout << "LOCATION: " << server.getConfig().locations.at(index).path << "|" << _reqStartLine.first << std::endl;
 		if (IsValidLocation(server.getConfig().locations.at(index), _reqStartLine.first))
 			break ;
 	}
