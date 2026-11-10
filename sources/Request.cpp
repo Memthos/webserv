@@ -117,10 +117,7 @@ void	Request::exec()
 	{
 		BuildErrorRequestBody(code);
 		if (code == 413 || code == 400)
-		{
 			getClient().setStatus((CLIENT_DISCONNECTED));
-			return ;
-		}
 		else
 			ReadLeftData();
 	}
