@@ -196,7 +196,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 			_reqContentData.second = GetContentLength(curLine);
 		else if (0 == curLine.compare("Connection: close\r"))
 			_closeConnection = true;
-		else if (curLine == "\r\n")
+		else if (curLine == "\r")
 			break ;
 	}
 
