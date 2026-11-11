@@ -62,10 +62,10 @@ std::string	Request::GenerateAutoindexPage()
 	body.append("<head>\n");
 	body.append("<meta charset=\"utf-8\">\n");
 	body.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-	body.append("<title>Index of " + _reqAnswerParams.first + "</title>\n");
+	body.append("<title>Index of " + _reqData.fullFilepath + "</title>\n");
 	body.append("</head>\n");
 	body.append("<body>\n");
-	body.append("<h1>Index of " + _reqAnswerParams.first + "</h1>\n");
+	body.append("<h1>Index of " + _reqData.fullFilepath + "</h1>\n");
 	body.append("<table>\n");
 	body.append("<tr><th valign='top'></th><th>Name</th><th align='right'>Size</th></tr>\n");
 	body.append("<tr><th colspan='5'><hr></th></tr>\n");
@@ -73,7 +73,7 @@ std::string	Request::GenerateAutoindexPage()
 	DIR	*dir;
 	struct dirent	*curFile;
 
-	dir = opendir(_reqAnswerParams.first.c_str());
+	dir = opendir(_reqData.fullFilepath.c_str());
 	if (NULL == dir)
 		throw 500;
 
@@ -81,7 +81,7 @@ std::string	Request::GenerateAutoindexPage()
 	while (NULL != curFile)
 	{
 		std::string	curFilename(curFile->d_name);
-		std::string	fullpath = _reqAnswerParams.first + (_reqAnswerParams.first[_reqAnswerParams.first.length() - 1] != '/' ? "/" : "") + curFilename;
+		std::string	fullpath = _reqData.fullFilepath + (_reqData.fullFilepath[_reqData.fullFilepath.length() - 1] != '/' ? "/" : "") + curFilename;
 		std::string	bodyLine;
 
 		bodyLine.append("<tr><td valign='top'></td>\n");
@@ -109,17 +109,15 @@ void	Request::Get(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
 
-	if (-1 == access(_reqAnswerParams.first.c_str(), R_OK))
+	if (-1 == access(_reqData.fullFilepath.c_str(), R_OK))
 		throw 403;
 
-	if (_isAutoindex)
+	if (_reqData.autoindex)
 		reqAnswerBody = GenerateAutoindexPage();
 	else
-		reqAnswerBody = GetFileData(_reqAnswerParams.first);
+		reqAnswerBody = GetFileData(_reqData.fullFilepath);
 
-	ReadLeftData();
-
-	std::string	dataToSend = BuildRequest(reqAnswerBody, GetReqAnswerContentType(_reqAnswerParams.first), _reqAnswerParams.second);
+	std::string	dataToSend = BuildRequest(reqAnswerBody, GetReqAnswerContentType(_reqData.fullFilepath), _reqData.answerCode);
 
 	server->Send(*client, dataToSend);
 }

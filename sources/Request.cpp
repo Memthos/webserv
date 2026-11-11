@@ -17,8 +17,7 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
-	_isAutoindex = false;
-	_closeConnection = false;
+	_reqData = (t_reqData){"", "", "", "", "", "", 200, false, false};
 	return ;
 }
 
@@ -32,11 +31,7 @@ Request::Request(const Request &other)
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
 		_validLocation = other._validLocation;
-		_reqStartLine = other._reqStartLine;
-		_reqContentData = other._reqContentData;
-		_reqAnswerParams = other._reqAnswerParams;
-		_isAutoindex = other._isAutoindex;
-		_closeConnection = other._closeConnection;
+		_reqData = other._reqData;
 	}
 	return ;
 }
@@ -51,11 +46,7 @@ Request &Request::operator=(const Request &other)
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
 		_validLocation = other._validLocation;
-		_reqStartLine = other._reqStartLine;
-		_reqContentData = other._reqContentData;
-		_reqAnswerParams = other._reqAnswerParams;
-		_isAutoindex = other._isAutoindex;
-		_closeConnection = other._closeConnection;
+		_reqData = other._reqData;
 	}
 	return (*this);
 }
@@ -116,7 +107,7 @@ void	Request::exec()
 	catch(const int code)
 	{
 		BuildErrorRequestBody(code);
-		if (code == 413 || code == 400)
+		if (true == _reqData.closeConnection)
 			getClient().setStatus((CLIENT_DISCONNECTED));
 		else
 			ReadLeftData();
@@ -148,13 +139,16 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	std::string			curLine;
 
 	std::getline(ss, curLine);
-	_data.erase(0, _data.find('\n'));
-	_reqStartLine = GetReqStartLine(curLine);
+	_data.erase(0, _data.find('\n') + 1);
+	GetReqStartLine(curLine);
 
 	std::getline(ss, curLine);
-	_data.erase(0, _data.find('\n'));
+	_data.erase(0, _data.find('\n') + 1);
 	if (0 != curLine.compare(0, 6, "Host: "))
+	{
+		_reqData.closeConnection = true;
 		throw 400;
+	}
 
 	std::string	confAddress = iptos(getServer().getAddress());
 	if (0 != curLine.compare(0, confAddress.length(), confAddress))
@@ -162,21 +156,30 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		if (confAddress == "127.0.0.1" || confAddress == "localhost")
 		{
 			if (0 != curLine.compare(6, 9, "127.0.0.1") && 0 != curLine.compare(6, 9, "localhost"))
+			{
+				_reqData.closeConnection = true;
 				throw 400;
+			}
 		}
 		else
+		{
+			_reqData.closeConnection = true;
 			throw 400;
+		}
 	}
 	curLine.erase(0, curLine.find_last_of(':') + 1);
 
 	if (0 != curLine.compare(to_string(server.getPort()) + "\r"))
+	{
+		_reqData.closeConnection = true;
 		throw 400;
+	}
 
 	size_t	index = 0;
 	_validLocation = NULL;
 	for (; index < server.getConfig().locations.size(); index++)
 	{
-		if (IsValidLocation(server.getConfig().locations.at(index), _reqStartLine.first))
+		if (IsValidLocation(server.getConfig().locations.at(index), _reqData.wantedFile))
 			break ;
 	}
 	if (index == server.getConfig().locations.size())
@@ -186,24 +189,26 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
 
-	_reqContentData = std::pair<std::string, std::string>("text/plain", "0");
 	while (std::getline(ss, curLine))
 	{
-		_data.erase(0, _data.find('\n'));
+		_data.erase(0, _data.find('\n') + 1);
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
-			_reqContentData.first = curLine.substr(14);
+			_reqData.contType = curLine.substr(14);
 		else if (0 == curLine.compare(0, 16, "Content-Length: "))
-			_reqContentData.second = GetContentLength(curLine);
+			GetContentLength(curLine);
 		else if (0 == curLine.compare("Connection: close\r"))
-			_closeConnection = true;
+			_reqData.closeConnection = true;
 		else if (curLine == "\r")
 			break ;
 	}
 
-	if (IsBodyTooLarge(_reqContentData.second, server))
+	if (IsBodyTooLarge(_reqData.contLen, server))
+	{
+		_reqData.closeConnection = true;
 		throw 413;
+	}
 
-	_reqAnswerParams = GetReqAnswerParams(server.getConfig(), GetValidLocation(), _reqStartLine.first);
+	GetReqAnswerParams(server.getConfig(), GetValidLocation(), _reqData.wantedFile);
 }
 
 std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)
