@@ -133,7 +133,6 @@ s_config::s_config()
 {
 	address = INADDR_ANY;
 	port = 0;
-	servername = "localhost";
 	client_max_body_size = std::make_pair(false, 1024);
 }
 
@@ -192,9 +191,6 @@ void	Server::Parser(const std::string &config_name)
 
 			else if (splitted.front() == "host" && splitted.size() == 2)
 				_config.address = stoip(splitted.at(1), line_nb);
-
-			else if (splitted.front() == "server_name" && splitted.size() == 2)
-				_config.servername = splitted.at(1);
 
 			else if (splitted.front() == "error_page" && splitted.size() >= 3 && splitted.size() % 2)
 			{

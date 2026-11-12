@@ -29,7 +29,6 @@ typedef struct s_config
 
 	uint32							address;
 	uint16							port;
-	std::string						servername;
 	std::map<uint16, std::string>	error_page;
 	std::pair<bool, uint32>			client_max_body_size;
 	std::string						root;
