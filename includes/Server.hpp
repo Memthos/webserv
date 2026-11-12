@@ -23,7 +23,6 @@ class Server : public IDevice
 {
 	private:
 		Server();
-		Server	&operator=(const Server &other);
 
 		t_config	_config;
 
