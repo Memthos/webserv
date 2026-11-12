@@ -363,7 +363,7 @@ void	Server::setStatus(server_status status)
 	return ;
 }
 
-Server::ServerErrorException::ServerErrorException(const std::string error) : _error_msg(error.c_str()) {}
+Server::ServerErrorException::ServerErrorException(const std::string error) : _error_msg(std::string("Server: ").append(error).c_str()) {}
 
 const char	*Server::ServerErrorException::what() const throw()
 {
