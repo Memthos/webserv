@@ -363,6 +363,17 @@ void	Server::setStatus(server_status status)
 	return ;
 }
 
+Server::ServerErrorException::ServerErrorException(char *error)
+{
+	_error_msg = error;
+	return ;
+}
+
+const char	*Server::ServerErrorException::what() const throw()
+{
+	return (_error_msg);
+}
+
 std::ostream	&operator<<(std::ostream &os, const Server &serv)
 {
 	os << "Server Status:\n{\nsocket: " << serv.getSocket()
