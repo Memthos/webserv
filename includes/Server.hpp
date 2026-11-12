@@ -55,9 +55,6 @@ class Server : public IDevice
 		const t_config	&getConfig() const;
 		ssize_t			getLastReceivedBytes() const;
 
-		static server_status	getStatus();
-		static void				setStatus(server_status status);
-
 		const std::map<int, Client>	&getClients() const;
 		const std::map<int, Cgi>	&getCgis() const;
 		const std::vector<pollfd>	&getPollfds() const;
