@@ -14,7 +14,7 @@ Signal::Signal()
 Signal::Signal(int sig)
 {
 	_signal = sig;
-	if (SIG_ERR == signal(_signal, &sigHandler))
+	if (SIG_ERR == signal(_signal, SIG_DFL))
 		std::cerr << "Signal: failed to set signal " << _signal << ": " << strerror(errno) << std::endl;
 	return ;
 }
@@ -46,7 +46,6 @@ void	Signal::sigHandler(int sig)
 		case SIGINT:
 		case SIGQUIT:
 		case SIGTERM:
-			Server::setStatus(SERV_STOP_REQ);
 			break;
 		case SIGPIPE:
 			break;
