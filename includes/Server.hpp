@@ -23,7 +23,6 @@ class Server : public IDevice
 {
 	private:
 		Server();
-		Server	&operator=(const Server &other);
 
 		t_config	_config;
 
@@ -31,8 +30,6 @@ class Server : public IDevice
 		std::map<int, Cgi>		_cgis;
 		std::vector<pollfd>		_pollfds;
 		ssize_t					_lastReceivedBytes;
-
-		static server_status	_status;
 
 		status		AcceptClient();
 		size_t		updateCgis();
@@ -45,10 +42,10 @@ class Server : public IDevice
 
 		void	Parser(const std::string &config_name);
 
-		status	Start();
-		status	Run();
+		void	Start();
+		void	Run();
 		void	Stop();
-		status	Send(const Client &client, const std::string &data) const;
+		void	Send(const Client &client, const std::string &data) const;
 		bool	Receive(Client &client);
 
 		uint32			getAddress() const;
@@ -58,12 +55,19 @@ class Server : public IDevice
 		const t_config	&getConfig() const;
 		ssize_t			getLastReceivedBytes() const;
 
-		static server_status	getStatus();
-		static void				setStatus(server_status status);
-
 		const std::map<int, Client>	&getClients() const;
 		const std::map<int, Cgi>	&getCgis() const;
 		const std::vector<pollfd>	&getPollfds() const;
+
+		class ServerErrorException : public std::exception
+		{
+			private:
+				const std::string	_error_msg;
+			public:
+				ServerErrorException(const std::string error);
+				~ServerErrorException() throw();
+				const char	*what() const throw();
+		};
 };
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv);
