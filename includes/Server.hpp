@@ -31,8 +31,6 @@ class Server : public IDevice
 		std::vector<pollfd>		_pollfds;
 		ssize_t					_lastReceivedBytes;
 
-		static server_status	_status;
-
 		status		AcceptClient();
 		size_t		updateCgis();
 		bool		FinishedReceiveHeader(const std::string str);

@@ -5,8 +5,6 @@
 #include "Signal.hpp"
 #include "utils.hpp"
 
-server_status	Server::_status = SERV_HEALTHY;
-
 Server::Server(const std::string &config_name)
 {
 	if (config_name != "default")
@@ -104,7 +102,7 @@ void	Server::Run()
 
 	if (INVALID_SOCKET == _socket)
 		throw ServerErrorException("invalid socket");
-	while (SERV_HEALTHY == _status)
+	while (true)
 	{
 		if (updated)
 		{
@@ -333,22 +331,9 @@ const t_config	&Server::getConfig() const
 	return (_config);
 }
 
-server_status	Server::getStatus()
-{
-	return (_status);
-}
-
 ssize_t			Server::getLastReceivedBytes() const
 {
 	return (_lastReceivedBytes);
-}
-
-void	Server::setStatus(server_status status)
-{
-	if (status < 0)
-		return ;
-	_status = status;
-	return ;
 }
 
 Server::ServerErrorException::ServerErrorException(const std::string error) : _error_msg(std::string("Server: ").append(error)) {}
