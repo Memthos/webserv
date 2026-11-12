@@ -5,33 +5,36 @@
 #include "Server.hpp"
 #include "utils.hpp"
 
-std::pair<std::string, std::string>	Request::GetReqStartLine(std::string &input)
+void	Request::GetReqStartLine(std::string &input)
 {
-	std::pair<std::string, std::string>	startLine;
-
 	input.erase(0, input.find(' ') + 1);
 
 	if (input.find(' ') == std::string::npos)
+	{
+		_reqData.closeConnection = true;
 		throw 400;
+	}
 
-	startLine.first = input.substr(0, input.find(' '));
+	_reqData.wantedFile = input.substr(0, input.find(' '));
 	input.erase(0, input.find(' ') + 1);
 
 	if (0 != input.compare(0, 5, "HTTP/"))
+	{
+		_reqData.closeConnection = true;
 		throw 400;
+	}
 	input.erase(0, 5);
 	if (input != "1.1\r" && input != "1.0\r" && input != "0.9\r")
 		throw 505;
 
-	if (startLine.first.find('?') != std::string::npos)
+	if (_reqData.wantedFile.find('?') != std::string::npos)
 	{
-		startLine.second = startLine.first.substr(startLine.first.find('?'));
-		startLine.first.erase(startLine.first.find('?'));
+		_reqData.query = _reqData.wantedFile.substr(_reqData.wantedFile.find('?'));
+		_reqData.wantedFile.erase(_reqData.wantedFile.find('?'));
 	}
-	return (startLine);
 }
 
-std::string	Request::GetContentLength(const std::string &str)
+void	Request::GetContentLength(const std::string &str)
 {
 	std::string	data;
 	std::stringstream	ss(str.substr(16));
@@ -41,23 +44,26 @@ std::string	Request::GetContentLength(const std::string &str)
 		std::string	tmp;
 		ss >> tmp;
 		if (tmp != "\0" || false == ss.eof())
+		{
+			_reqData.closeConnection = true;
 			throw 400;
-		return (data);
+		}
+		_reqData.contLen = data;
 	}
 	else
+	{
+		_reqData.closeConnection = true;
 		throw 400;
+	}
 }
 
-std::pair<std::string, int>	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
+void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
 {
-	std::pair<std::string, int> reqParams = std::pair<std::string, int>("", 200);
-
 	if (false == loc.redirection.first.empty())
 	{
-		reqParams.first = loc.redirection.first;
-		reqParams.second = loc.redirection.second;
-
-		return (reqParams);
+		_reqData.fullFilepath = loc.redirection.first;
+		_reqData.answerCode = loc.redirection.second;
+		return ;
 	}
 
 	std::string	fullpath = (!loc.root.empty() ? loc.root : serverConf.root);
@@ -73,7 +79,7 @@ std::pair<std::string, int>	Request::GetReqAnswerParams(const t_config &serverCo
 		throw 500;
 	}
 	if (S_ISREG(st.st_mode))
-		reqParams.first = fullpath;
+		_reqData.fullFilepath = fullpath;
 	else if (S_ISDIR(st.st_mode))
 	{
 		if (fullpath[fullpath.size() - 1] != '/')
@@ -84,29 +90,29 @@ std::pair<std::string, int>	Request::GetReqAnswerParams(const t_config &serverCo
 			std::string	indexpath = fullpath + index;
 			if (stat(indexpath.c_str(), &st) == 0 && S_ISREG(st.st_mode))
 			{
-				reqParams.first = indexpath;
-				return (reqParams);
+				_reqData.fullFilepath = indexpath;
+				return ;
 			}
 		}
 		if (true == loc.autoindex)
 		{
-			reqParams.first = fullpath;
-			_isAutoindex = true;
+			_reqData.fullFilepath = fullpath;
+			_reqData.autoindex = true;
 		}
 		else
 			throw 403;
 	}
 	else
 		throw 403;
-
-	return (reqParams);
 }
 
 bool	Request::IsValidLocation(const t_location &location, std::string path)
 {
-	if (0 == path.compare(0, location.path.length(), location.path))
+	std::string	locPath = location.path[location.path.length() - 1] == '/' ? location.path.substr(0, location.path.length() - 1) : location.path;
+
+	if (0 == path.compare(0, locPath.length(), locPath))
 		return (true);
-	else if (0 == location.path.compare("~") && std::string::npos != path.find('.'))
+	else if (0 == locPath.compare("~") && std::string::npos != path.find('.'))
 	{
 		std::string	ext = path.substr(path.find('.'));
 		for (size_t i = 0; i < location.extensions.size(); i++)
@@ -136,7 +142,6 @@ bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 {
 	for (size_t i = 0; i < loc.allow_methods.size(); i++)
 		{
-			// std::cout << "METHOD: " << loc.allow_methods.at(i) << "|" << method << std::endl;
 			if (loc.allow_methods.at(i) == method)
 				return (true);
 		}
@@ -146,12 +151,11 @@ bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 void	Request::ReadLeftData()
 {
 	ssize_t	bytesToRead;
-	std::stringstream	ss(_reqContentData.second);
+	std::stringstream	ss(_reqData.contLen);
 
-	if (true == _reqContentData.second.empty() || !(ss >> bytesToRead))
-		bytesToRead = -1;
+	ss >> bytesToRead;
 
-	while (bytesToRead > 0 || (bytesToRead == -1 && getServer().getLastReceivedBytes() >= BUFFER_SIZE))
+	while (bytesToRead > 0)
 	{
 		_server->Receive(getClient());
 		_data.append(getClient().getData());
@@ -173,7 +177,7 @@ std::string Request::GetReqAnswerContentType(const std::string &filepath)
 		std::pair<std::string, std::string>(".woff2", "text/woff2"),
 		std::pair<std::string, std::string>(".html", "text/html")};
 
-	if (_isAutoindex)
+	if (_reqData.autoindex)
 		return ("text/html");
 	else if (filepath.find('.') == std::string::npos)
 		return ("text/plain");
@@ -216,8 +220,8 @@ void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
 			header.append(i < GetValidLocation().allow_methods.size() - 1 ? ", " : "\r\n");
 		}
 	}
-	if (true == _closeConnection || code == 413)
+	if (true == _reqData.closeConnection)
 		header.append("Connection: close\r\n");
 	if (code >= 300 && code < 400)
-		header.append("Location: " + _reqAnswerParams.first + "\r\n");
+		header.append("Location: " + _reqData.fullFilepath + "\r\n");
 }

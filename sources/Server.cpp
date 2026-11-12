@@ -117,7 +117,7 @@ status	Server::Run()
 	{
 		if (updated)
 		{
-			std::cout << *this << std::endl;
+			// std::cout << *this << std::endl;
 			updated = false;
 		}
 
@@ -251,7 +251,7 @@ bool	Server::FinishedReceiveHeader(const std::string str)
 
 	while (std::getline(ss, curLine))
 	{
-		if (curLine == "\r\n")
+		if (curLine == "\r")
 			return (true);
 	}
 	return (false);
@@ -259,7 +259,7 @@ bool	Server::FinishedReceiveHeader(const std::string str)
 
 bool	Server::Receive(Client &client)
 {
-	std::string	data(BUFFER_SIZE + 1, '\0');
+	std::string	data(BUFFER_SIZE, '\0');
 
 	_lastReceivedBytes = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE, 0);
 	if (INVALID_SOCKET == _lastReceivedBytes)
@@ -290,7 +290,7 @@ status	Server::Send(const Client &client, const std::string &data) const
 		return (SUCCESS);
 	while ((size_t)total < data.length())
 	{
-		std::string	data_to_send(data.c_str() + total);
+		std::string	data_to_send = data.substr(total);
 
 		ssize_t	sent = send(client.getSocket(), data_to_send.c_str(), data_to_send.length(), 0);
 		if (INVALID_SOCKET == sent)

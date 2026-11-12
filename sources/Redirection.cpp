@@ -8,20 +8,20 @@ void	Request::Redirection(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
 
-	if (_reqAnswerParams.second < 300 || _reqAnswerParams.second >= 400)
+	if (_reqData.answerCode < 300 || _reqData.answerCode >= 400)
 	{
 		std::string	fullpath = (!GetValidLocation().root.empty() ? GetValidLocation().root : getServer().getConfig().root);
-		fullpath.append(_reqAnswerParams.first.size() > 0 && _reqAnswerParams.first[0] == '/' ? _reqAnswerParams.first : '/' + _reqAnswerParams.first);
+		fullpath.append(_reqData.fullFilepath.size() > 0 && _reqData.fullFilepath[0] == '/' ? _reqData.fullFilepath : '/' + _reqData.fullFilepath);
 
 		if (-1 == access(fullpath.c_str(), R_OK))
 			throw 403;
 
-		reqAnswerBody = GetFileData(_reqAnswerParams.first);
+		reqAnswerBody = GetFileData(_reqData.fullFilepath);
 	}
 
 	ReadLeftData();
 
-	std::string	dataToSend = BuildRequest(reqAnswerBody, GetReqAnswerContentType(_reqAnswerParams.first), _reqAnswerParams.second);
+	std::string	dataToSend = BuildRequest(reqAnswerBody, GetReqAnswerContentType(_reqData.fullFilepath), _reqData.answerCode);
 
 	server->Send(*client, dataToSend);
 }
