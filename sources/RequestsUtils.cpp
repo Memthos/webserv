@@ -24,7 +24,7 @@ void	Request::GetReqStartLine(std::string &input)
 		throw 400;
 	}
 	input.erase(0, 5);
-	if (input != "1.1\r" && input != "1.0\r" && input != "0.9\r")
+	if (input != "1.1" && input != "1.0" && input != "0.9")
 		throw 505;
 
 	if (_reqData.wantedFile.find('?') != std::string::npos)
@@ -82,7 +82,7 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 		_reqData.fullFilepath = fullpath;
 	else if (S_ISDIR(st.st_mode))
 	{
-		if (fullpath[fullpath.size() - 1] != '/')
+		if (fullpath[fullpath.length() - 1] != '/')
 			fullpath += '/';
 		std::string	index = (!loc.index.empty() ? loc.index : serverConf.index);
 		if (false == index.empty())
@@ -155,13 +155,15 @@ void	Request::ReadLeftData()
 
 	ss >> bytesToRead;
 
+	if (_reqData._reqStartSize - _reqData._reqHeaderSize >= bytesToRead)
+		return ;
+
 	while (bytesToRead > 0)
 	{
 		_server->Receive(getClient());
 		_data.append(getClient().getData());
 		getClient().clearData();
-		if (bytesToRead != -1)
-			bytesToRead -= getServer().getLastReceivedBytes();
+		bytesToRead -= getServer().getLastReceivedBytes();
 	}
 }
 
