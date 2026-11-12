@@ -44,10 +44,10 @@ class Server : public IDevice
 
 		void	Parser(const std::string &config_name);
 
-		status	Start();
-		status	Run();
+		void	Start();
+		void	Run();
 		void	Stop();
-		status	Send(const Client &client, const std::string &data) const;
+		void	Send(const Client &client, const std::string &data) const;
 		bool	Receive(Client &client);
 
 		uint32			getAddress() const;

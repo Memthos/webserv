@@ -22,10 +22,14 @@ Server::Server(const std::string &config_name)
 		.sin_zero = {0}
 	};
 	_lastReceivedBytes = 0;
-	if (FAILURE == Start())
+	try
+	{
+		Start();
+	}
+	catch (const std::exception &e)
 	{
 		Stop();
-		_status = SERV_START_FAIL;
+		throw ServerErrorException(e.what());
 	}
 	return ;
 }
@@ -53,10 +57,10 @@ Server::~Server()
 	return ;
 }
 
-status	Server::Start()
+void	Server::Start()
 {
 	if (INVALID_SOCKET != _socket)
-		return (SUCCESS);
+		throw ServerErrorException("socket is already set");
 
 	Signal	sigInt(SIGINT);
 	Signal	sigQuit(SIGQUIT);
@@ -64,32 +68,19 @@ status	Server::Start()
 	Signal	sigPipe(SIGPIPE);
 
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
-	if (INVALID_SOCKET == _socket)
-	{
+	if (INVALID_SOCKET == _socket || 1)
 		throw ServerErrorException("failed to generate socket");
-		return (FAILURE);
-	}
 	_pollfds.push_back((pollfd){_socket, POLLIN, 0});
 
 	int	enable = 1;
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
-	{
-		SERVER_ERROR("failed to set socket opt");
-		return (FAILURE);
-	}
+		throw ServerErrorException("failed to set socket opt");
 
 	if (0 != bind(_socket, (sockaddr *)&_sin, sizeof(_sin)))
-	{
-		SERVER_ERROR("failed to bind socket to " << iptos(_address) << " on port " << _port);
-		return (FAILURE);
-	}
+		throw ServerErrorException(std::string("failed to bind socket to ").append(iptos(_address)).append(" on port ").append(to_string(_port)));
 
 	if (0 != listen(_socket, 1))
-	{
-		SERVER_ERROR("failed to listen");
-		return (FAILURE);
-	}
-	return (SUCCESS);
+		throw ServerErrorException("failed to listen");
 }
 
 void	Server::Stop()
@@ -106,13 +97,13 @@ void	Server::Stop()
 	return ;
 }
 
-status	Server::Run()
+void	Server::Run()
 {
 	bool	newClientAccepted = false;
 	bool	updated = true;
 
-	if (INVALID_SOCKET == _socket || SERV_HEALTHY != _status)
-		return (FAILURE);
+	if (INVALID_SOCKET == _socket)
+		throw ServerErrorException("invalid socket");
 	while (SERV_HEALTHY == _status)
 	{
 		if (updated)
@@ -189,7 +180,7 @@ status	Server::Run()
 			++pollfdIt;
 		}
 	}
-	return (SUCCESS);
+	return ;
 }
 
 status	Server::AcceptClient()
@@ -280,29 +271,26 @@ bool	Server::Receive(Client &client)
 	return (false);
 }
 
-status	Server::Send(const Client &client, const std::string &data) const
+void	Server::Send(const Client &client, const std::string &data) const
 {
 	size_t	total = 0;
 
-	if (INVALID_PID == client.getSocket())
-		return (FAILURE);
+	if (INVALID_SOCKET == client.getSocket())
+		throw ServerErrorException("cannot send data to client: invalid socket");
 	if (data.empty())
-		return (SUCCESS);
+		return ;
 	while ((size_t)total < data.length())
 	{
 		std::string	data_to_send = data.substr(total);
 
 		ssize_t	sent = send(client.getSocket(), data_to_send.c_str(), data_to_send.length(), 0);
 		if (INVALID_SOCKET == sent)
-		{
-			SERVER_ERROR("failed to send data to: " << client);
-			return (FAILURE);
-		}
+			throw ServerErrorException("failed to send data to client");
 		if (0 == sent)
 			break;
 		total += sent;
 	}
-	return (SUCCESS);
+	return ;
 }
 
 uint32	Server::getAddress() const
