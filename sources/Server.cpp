@@ -66,7 +66,7 @@ status	Server::Start()
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
 	{
-		SERVER_ERROR("failed to generate socket");
+		throw ServerErrorException("failed to generate socket");
 		return (FAILURE);
 	}
 	_pollfds.push_back((pollfd){_socket, POLLIN, 0});
@@ -363,11 +363,7 @@ void	Server::setStatus(server_status status)
 	return ;
 }
 
-Server::ServerErrorException::ServerErrorException(char *error)
-{
-	_error_msg = error;
-	return ;
-}
+Server::ServerErrorException::ServerErrorException(const std::string error) : _error_msg(error.c_str()) {}
 
 const char	*Server::ServerErrorException::what() const throw()
 {

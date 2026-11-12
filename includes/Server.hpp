@@ -67,9 +67,9 @@ class Server : public IDevice
 		class ServerErrorException : public std::exception
 		{
 			private:
-				char	*_error_msg;
+				const char	*_error_msg;
 			public:
-				ServerErrorException(char *error);
+				ServerErrorException(const std::string error);
 				const char	*what() const throw();
 		};
 };
