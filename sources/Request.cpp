@@ -1,3 +1,4 @@
+#include <cstring>
 #include <sstream>
 #include <string>
 #include <unistd.h>
@@ -17,7 +18,7 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
-	_reqData = (t_reqData){"", "", "", "", "", "", 200, false, false};
+	_reqData = (t_reqData){0, 0, "", "", "", "", "", "", 200, false, false};
 	return ;
 }
 
@@ -138,11 +139,27 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	std::stringstream	ss(data);
 	std::string			curLine;
 
+	_reqData._reqStartSize = data.length();
+
 	std::getline(ss, curLine);
+	if (curLine[curLine.length() - 1] != '\r')
+	{
+		_reqData.closeConnection = true;
+		throw 400;
+	}
+	curLine.erase(curLine.length() - 1);
+	_reqData._reqHeaderSize += curLine.length() + 2;
 	_data.erase(0, _data.find('\n') + 1);
 	GetReqStartLine(curLine);
 
 	std::getline(ss, curLine);
+	if (curLine[curLine.length() - 1] != '\r')
+	{
+		_reqData.closeConnection = true;
+		throw 400;
+	}
+	curLine.erase(curLine.length() - 1);
+	_reqData._reqHeaderSize += curLine.length() + 2;
 	_data.erase(0, _data.find('\n') + 1);
 	if (0 != curLine.compare(0, 6, "Host: "))
 	{
@@ -151,11 +168,12 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	}
 
 	std::string	confAddress = iptos(getServer().getAddress());
-	if (0 != curLine.compare(0, confAddress.length(), confAddress))
+	if (0 != curLine.compare(6, confAddress.length(), confAddress))
 	{
 		if (confAddress == "127.0.0.1" || confAddress == "localhost")
 		{
-			if (0 != curLine.compare(6, 9, "127.0.0.1") && 0 != curLine.compare(6, 9, "localhost"))
+			curLine.erase(0, 6);
+			if (0 != curLine.compare("127.0.0.1") && 0 != curLine.compare("localhost"))
 			{
 				_reqData.closeConnection = true;
 				throw 400;
@@ -169,7 +187,32 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	}
 	curLine.erase(0, curLine.find_last_of(':') + 1);
 
-	if (0 != curLine.compare(to_string(server.getPort()) + "\r"))
+	if (0 != curLine.compare(to_string(server.getPort())))
+	{
+		_reqData.closeConnection = true;
+		throw 400;
+	}
+
+	while (std::getline(ss, curLine))
+	{
+		if (curLine == "\r")
+			break ;
+		if (curLine[curLine.length() - 1] != '\r')
+		{
+			_reqData.closeConnection = true;
+			throw 400;
+		}
+		curLine.erase(curLine.length() - 1);
+		_reqData._reqHeaderSize += curLine.length() + 2;
+		_data.erase(0, _data.find('\n') + 1);
+		if (0 == curLine.compare(0, 14, "Content-Type: "))
+			_reqData.contType = curLine.substr(14);
+		else if (0 == curLine.compare(0, 16, "Content-Length: "))
+			GetContentLength(curLine);
+		else if (0 == curLine.compare("Connection: close"))
+			_reqData.closeConnection = true;
+	}
+	if (curLine != "\r")
 	{
 		_reqData.closeConnection = true;
 		throw 400;
@@ -188,19 +231,6 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
-
-	while (std::getline(ss, curLine))
-	{
-		_data.erase(0, _data.find('\n') + 1);
-		if (0 == curLine.compare(0, 14, "Content-Type: "))
-			_reqData.contType = curLine.substr(14);
-		else if (0 == curLine.compare(0, 16, "Content-Length: "))
-			GetContentLength(curLine);
-		else if (0 == curLine.compare("Connection: close\r"))
-			_reqData.closeConnection = true;
-		else if (curLine == "\r")
-			break ;
-	}
 
 	if (IsBodyTooLarge(_reqData.contLen, server))
 	{

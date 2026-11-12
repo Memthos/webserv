@@ -1,8 +1,12 @@
 #include <cstddef>
+#include <cstdio>
+#include <fstream>
+#include <iosfwd>
 #include <sstream>
 #include <string>
 #include <unistd.h>
 #include <vector>
+#include <iostream>
 
 #include "Request.hpp"
 #include "Server.hpp"
@@ -26,62 +30,132 @@ static bool	ShouldExecCgi(const std::string s)
 	return (true);
 }
 
-static std::string	GetBoundary(const std::string &reqData)
+static std::string	GetBoundaryName(const std::string &reqData)
 {
 	std::string	boundary;
 
 	if (0 == reqData.compare(0, 30, "multipart/form-data; boundary="))
-		boundary = reqData.substr(30, reqData.length() - 31);
+		boundary = reqData.substr(30);
 	return (boundary);
 }
 
-// Content-Type: multipart/form-data; boundary=----geckoformboundaryaa7531c1af791c304f6e0ab05b51211a
+std::string	CheckContentDispo(std::string &data)
+{
+	std::string	filename;
 
-// ------geckoformboundaryaa7531c1af791c304f6e0ab05b51211a
-// Content-Disposition: form-data; name="file"; filename="compile_flags.txt"
-// Content-Type: text/plain
+	if (0 != data.compare(0, 10, "form-data;"))
+		throw 400;
+	data.erase(0, 10);
+	if (data[0] == ' ')
+		data.erase(0, 1);
 
-// -Wall
-// -Wextra
-// -Werror
-// -std=c++98
-// -g
-// -Iincludes/
+	while (true)
+	{
+		if (0 == data.compare(0, 6, "name=\"") && data.find('\"', 6) != std::string::npos)
+			data.erase(0, data.find('\"', 6) + 1);
+		else if (0 == data.compare(0, 10, "filename=\"") && data.find('\"', 10) != std::string::npos)
+		{
+			filename = data.substr(10, data.find('\"', 10) - 10);
+			data.erase(0, data.find('\"', 10) + 1);
+		}
+		else
+			throw 400;
 
-// ------geckoformboundaryaa7531c1af791c304f6e0ab05b51211a--
+		size_t	pos = 0;
+		while (pos < data.length() && (data[pos] == ' ' || data[pos] == '\t'))
+			++pos;
+		if (pos >= data.length())
+			break ;
+		else if (data[pos] == ';')
+			++pos;
+		while (pos < data.length() && (data[pos] == ' ' || data[pos] == '\t'))
+			++pos;
+		data.erase(0, pos);
+	}
+	return (filename);
+}
 
-void	Request::UploadFile(const std::string &boundary, const std::string &reqInBody)
+static std::string	ParseBoundaryHeader(std::stringstream &ss)
+{
+	std::string	curLine;
+	std::string	contDispo;
+	std::string	filename;
+
+	while (std::getline(ss, curLine))
+	{
+		if (0 == curLine.compare("\r"))
+			break ;
+		if (curLine[curLine.length() - 1] != '\r')
+			throw 400;
+		curLine.erase(curLine.length() - 1);
+		if (0 == curLine.compare(0, 21, "Content-Disposition: "))
+			contDispo = curLine.substr(21);
+	}
+	if (0 != curLine.compare("\r"))
+		throw 400;
+
+	filename = CheckContentDispo(contDispo);
+	return (filename);
+}
+
+
+static std::string	CreateFile(const std::string &filename, std::stringstream &ss)
+{
+	std::string		curLine;
+	std::ofstream	file(filename.c_str());
+	std::streampos	ssPos;
+
+	if (false == file.is_open())
+		throw 500;
+
+	ssPos = ss.tellg();
+	while (std::getline(ss, curLine))
+	{
+		if (0 == curLine.compare("\r"))
+		{
+			ss.seekg(ssPos);
+			break ;
+		}
+		file << curLine << "\n";
+		ssPos = ss.tellg();
+	}
+	file.close();
+	if (curLine != "\r")
+	{
+		std::remove(filename.c_str());
+		throw 400;
+	}
+	return (curLine);
+}
+
+void	Request::Multipart(const std::string &boundary, const std::string &reqInBody)
 {
 	std::stringstream	ss(reqInBody);
 	std::string			curLine;
+	std::string			filename;
+	bool				createdFile = false;
 
 	while (std::getline(ss, curLine))
 	{
-		if (0 == curLine.compare(boundary + "\r"))
+		if (curLine[curLine.length() - 1] != '\r')
+			throw 400;
+		curLine.erase(curLine.length() - 1);
+		if (0 == curLine.compare("--" + boundary))
+		{
+			filename = ParseBoundaryHeader(ss);
+			if (filename.empty())
+				continue ;
+			filename.insert(0, _reqData.fullFilepath);
+			curLine = CreateFile(filename, ss);
+			createdFile = true;
+		}
+		else if (0 == curLine.compare("--" + boundary + "--"))
 			break ;
 	}
-	if (0 != curLine.compare(boundary + "\r"))
+	if (0 != curLine.compare("--" + boundary + "--") || false == createdFile)
+	{
 		throw 400;
-
-	std::string	contDispo;
-	std::string	contType;
-	while (std::getline(ss, curLine))
-	{
-		if (0 == curLine.compare(0, 21, "Content-Disposition: "))
-			contDispo = curLine.substr(21);
-		else if (0 == curLine.compare(0, 14, "Content-Type: "))
-			contType = curLine.substr(14);
-		if (0 == curLine.compare("\r"))
-			break ;
 	}
-
-	while (std::getline(ss, curLine))
-	{
-		if (0 == curLine.compare(boundary + "--\r"))
-			break ;
-	}
-	if (0 != curLine.compare(boundary + "--\r"))
-		throw 400;
 }
 
 std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
@@ -95,6 +169,7 @@ std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
 	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
 	cgiEnvpVec.push_back("CONTENT_LENGTH=" + _reqData.contLen);
 	cgiEnvpVec.push_back("CONTENT_TYPE=" + _reqData.contType);
+	cgiEnvpVec.push_back(NULL);
 
 	if (false == _reqData.query.empty())
 		cgiEnvpVec.push_back("QUERY_STRING=" + _reqData.query);
@@ -102,6 +177,7 @@ std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
 	std::vector<std::string>	cgiArgsVec;
 	cgiArgsVec.push_back("/usr/bin/php-cgi");
 	cgiArgsVec.push_back(_reqData.fullFilepath);
+	cgiArgsVec.push_back(NULL);
 
 	std::vector<char *>	cgiArgsTab = VecToTab(cgiArgsVec);
 	std::vector<char *>	cgiEnvpTab = VecToTab(cgiEnvpVec);
@@ -131,9 +207,9 @@ void	Request::Post(Client *client, Server *server)
 		reqAnswerBody = ExecCgi(server, getData());
 	else if (true == GetValidLocation().sendfile.second)
 	{
-		std::string	boundary = GetBoundary(_reqData.contType);
+		std::string	boundary = GetBoundaryName(_reqData.contType);
 		if (false == boundary.empty())
-			UploadFile(boundary, getData());
+			Multipart(boundary, getData());
 		else
 			throw 400;
 	}

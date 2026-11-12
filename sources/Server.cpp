@@ -262,6 +262,7 @@ bool	Server::Receive(Client &client)
 		client.setStatus(CLIENT_DISCONNECTED);
 		return (false);
 	}
+	data.resize(_lastReceivedBytes);
 	client.addData(data);
 
 	if (_lastReceivedBytes < BUFFER_SIZE || FinishedReceiveHeader(client.getData()))

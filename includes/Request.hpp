@@ -11,6 +11,9 @@ class	Server;
 
 typedef struct s_reqData
 {
+	ssize_t		_reqStartSize;
+	ssize_t		_reqHeaderSize;
+
 	std::string	wantedFile;
 	std::string	query;
 
@@ -56,7 +59,7 @@ class	Request
 		void				ReadLeftData();
 		std::string			GenerateAutoindexPage();
 		void				Redirection(Client *client, Server *server);
-		void				UploadFile(const std::string &boundary, const std::string &reqInBody);
+		void				Multipart(const std::string &boundary, const std::string &reqInBody);
 
 		std::string			BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
 		void				BuildErrorRequestBody(const int code);
