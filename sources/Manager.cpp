@@ -4,15 +4,15 @@
 Manager::Manager() {}
 Manager::~Manager() {}
 
-void	Manager::addServer(Server &server)
+void	Manager::addServer(Server *server)
 {
 	_servers.push_back(server);
 	return ;
 }
 
-void	Manager::removeServer(const Server &server)
+void	Manager::removeServer(const Server *server)
 {
-	std::vector<Server&>::iterator it = std::find(_servers.begin(), _servers.end(), server);
+	std::vector<Server*>::iterator it = std::find(_servers.begin(), _servers.end(), server);
 	if (_servers.end() == it)
 		return ;
 	_servers.erase(it);
