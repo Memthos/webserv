@@ -68,7 +68,7 @@ void	Server::Start()
 	Signal	sigPipe(SIGPIPE);
 
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
-	if (INVALID_SOCKET == _socket || 1)
+	if (INVALID_SOCKET == _socket)
 		throw ServerErrorException("failed to generate socket");
 	_pollfds.push_back((pollfd){_socket, POLLIN, 0});
 
