@@ -25,7 +25,10 @@ void	Request::GetReqStartLine(std::string &input)
 	}
 	input.erase(0, 5);
 	if (input != "1.1" && input != "1.0" && input != "0.9")
+	{
+		_reqData.closeConnection = true;
 		throw 505;
+	}
 
 	if (_reqData.wantedFile.find('?') != std::string::npos)
 	{

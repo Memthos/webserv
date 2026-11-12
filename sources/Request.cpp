@@ -193,17 +193,6 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		throw 400;
 	}
 
-	size_t	index = 0;
-	_validLocation = NULL;
-	for (; index < server.getConfig().locations.size(); index++)
-	{
-		if (IsValidLocation(server.getConfig().locations.at(index), _reqData.wantedFile))
-			break ;
-	}
-	if (index == server.getConfig().locations.size())
-		throw 404;
-	_validLocation = &server.getConfig().locations.at(index);
-
 	while (std::getline(ss, curLine))
 	{
 		if (curLine == "\r")
@@ -228,6 +217,17 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		_reqData.closeConnection = true;
 		throw 400;
 	}
+
+	size_t	index = 0;
+	_validLocation = NULL;
+	for (; index < server.getConfig().locations.size(); index++)
+	{
+		if (IsValidLocation(server.getConfig().locations.at(index), _reqData.wantedFile))
+			break ;
+	}
+	if (index == server.getConfig().locations.size())
+		throw 404;
+	_validLocation = &server.getConfig().locations.at(index);
 
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
