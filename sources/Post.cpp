@@ -209,7 +209,10 @@ void	Request::Post(Client *client, Server *server)
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType);
 		if (false == boundary.empty())
+		{
 			Multipart(boundary, getData());
+			_reqData.answerCode = 201;
+		}
 		else
 			throw 400;
 	}
