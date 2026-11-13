@@ -7,14 +7,13 @@
 class Manager
 {
 	private:
-		std::vector<Server*> _servers;
+		static std::vector<Server*> _servers;
+		Manager() {};
+		~Manager() {};
 	public:
-		Manager();
-		~Manager();
-
-		void	addServer(Server *server);
-		void	removeServer(const Server *server);
-		void	runServers();
+		static void	addServer(Server *server);
+		static void	removeServer(const Server *server);
+		static void	runServers();
 };
 
 #endif

@@ -1,8 +1,7 @@
 #include <algorithm>
 #include "Manager.hpp"
 
-Manager::Manager() {}
-Manager::~Manager() {}
+std::vector<Server*>	Manager::_servers;
 
 void	Manager::addServer(Server *server)
 {
