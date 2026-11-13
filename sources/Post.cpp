@@ -178,7 +178,7 @@ std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
 		cgiEnvpVec.push_back("QUERY_STRING=" + _reqData.query);
 
 	std::vector<std::string>	cgiArgsVec;
-	cgiArgsVec.push_back("/usr/bin/php-cgi");
+	cgiArgsVec.push_back(GetValidLocation().cgi_pass);
 	cgiArgsVec.push_back(_reqData.fullFilepath);
 	cgiArgsVec.push_back(NULL);
 
