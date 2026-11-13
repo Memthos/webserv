@@ -25,7 +25,7 @@ void	Manager::runServers()
 	{
 		for (size_t index = 0; index < _servers.size(); ++index)
 		{
-			// _servers[index].update();
+			_servers[index]->update();
 		}
 	}
 	return ;
