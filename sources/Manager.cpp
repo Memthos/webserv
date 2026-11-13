@@ -1,3 +1,4 @@
+#include <iostream>
 #include <algorithm>
 #include "Manager.hpp"
 
@@ -24,7 +25,14 @@ void	Manager::runServers()
 	{
 		for (size_t index = 0; index < _servers.size(); ++index)
 		{
-			_servers[index]->update();
+			try
+			{
+				_servers[index]->update();
+			}
+			catch (const std::exception &e)
+			{
+				std::cerr << "Error: " << e.what() << std::endl;
+			}
 		}
 	}
 	return ;
