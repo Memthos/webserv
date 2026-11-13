@@ -43,7 +43,7 @@ class Server : public IDevice
 		void	Parser(const std::string &config_name);
 
 		void	Start();
-		void	Run();
+		void	update();
 		void	Stop();
 		void	Send(const Client &client, const std::string &data) const;
 		bool	Receive(Client &client);
