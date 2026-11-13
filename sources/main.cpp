@@ -7,11 +7,10 @@ int	main(int ac, char **av)
 {
 	try
 	{
-		Manager	manager;
 		Server	serv(ac > 1 ? av[1] : "default");
 
-		manager.addServer(&serv);
-		manager.runServers();
+		Manager::addServer(&serv);
+		Manager::runServers();
 	}
 	catch (std::exception &e)
 	{
