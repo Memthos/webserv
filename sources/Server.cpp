@@ -75,7 +75,7 @@ void	Server::Start()
 		throw ServerErrorException("failed to set socket opt");
 
 	if (0 != bind(_socket, (sockaddr *)&_sin, sizeof(_sin)))
-		throw ServerErrorException(std::string("failed to bind socket to ").append(iptos(_address)).append(" on port ").append(to_string(_port)));
+		throw ServerErrorException("failed to bind socket");
 
 	if (0 != listen(_socket, 1))
 		throw ServerErrorException("failed to listen");
