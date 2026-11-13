@@ -161,7 +161,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	curLine.erase(curLine.length() - 1);
 	_reqData._reqHeaderSize += curLine.length() + 2;
 	_data.erase(0, _data.find('\n') + 1);
-	if (0 != curLine.compare(0, 6, "Host: "))
+	if (0 != curLine.compare(0, 6, "Host: ") || curLine.find(':', 6) == std::string::npos)
 	{
 		_reqData.closeConnection = true;
 		throw 400;
@@ -173,7 +173,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		if (confAddress == "127.0.0.1" || confAddress == "localhost")
 		{
 			curLine.erase(0, 6);
-			if (0 != curLine.compare("127.0.0.1") && 0 != curLine.compare("localhost"))
+			if (0 != curLine.compare(0, 10, "127.0.0.1:") && 0 != curLine.compare(0, 10, "localhost:"))
 			{
 				_reqData.closeConnection = true;
 				throw 400;
