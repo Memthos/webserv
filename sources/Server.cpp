@@ -95,7 +95,7 @@ void	Server::Stop()
 	return ;
 }
 
-void	Server::Run()
+void	Server::update()
 {
 	bool	newClientAccepted = false;
 	bool	updated = true;
