@@ -10,7 +10,7 @@ Server::Server(const std::string &config_name)
 	if (config_name != "default")
 		Parser(config_name);
 	_socket = INVALID_SOCKET;
-	_address = _config.address; _port = _config.port;
+	_address = _config.address.second; _port = _config.port.second;
 	_sin = (sockaddr_in){
 		.sin_family = AF_INET,
 		.sin_port = htons(_port),

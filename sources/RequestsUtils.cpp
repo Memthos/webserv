@@ -97,7 +97,7 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 				return ;
 			}
 		}
-		if (true == loc.autoindex)
+		if (true == loc.autoindex.second)
 		{
 			_reqData.fullFilepath = fullpath;
 			_reqData.autoindex = true;

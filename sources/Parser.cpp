@@ -1,5 +1,9 @@
+#include <cstddef>
 #include <sstream>
 #include <fstream>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <utility>
 
 #include "Parser.hpp"
 #include "Server.hpp"
@@ -9,7 +13,7 @@
 s_location::s_location()
 {
 	allow_methods.push_back("GET");
-	client_max_body_size = std::make_pair(false, 1024);
+	autoindex = std::pair<bool, bool>(false, false);
 }
 
 static void	ParseLocationExtensions(t_location &loc, const std::string &input, size_t &line_nb)
@@ -64,7 +68,11 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 		{
 			location.allow_methods.clear();
 			for (std::size_t i = 1; i < splitted.size(); i++)
+			{
+				if (splitted.at(i) != "GET" && splitted.at(i) != "POST" && splitted.at(i) != "DELETE")
+					throw ConfigError ("Unknown method used at line: " + to_string(line_nb));
 				location.allow_methods.push_back(splitted.at(i));
+			}
 		}
 
 		else if (splitted.front() == "return" && splitted.size() == 3)
@@ -86,10 +94,12 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 
 		else if (splitted.front() == "autoindex" && splitted.size() == 2)
 		{
+			if (true == location.autoindex.first)
+				throw ConfigError("Duplicate parameter for autoindex at line: " + to_string(line_nb));
 			if (splitted.at(1) == "on")
-				location.autoindex = true;
+				location.autoindex = std::pair<bool, bool>(true, true);
 			else if (splitted.at(1) == "off")
-				location.autoindex = false;
+				location.autoindex = std::pair<bool, bool>(true, false);
 			else
 				throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
 		}
@@ -129,9 +139,52 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 
 s_config::s_config()
 {
-	address = INADDR_ANY;
-	port = 0;
-	client_max_body_size = std::make_pair(false, 1024);
+	address = std::pair<bool, uint32>(false, INADDR_ANY);
+	port = std::pair<bool, uint16>(false, 0);
+	index = "index.html";
+	client_max_body_size = std::pair<bool, uint32>(false, 1024);
+}
+
+void	CheckConfig(const t_config &config)
+{
+	if (false == config.port.first)
+		throw ConfigError("Listen isn't set in the config file");
+	else if (true == config.root.empty())
+		throw ConfigError("Root isn't set in the config file at server level");
+
+	struct stat	st;
+	if (stat(config.root.c_str(), &st) != 0)
+		throw ConfigError("Error checking the root at server level");
+	else if (false == S_ISDIR(st.st_mode))
+		throw ConfigError("Root at server level isn't a directory");
+
+	for (size_t i = 0; i < config.locations.size(); i++)
+	{
+		for (size_t j = 0; j < config.locations.at(i).allow_methods.size(); j++)
+		{
+			if (config.locations.at(i).allow_methods.at(j) == "POST")
+			{
+				if (true == config.locations.at(i).cgi_pass.empty() && false == config.locations.at(i).sendfile)
+					throw ConfigError("There should be at least active sendfile or cgi_pass in the location: " + config.locations.at(i).path);
+				else if (false == config.locations.at(i).cgi_pass.empty())
+				{
+					if (-1 == access(config.locations.at(i).cgi_pass.c_str(), F_OK))
+						throw ConfigError("The given cgi_pass in the location: " + config.locations.at(i).path + " doesn't exist");
+					else if (-1 == access(config.locations.at(i).cgi_pass.c_str(), X_OK))
+						throw ConfigError("The given cgi_pass in the location: " + config.locations.at(i).path + " cannot be executed");
+				}
+			}
+		}
+		if (false == config.locations.at(i).root.empty())
+		{
+			struct stat	st;
+			if (stat(config.locations.at(i).root.c_str(), &st) != 0)
+				throw ConfigError("Error checking the root in location: " + config.locations.at(i).path);
+			else if (false == S_ISDIR(st.st_mode))
+				throw ConfigError("Root in location: "  + config.locations.at(i).path + " isn't a directory");
+		}
+	}
+	return ;
 }
 
 void	Server::Parser(const std::string &config_name)
@@ -157,7 +210,10 @@ void	Server::Parser(const std::string &config_name)
 
 		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
 		if (splitted.size() == 1 && splitted.front() == "}" && true == in_config)
+		{
+			CheckConfig(getConfig());
 			return ;
+		}
 
 		if (splitted.size() > 1 && splitted.back() == "{")
 		{
@@ -177,18 +233,25 @@ void	Server::Parser(const std::string &config_name)
 		{
 			if (splitted.front() == "listen" && splitted.size() == 2)
 			{
+				if (true == _config.port.first)
+					throw ConfigError("Duplicate parameter for listen at line: " + to_string(line_nb));
 				std::stringstream	ss(splitted.at(1));
-				if (ss >> _config.port)
+				if (ss >> _config.port.second)
 				{
 					if (false == ss.eof())
 						throw ConfigError("Error at end of line: " + to_string(line_nb));
+					_config.port.first = true;
 					continue ;
 				}
 				throw ConfigError("Overflow at line: " + to_string(line_nb));
 			}
 
 			else if (splitted.front() == "host" && splitted.size() == 2)
-				_config.address = stoip(splitted.at(1), line_nb);
+			{
+				if (true == _config.address.first)
+					throw ConfigError("Duplicate parameter for host at line: " + to_string(line_nb));
+				_config.address = std::pair<bool, uint32>(true, stoip(splitted.at(1), line_nb));
+			}
 
 			else if (splitted.front() == "error_page" && splitted.size() >= 3 && splitted.size() % 2)
 			{
@@ -211,6 +274,8 @@ void	Server::Parser(const std::string &config_name)
 
 			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
 			{
+				if (true == _config.client_max_body_size.first)
+					throw ConfigError("Duplicate parameter for client_max_body_size at line: " + to_string(line_nb));
 				std::stringstream	ss(splitted.at(1));
 				if (ss >> _config.client_max_body_size.second)
 				{
@@ -223,7 +288,11 @@ void	Server::Parser(const std::string &config_name)
 			}
 
 			else if (splitted.front() == "root" && splitted.size() == 2)
+			{
+				if (false == _config.root.empty())
+					throw ConfigError("Duplicate parameter for root at line: " + to_string(line_nb));
 				_config.root = splitted.at(1);
+			}
 
 			else if (splitted.front() == "index" && splitted.size() == 2)
 				_config.index = splitted.at(1);
