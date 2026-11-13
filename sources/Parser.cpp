@@ -110,18 +110,16 @@ static t_location	parse_location(std::ifstream &file, const std::vector<std::str
 		else if (splitted.front() == "index" && splitted.size() == 2)
 			location.index = splitted.at(1);
 
-		else if (splitted.front() == "sendfile" && splitted.size() > 1)
+		else if (splitted.front() == "sendfile" && splitted.size() == 2)
 		{
-			if (splitted.at(1) == "on" && splitted.size() == 3)
-				location.sendfile = std::make_pair(splitted.at(2), true);
-			else if (splitted.at(1) == "off" && (splitted.size() == 2 || splitted.size() == 3))
-				location.sendfile = std::make_pair(splitted.size() == 2 ? "" : splitted.at(2), false);
+			if (splitted.at(1) == "on" || splitted.at(1) == "off")
+				location.sendfile = splitted.at(1) == "on" ? true : false;
 			else
 				throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
 		}
 
 		else if (splitted.front() == "cgi_pass" && splitted.size() == 2)
-				location.fast_cgi = splitted.at(1);
+				location.cgi_pass = splitted.at(1);
 
 		else
 			throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));

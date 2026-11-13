@@ -8,6 +8,7 @@
 #include <vector>
 #include <iostream>
 
+#include "Parser.hpp"
 #include "Request.hpp"
 #include "Server.hpp"
 
@@ -21,11 +22,13 @@ static std::vector<char *>	VecToTab(const std::vector<std::string> &vec)
 	return (tab);
 }
 
-static bool	ShouldExecCgi(const std::string s)
+static bool	ShouldExecCgi(const std::string s, const t_location loc)
 {
 	if (s.find('.') == std::string::npos)
 		return (false);
 	if (0 != s.compare(s.find_last_of('.'), 4, ".php"))
+		return (false);
+	if (true == loc.cgi_pass.empty())
 		return (false);
 	return (true);
 }
@@ -203,9 +206,9 @@ void	Request::Post(Client *client, Server *server)
 
 	ReadLeftData();
 
-	if (ShouldExecCgi(_reqData.fullFilepath))
+	if (ShouldExecCgi(_reqData.fullFilepath, GetValidLocation()))
 		reqAnswerBody = ExecCgi(server, getData());
-	else if (true == GetValidLocation().sendfile.second)
+	else if (true == GetValidLocation().sendfile)
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType);
 		if (false == boundary.empty())
@@ -217,7 +220,7 @@ void	Request::Post(Client *client, Server *server)
 			throw 400;
 	}
 	else
-		throw 405;
+		throw 403;
 
 	std::string	dataToSend = BuildRequest(reqAnswerBody, "text/plain", _reqData.answerCode);
 
