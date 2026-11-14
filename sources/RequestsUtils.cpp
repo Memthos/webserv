@@ -62,14 +62,14 @@ void	Request::GetContentLength(const std::string &str)
 
 void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
 {
-	if (false == loc.redirection.first.empty())
+	if (true == loc.redirection.GetIsSet())
 	{
-		_reqData.fullFilepath = loc.redirection.first;
-		_reqData.answerCode = loc.redirection.second;
+		_reqData.answerCode = loc.redirection.GetValue().first;
+		_reqData.fullFilepath = loc.redirection.GetValue().second;
 		return ;
 	}
 
-	std::string	fullpath = (!loc.root.empty() ? loc.root : serverConf.root);
+	std::string	fullpath = (!loc.root.GetIsSet() ? loc.root.GetValue() : serverConf.root.GetValue());
 	fullpath.append(reqAskedFile.size() > 0 && reqAskedFile[0] == '/' ? reqAskedFile : '/' + reqAskedFile);
 
 	struct stat	st;
@@ -87,7 +87,7 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 	{
 		if (fullpath[fullpath.length() - 1] != '/')
 			fullpath += '/';
-		std::string	index = (!loc.index.empty() ? loc.index : serverConf.index);
+		std::string	index = (!loc.index.GetIsSet() ? loc.index.GetValue() : serverConf.index.GetValue());
 		if (false == index.empty())
 		{
 			std::string	indexpath = fullpath + index;
@@ -97,7 +97,7 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 				return ;
 			}
 		}
-		if (true == loc.autoindex.second)
+		if (true == loc.autoindex.GetValue())
 		{
 			_reqData.fullFilepath = fullpath;
 			_reqData.autoindex = true;
@@ -111,16 +111,16 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 
 bool	Request::IsValidLocation(const t_location &location, std::string path)
 {
-	std::string	locPath = location.path[location.path.length() - 1] == '/' ? location.path.substr(0, location.path.length() - 1) : location.path;
+	std::string	locPath = location.path.GetValue()[location.path.GetValue().length() - 1] == '/' ? location.path.GetValue().substr(0, location.path.GetValue().length() - 1) : location.path.GetValue();
 
 	if (0 == path.compare(0, locPath.length(), locPath))
 		return (true);
 	else if (0 == locPath.compare("~") && std::string::npos != path.find('.'))
 	{
 		std::string	ext = path.substr(path.find('.'));
-		for (size_t i = 0; i < location.extensions.size(); i++)
+		for (size_t i = 0; i < location.extensions.GetValue().size(); i++)
 		{
-			if (0 == ext.compare(location.extensions.at(i)))
+			if (0 == ext.compare(location.extensions.GetValue().at(i)))
 				return (true);
 		}
 	}
@@ -136,16 +136,16 @@ bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
 		bodySize = 0;
 	else if (!(ss >> bodySize))
 		return (true);
-	if (true == GetValidLocation().client_max_body_size.first)
-		return (GetValidLocation().client_max_body_size.second < bodySize);
-	return (server.getConfig().client_max_body_size.second < bodySize);
+	if (true == GetValidLocation().client_max_body_size.GetIsSet())
+		return (GetValidLocation().client_max_body_size.GetValue() < bodySize);
+	return (server.getConfig().client_max_body_size.GetValue() < bodySize);
 }
 
 bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 {
-	for (size_t i = 0; i < loc.allow_methods.size(); i++)
+	for (size_t i = 0; i < loc.allow_methods.GetValue().size(); i++)
 		{
-			if (loc.allow_methods.at(i) == method)
+			if (loc.allow_methods.GetValue().at(i) == method)
 				return (true);
 		}
 	return (false);
@@ -202,11 +202,11 @@ void	Request::BuildErrorRequestBody(const int code)
 	std::string	body = "<!DOCTYPE html>\n<html>\n<body>\n\n<h1>" + to_string(code) + "</h1>\n\n</body>\n</html>";
 	std::string	contentType = "text/html";
 
-	std::map<uint16, std::string>::const_iterator	it = getServer().getConfig().error_page.find(code);
+	std::map<uint16, std::string>::const_iterator	it = getServer().getConfig().error_page.GetValue().find(code);
 
-	if (it != getServer().getConfig().error_page.end())
+	if (it != getServer().getConfig().error_page.GetValue().end())
 	{
-		body = GetFileData(!GetValidLocation().root.empty() ? GetValidLocation().root : getServer().getConfig().root + it->second);
+		body = GetFileData(!GetValidLocation().root.GetValue().empty() ? GetValidLocation().root.GetValue() : getServer().getConfig().root.GetValue() + it->second);
 		contentType = GetReqAnswerContentType(it->second);
 	}
 
@@ -219,10 +219,10 @@ void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
 	if (code == 405)
 	{
 		header.append("Allow: ");
-		for (size_t i = 0; i < GetValidLocation().allow_methods.size(); i++)
+		for (size_t i = 0; i < GetValidLocation().allow_methods.GetValue().size(); i++)
 		{
-			header.append(GetValidLocation().allow_methods.at(i));
-			header.append(i < GetValidLocation().allow_methods.size() - 1 ? ", " : "\r\n");
+			header.append(GetValidLocation().allow_methods.GetValue().at(i));
+			header.append(i < GetValidLocation().allow_methods.GetValue().size() - 1 ? ", " : "\r\n");
 		}
 	}
 	if (true == _reqData.closeConnection)

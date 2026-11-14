@@ -1,29 +1,66 @@
+#include <algorithm>
 #include <cstddef>
+#include <netinet/in.h>
 #include <sstream>
 #include <fstream>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <utility>
+#include <vector>
 
 #include "Parser.hpp"
 #include "Server.hpp"
 #include "Exceptions.hpp"
+#include "types.hpp"
 #include "utils.hpp"
 
-s_location::s_location()
+static std::vector<std::string>	BuildDefaultMethod()
 {
-	allow_methods.push_back("GET");
-	autoindex = std::pair<bool, bool>(false, false);
+	std::vector<std::string>	data;
+	data.push_back("GET");
+	return (data);
 }
 
-static void	ParseLocationExtensions(t_location &loc, const std::string &input, size_t &line_nb)
+s_config::s_config() : host(INADDR_ANY), listen(0), index("index.html"), client_max_body_size(1024) {}
+
+s_location::s_location() : allow_methods(BuildDefaultMethod()), autoindex(false), sendfile(false) {}
+
+template <typename T>
+static T	ParseNumber(const std::string &str, const size_t line_nb)
 {
-	if (loc.path != "~")
+	if (true == str.empty() || str.find_first_not_of("0123456789") != std::string::npos)
+		throw ConfigError("Invalid number at line: " + to_string(line_nb));
+
+	std::stringstream	ss(str);
+	T					value;
+
+	if (!(ss >> value) || false == ss.eof())
+		throw ConfigError("Number out of range at line: " + to_string(line_nb));
+
+	return (value);
+}
+
+static void	CheckIsDirectory(const std::string &filepath, const std::string &locationPath)
+{
+	struct stat	st;
+
+	if (stat(filepath.c_str(), &st) != 0)
+		throw ConfigError("Error checking the root at: " + locationPath);
+	else if (false == S_ISDIR(st.st_mode))
+		throw ConfigError("Root at: "  + locationPath + " isn't a directory");
+}
+
+static void	ParseLocationExtensions(t_location &location, const std::string &input, const size_t line_nb)
+{
+	if (location.path.GetValue() != "~")
 		throw ConfigError("Wrong path for location at line:" + to_string(line_nb));
 	if (0 != input.compare(0, 2, ".(") || input[input.length() - 1] != ')')
 		throw ConfigError("Wrong path for location at line:" + to_string(line_nb));
 
-	std::string	ext = ".";
+	std::vector<std::string>	data;
+	std::string					ext = ".";
+
 	for (size_t i = 2; i < input.length(); i++)
 	{
 		if (input[i] != '|' && input[i] != ')')
@@ -32,156 +69,251 @@ static void	ParseLocationExtensions(t_location &loc, const std::string &input, s
 		{
 			if (true == ext.empty())
 				throw ConfigError("Wrong extension for location at line:" + to_string(line_nb));
-			loc.extensions.push_back(ext);
+			data.push_back(ext);
 			if (input[i] == ')')
 				break ;
 			ext = ".";
 		}
 	}
+	location.extensions.SetValue(data);
 }
 
-static t_location	parse_location(std::ifstream &file, const std::vector<std::string> &in, size_t &line_nb)
+static bool	FormateLine(std::ifstream &file, size_t &line_nb, std::vector<std::string> &formattedLine)
 {
-	t_location					location;
-	std::vector<std::string>	splitted;
-	std::string					line;
-
-	location.path = in.at(1);
-	if (in.size() == 4)
-		ParseLocationExtensions(location, in.at(2), line_nb);
+	std::string	line;
 
 	while (std::getline(file, line))
 	{
 		++line_nb;
 
-		if (line.empty())
+		if (line.find_first_of(" \t") == std::string::npos)
 			continue ;
 
-		if (line.find_first_of("};") == std::string::npos)
+		const char	lastChar = line[line.length() - 1];
+
+		if (lastChar != ';' && lastChar != '{' && lastChar != '}')
 			throw ConfigError("Missing symbol at end of line: " + to_string(line_nb));
 
-		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
-		if (splitted.size() == 1 && splitted.front() == "}")
+		if (lastChar == ';')
+			line.erase(line.length() - 1);
+
+		formattedLine = split(line);
+		if (true == formattedLine.empty())
+			throw ConfigError("No instruction at line: " + to_string(line_nb));
+
+		return (true);
+	}
+	return (false);
+}
+
+static void	AllowMethodsHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (true == location.allow_methods.GetIsSet())
+		throw ConfigError("Duplicate parameter for allow_methods at line: " + to_string(line_nb));
+
+	std::vector<std::string>	data;
+
+	for (std::size_t i = 1; i < formattedLine.size(); i++)
+	{
+		const	std::string	method = formattedLine.at(i);
+
+		if (method != "GET" && method != "POST" && method != "DELETE")
+			throw ConfigError ("Unknown method used at line: " + to_string(line_nb));
+
+		if (std::find(data.begin(), data.end(), method) != data.end())
+			throw ConfigError ("Same method used multiple times at line: " + to_string(line_nb));
+
+		data.push_back(method);
+	}
+	location.allow_methods.SetValue(data);
+}
+
+static void	RedirectionHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (location.redirection.GetIsSet())
+		throw ConfigError("Duplicate parameter for return at line: " + to_string(line_nb));
+
+	int	code = ParseNumber<int>(formattedLine.at(1), line_nb);
+	location.redirection.SetValue(std::pair<int, std::string>(code, formattedLine.at(2)));
+}
+
+static void	LocationRootHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (location.root.GetIsSet())
+		throw ConfigError("Duplicate parameter for root at line: " + to_string(line_nb));
+
+	CheckIsDirectory(formattedLine.at(1), location.path.GetValue());
+
+	location.root.SetValue(formattedLine.at(1));
+}
+
+static void	AutoindexHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (location.autoindex.GetIsSet())
+		throw ConfigError("Duplicate parameter for autoindex at line: " + to_string(line_nb));
+
+	if (formattedLine.at(1) != "on" && formattedLine.at(1) != "off")
+		throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
+
+	location.autoindex.SetValue(formattedLine.at(1) == "on" ? true : false);
+}
+
+static void	LocationClientMaxBodySizeHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (location.client_max_body_size.GetIsSet())
+		throw ConfigError("Duplicate parameter for client_max_body_size at line: " + to_string(line_nb));
+
+	uint32	size = ParseNumber<uint32>(formattedLine.at(1), line_nb);
+	location.client_max_body_size.SetValue(size);
+}
+
+static void	LocationIndexHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (location.index.GetIsSet())
+		throw ConfigError("Duplicate parameter for index at line: " + to_string(line_nb));
+
+	location.index.SetValue(formattedLine.at(1));
+}
+
+static void	SendfileHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (location.sendfile.GetIsSet())
+		throw ConfigError("Duplicate parameter for sendfile at line: " + to_string(line_nb));
+
+	if (formattedLine.at(1) != "on" && formattedLine.at(1) != "off")
+		throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
+
+	location.sendfile.SetValue(formattedLine.at(1) == "on" ? true : false);
+}
+
+static void	CgiPassHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (location.cgi_pass.GetIsSet())
+		throw ConfigError("Duplicate parameter for cgi_pass at line: " + to_string(line_nb));
+
+	if (-1 == access(location.cgi_pass.GetValue().c_str(), F_OK))
+		throw ConfigError("The given cgi_pass at location: " + location.path.GetValue() + " doesn't exist");
+	else if (-1 == access(location.cgi_pass.GetValue().c_str(), X_OK))
+		throw ConfigError("The given cgi_pass at location: " + location.path.GetValue() + " cannot be executed");
+
+	location.cgi_pass.SetValue(formattedLine.at(1));
+}
+
+static void	ListenHandler(t_config &config, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (config.listen.GetIsSet())
+		throw ConfigError("Duplicate parameter for listen at line: " + to_string(line_nb));
+
+	uint16	port = ParseNumber<uint16>(formattedLine.at(1), line_nb);
+	config.listen.SetValue(port);
+}
+
+static void	HostHandler(t_config &config, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (config.host.GetIsSet())
+		throw ConfigError("Duplicate parameter for host at line: " + to_string(line_nb));
+
+	uint32	ip = ParseNumber<uint32>(formattedLine.at(1), line_nb);
+	config.host.SetValue(ip);
+}
+
+static void	ErrorPageHandler(t_config &config, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (config.error_page.GetIsSet())
+		throw ConfigError("Duplicate parameter for error_page at line: " + to_string(line_nb));
+
+	std::map<uint16, std::string>	data;
+
+	size_t	i = 1;
+	for (; i < formattedLine.size() - 1; i += 2)
+	{
+		uint16	code = ParseNumber<uint16>(formattedLine.at(i), line_nb);
+		data.insert(std::make_pair(code, formattedLine.at(i + 1)));
+	}
+
+	config.error_page.SetValue(data);
+}
+
+static void	ServerClientMaxBodySizeHandler(t_config &config, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (config.client_max_body_size.GetIsSet())
+		throw ConfigError("Duplicate parameter for client_max_body_size at line: " + to_string(line_nb));
+
+	uint32	size = ParseNumber<uint32>(formattedLine.at(1), line_nb);
+	config.client_max_body_size.SetValue(size);
+}
+
+static void	ServerRootHandler(t_config &config, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (config.root.GetIsSet())
+		throw ConfigError("Duplicate parameter for root at line: " + to_string(line_nb));
+
+	CheckIsDirectory(formattedLine.at(1), "`server level`");
+
+	config.root.SetValue(formattedLine.at(1));
+}
+
+static void	ServerIndexHandler(t_config &config, const std::vector<std::string> &formattedLine, const size_t line_nb)
+{
+	if (config.index.GetIsSet())
+		throw ConfigError("Duplicate parameter for index at line: " + to_string(line_nb));
+
+	config.index.SetValue(formattedLine.at(1));
+}
+
+static t_location	ParseLocation(std::ifstream &file, const std::vector<std::string> &locationData, size_t &line_nb)
+{
+	t_location					location;
+	std::vector<std::string>	formattedLine;
+
+	location.path.SetValue(locationData.at(1));
+
+	if (locationData.size() == 4)
+		ParseLocationExtensions(location, locationData.at(2), line_nb);
+
+	while (FormateLine(file, line_nb, formattedLine))
+	{
+		if (formattedLine.size() == 1 && formattedLine.front() == "}")
 			return (location);
 
-		if (splitted.front() == "allow_methods" && splitted.size() > 1)
-		{
-			location.allow_methods.clear();
-			for (std::size_t i = 1; i < splitted.size(); i++)
-			{
-				if (splitted.at(i) != "GET" && splitted.at(i) != "POST" && splitted.at(i) != "DELETE")
-					throw ConfigError ("Unknown method used at line: " + to_string(line_nb));
-				location.allow_methods.push_back(splitted.at(i));
-			}
-		}
-
-		else if (splitted.front() == "return" && splitted.size() == 3)
-		{
-			std::stringstream	ss(splitted.at(1));
-			int					code;
-			if (ss >> code)
-			{
-				if (false == ss.eof())
-					throw ConfigError("Error at end of line: " + to_string(line_nb));
-				location.redirection = std::make_pair(splitted.at(2), code);
-				continue ;
-			}
-			throw ConfigError("Overflow at line: " + to_string(line_nb));
-		}
-
-		else if (splitted.front() == "root" && splitted.size() == 2)
-			location.root = splitted.at(1);
-
-		else if (splitted.front() == "autoindex" && splitted.size() == 2)
-		{
-			if (true == location.autoindex.first)
-				throw ConfigError("Duplicate parameter for autoindex at line: " + to_string(line_nb));
-			if (splitted.at(1) == "on")
-				location.autoindex = std::pair<bool, bool>(true, true);
-			else if (splitted.at(1) == "off")
-				location.autoindex = std::pair<bool, bool>(true, false);
-			else
-				throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
-		}
-
-		else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
-		{
-			std::stringstream	ss(splitted.at(1));
-			if (ss >> location.client_max_body_size.second)
-			{
-				if (false == ss.eof())
-					throw ConfigError("Error at end of line: " + to_string(line_nb));
-				location.client_max_body_size.first = true;
-				continue ;
-			}
-			throw ConfigError("Overflow at line: " + to_string(line_nb));
-		}
-
-		else if (splitted.front() == "index" && splitted.size() == 2)
-			location.index = splitted.at(1);
-
-		else if (splitted.front() == "sendfile" && splitted.size() == 2)
-		{
-			if (splitted.at(1) == "on" || splitted.at(1) == "off")
-				location.sendfile = splitted.at(1) == "on" ? true : false;
-			else
-				throw ConfigError("Wrong parameter at line: " + to_string(line_nb));
-		}
-
-		else if (splitted.front() == "cgi_pass" && splitted.size() == 2)
-				location.cgi_pass = splitted.at(1);
-
+		if (formattedLine.front() == "allow_methods" && formattedLine.size() > 1)
+			AllowMethodsHandler(location, formattedLine, line_nb);
+		else if (formattedLine.front() == "return" && formattedLine.size() == 3)
+			RedirectionHandler(location, formattedLine, line_nb);
+		else if (formattedLine.front() == "root" && formattedLine.size() == 2)
+			LocationRootHandler(location, formattedLine, line_nb);
+		else if (formattedLine.front() == "autoindex" && formattedLine.size() == 2)
+			AutoindexHandler(location, formattedLine, line_nb);
+		else if (formattedLine.front() == "client_max_body_size" && formattedLine.size() == 2)
+			LocationClientMaxBodySizeHandler(location, formattedLine, line_nb);
+		else if (formattedLine.front() == "index" && formattedLine.size() == 2)
+			LocationIndexHandler(location, formattedLine, line_nb);
+		else if (formattedLine.front() == "sendfile" && formattedLine.size() == 2)
+			SendfileHandler(location, formattedLine, line_nb);
+		else if (formattedLine.front() == "cgi_pass" && formattedLine.size() == 2)
+			CgiPassHandler(location, formattedLine, line_nb);
 		else
 			throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
 	}
 	throw ConfigError("Couldn't create location section");
 }
 
-s_config::s_config()
-{
-	address = std::pair<bool, uint32>(false, INADDR_ANY);
-	port = std::pair<bool, uint16>(false, 0);
-	index = "index.html";
-	client_max_body_size = std::pair<bool, uint32>(false, 1024);
-}
-
 void	CheckConfig(const t_config &config)
 {
-	if (false == config.port.first)
+	if (false == config.listen.GetIsSet())
 		throw ConfigError("Listen isn't set in the config file");
-	else if (true == config.root.empty())
+	else if (false == config.root.GetIsSet())
 		throw ConfigError("Root isn't set in the config file at server level");
-
-	struct stat	st;
-	if (stat(config.root.c_str(), &st) != 0)
-		throw ConfigError("Error checking the root at server level");
-	else if (false == S_ISDIR(st.st_mode))
-		throw ConfigError("Root at server level isn't a directory");
 
 	for (size_t i = 0; i < config.locations.size(); i++)
 	{
-		for (size_t j = 0; j < config.locations.at(i).allow_methods.size(); j++)
+		for (size_t j = 0; j < config.locations.at(i).allow_methods.GetValue().size(); j++)
 		{
-			if (config.locations.at(i).allow_methods.at(j) == "POST")
+			if (config.locations.at(i).allow_methods.GetValue().at(j) == "POST")
 			{
-				if (true == config.locations.at(i).cgi_pass.empty() && false == config.locations.at(i).sendfile)
-					throw ConfigError("There should be at least active sendfile or cgi_pass in the location: " + config.locations.at(i).path);
-				else if (false == config.locations.at(i).cgi_pass.empty())
-				{
-					if (-1 == access(config.locations.at(i).cgi_pass.c_str(), F_OK))
-						throw ConfigError("The given cgi_pass in the location: " + config.locations.at(i).path + " doesn't exist");
-					else if (-1 == access(config.locations.at(i).cgi_pass.c_str(), X_OK))
-						throw ConfigError("The given cgi_pass in the location: " + config.locations.at(i).path + " cannot be executed");
-				}
+				if (true == config.locations.at(i).cgi_pass.GetValue().empty() && false == config.locations.at(i).sendfile.GetValue())
+					throw ConfigError("There should be at least active sendfile or cgi_pass in the location: " + config.locations.at(i).path.GetValue());
 			}
-		}
-		if (false == config.locations.at(i).root.empty())
-		{
-			struct stat	st;
-			if (stat(config.locations.at(i).root.c_str(), &st) != 0)
-				throw ConfigError("Error checking the root in location: " + config.locations.at(i).path);
-			else if (false == S_ISDIR(st.st_mode))
-				throw ConfigError("Root in location: "  + config.locations.at(i).path + " isn't a directory");
 		}
 	}
 	return ;
@@ -191,38 +323,28 @@ void	Server::Parser(const std::string &config_name)
 {
 	size_t						line_nb = 0;
 	std::ifstream				file(config_name.c_str());
-	std::vector<std::string>	splitted;
-	std::string					line;
+	std::vector<std::string>	formattedLine;
 	bool						in_config = false;
 
 	if (false == file.is_open())
 		throw ConfigError("Failed to open config file");
 
-	while (std::getline(file, line))
+	while (FormateLine(file, line_nb, formattedLine))
 	{
-		++line_nb;
-
-		if (line.empty())
-			continue ;
-
-		if (line.find_first_of("{};") == std::string::npos)
-			throw ConfigError("Missing symbol at end of line: " + to_string(line_nb));
-
-		splitted = split(line[line.length() - 1] == ';' ? line.erase(line.length() - 1) : line);
-		if (splitted.size() == 1 && splitted.front() == "}" && true == in_config)
+		if (formattedLine.size() == 1 && formattedLine.front() == "}" && true == in_config)
 		{
 			CheckConfig(getConfig());
 			return ;
 		}
 
-		if (splitted.size() > 1 && splitted.back() == "{")
+		if (formattedLine.size() > 1 && formattedLine.back() == "{")
 		{
-			if (splitted.front() == "server" && splitted.size() == 2)
+			if (formattedLine.front() == "server" && formattedLine.size() == 2)
 				in_config = true;
-			else if (splitted.front() == "location" && (splitted.size() == 3 || splitted.size() == 4) && true == in_config)
+			else if (formattedLine.front() == "location" && (formattedLine.size() == 3 || formattedLine.size() == 4) && true == in_config)
 			{
-				t_location	loc = parse_location(file, splitted, line_nb);
-				if (0 == loc.path.compare("/"))
+				t_location	loc = ParseLocation(file, formattedLine, line_nb);
+				if (0 == loc.path.GetValue().compare("/"))
 					_config.locations.push_back(loc);
 				else
 					_config.locations.insert(_config.locations.begin(), loc);
@@ -231,72 +353,18 @@ void	Server::Parser(const std::string &config_name)
 
 		else if (true == in_config)
 		{
-			if (splitted.front() == "listen" && splitted.size() == 2)
-			{
-				if (true == _config.port.first)
-					throw ConfigError("Duplicate parameter for listen at line: " + to_string(line_nb));
-				std::stringstream	ss(splitted.at(1));
-				if (ss >> _config.port.second)
-				{
-					if (false == ss.eof())
-						throw ConfigError("Error at end of line: " + to_string(line_nb));
-					_config.port.first = true;
-					continue ;
-				}
-				throw ConfigError("Overflow at line: " + to_string(line_nb));
-			}
-
-			else if (splitted.front() == "host" && splitted.size() == 2)
-			{
-				if (true == _config.address.first)
-					throw ConfigError("Duplicate parameter for host at line: " + to_string(line_nb));
-				_config.address = std::pair<bool, uint32>(true, stoip(splitted.at(1), line_nb));
-			}
-
-			else if (splitted.front() == "error_page" && splitted.size() >= 3 && splitted.size() % 2)
-			{
-				size_t	i = 1;
-				for (; i < splitted.size() - 1; i += 2)
-				{
-					std::stringstream	ss(splitted.at(i));
-					uint16				value;
-
-					if (ss >> value)
-					{
-						if (false == ss.eof())
-							throw ConfigError("Error at end of line: " + to_string(line_nb));
-						_config.error_page.insert(std::make_pair(value, splitted.at(i + 1)));
-						continue ;
-					}
-					throw ConfigError("Overflow at line: " + to_string(line_nb));
-				}
-			}
-
-			else if (splitted.front() == "client_max_body_size" && splitted.size() == 2)
-			{
-				if (true == _config.client_max_body_size.first)
-					throw ConfigError("Duplicate parameter for client_max_body_size at line: " + to_string(line_nb));
-				std::stringstream	ss(splitted.at(1));
-				if (ss >> _config.client_max_body_size.second)
-				{
-					if (false == ss.eof())
-						throw ConfigError("Error at end of line: " + to_string(line_nb));
-					_config.client_max_body_size.first = true;
-					continue ;
-				}
-				throw ConfigError("Overflow at line: " + to_string(line_nb));
-			}
-
-			else if (splitted.front() == "root" && splitted.size() == 2)
-			{
-				if (false == _config.root.empty())
-					throw ConfigError("Duplicate parameter for root at line: " + to_string(line_nb));
-				_config.root = splitted.at(1);
-			}
-
-			else if (splitted.front() == "index" && splitted.size() == 2)
-				_config.index = splitted.at(1);
-
+			if (formattedLine.front() == "listen" && formattedLine.size() == 2)
+				ListenHandler(_config, formattedLine, line_nb);
+			else if (formattedLine.front() == "host" && formattedLine.size() == 2)
+				HostHandler(_config, formattedLine, line_nb);
+			else if (formattedLine.front() == "error_page" && formattedLine.size() >= 3 && formattedLine.size() % 2)
+				ErrorPageHandler(_config, formattedLine, line_nb);
+			else if (formattedLine.front() == "client_max_body_size" && formattedLine.size() == 2)
+				ServerClientMaxBodySizeHandler(_config, formattedLine, line_nb);
+			else if (formattedLine.front() == "root" && formattedLine.size() == 2)
+				ServerRootHandler(_config, formattedLine, line_nb);
+			else if (formattedLine.front() == "index" && formattedLine.size() == 2)
+				ServerIndexHandler(_config, formattedLine, line_nb);
 			else
 				throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
 		}

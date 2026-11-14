@@ -30,8 +30,8 @@ uint32		stoip(std::string addr, size_t &line_nb)
 	uint16	d;
 	char	delim;
 
-	if (addr.find_first_not_of("0123456789.") != std::string::npos)
-		throw ConfigError("Wrong character at line: " + to_string(line_nb));
+	if (true == addr.empty() || addr.find_first_not_of("0123456789.") != std::string::npos)
+		throw ConfigError("Invalid character at line: " + to_string(line_nb));
 	if (ss >> a >> delim >> b >> delim >> c >> delim >> d)
 	{
 		if (a > 255 || b > 255 || c > 255)

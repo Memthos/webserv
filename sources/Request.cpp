@@ -100,7 +100,7 @@ void	Request::exec()
 	try
 	{
 		ParseRequestHeader(getData(), getServer());
-		if (false == GetValidLocation().redirection.first.empty())
+		if (true == GetValidLocation().redirection.GetIsSet())
 			Redirection(_client, _server);
 		else
 			(this->*_requestFn)(_client, _server);

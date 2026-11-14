@@ -7,33 +7,53 @@
 
 # include "types.hpp"
 
+template <typename T>
+class	Field
+{
+	private:
+		bool	_isSet;
+		T		_value;
+	public:
+		Field();
+		Field(const T &value);
+
+		void			SetValue(const T &value);
+
+		bool			GetIsSet() const;
+		const T&		GetValue() const;
+};
+
+# include "Parser.tpp"
+
 typedef struct s_location
 {
 	s_location();
 
-	std::string					path;
-	std::vector<std::string>	extensions;
-	std::vector<std::string>	allow_methods;
-	std::pair<std::string, int>	redirection;
-	std::string					root;
-	std::pair<bool, bool>		autoindex;
-	std::pair<bool, uint32>		client_max_body_size;
-	std::string					index;
-	bool						sendfile;
-	std::string					cgi_pass;
+	Field<std::string>						path;
+	Field<std::vector<std::string> >		extensions;
+	Field<std::vector<std::string> >		allow_methods;
+	Field<std::pair<int, std::string> >		redirection;
+	Field<std::string>						root;
+	Field<bool>								autoindex;
+	Field<uint32>							client_max_body_size;
+	Field<std::string>						index;
+	Field<bool>								sendfile;
+	Field<std::string>						cgi_pass;
+
 }	t_location;
 
 typedef struct s_config
 {
 	s_config();
 
-	std::pair<bool, uint32>			address;
-	std::pair<bool, uint16>			port;
-	std::map<uint16, std::string>	error_page;
-	std::pair<bool, uint32>			client_max_body_size;
-	std::string						root;
-	std::string						index;
-	std::vector<t_location>			locations;
+	Field<uint32>							host;
+	Field<uint16>							listen;
+	Field<std::string>						index;
+	Field<uint32>							client_max_body_size;
+	Field<std::map<uint16, std::string> >	error_page;
+	Field<std::string>						root;
+	std::vector<t_location>					locations;
+
 }	t_config;
 
 #endif

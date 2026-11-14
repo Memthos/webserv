@@ -28,7 +28,7 @@ static bool	ShouldExecCgi(const std::string s, const t_location loc)
 		return (false);
 	if (0 != s.compare(s.find_last_of('.'), 4, ".php"))
 		return (false);
-	if (true == loc.cgi_pass.empty())
+	if (false == loc.cgi_pass.GetIsSet())
 		return (false);
 	return (true);
 }
@@ -178,7 +178,7 @@ std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
 		cgiEnvpVec.push_back("QUERY_STRING=" + _reqData.query);
 
 	std::vector<std::string>	cgiArgsVec;
-	cgiArgsVec.push_back(GetValidLocation().cgi_pass);
+	cgiArgsVec.push_back(GetValidLocation().cgi_pass.GetValue());
 	cgiArgsVec.push_back(_reqData.fullFilepath);
 	cgiArgsVec.push_back(NULL);
 
@@ -208,7 +208,7 @@ void	Request::Post(Client *client, Server *server)
 
 	if (ShouldExecCgi(_reqData.fullFilepath, GetValidLocation()))
 		reqAnswerBody = ExecCgi(server, getData());
-	else if (true == GetValidLocation().sendfile)
+	else if (true == GetValidLocation().sendfile.GetValue())
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType);
 		if (false == boundary.empty())
