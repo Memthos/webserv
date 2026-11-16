@@ -2,13 +2,12 @@
 #include <sstream>
 
 #include "Server.hpp"
+#include "Parser.hpp"
 #include "Signal.hpp"
 #include "utils.hpp"
 
-Server::Server(const std::string &config_name)
+Server::Server(t_config &config) : _config(config)
 {
-	if (config_name != "default")
-		Parser(config_name);
 	_socket = INVALID_SOCKET;
 	_address = _config.host.GetValue(); _port = _config.listen.GetValue();
 	_sin = (sockaddr_in){

@@ -1,15 +1,30 @@
+#include <cstddef>
 #include <iostream>
+#include <vector>
 
 #include "Manager.hpp"
+#include "Parser.hpp"
 #include "types.hpp"
 
 int	main(int ac, char **av)
 {
+	if (ac > 2)
+		return (1);
+
 	try
 	{
-		Server	serv(ac > 1 ? av[1] : "default");
+		std::vector<t_config>	configs;
+		if (ac == 2)
+			configs = Parser(av[1]);
+		else
+			configs.push_back(t_config());
 
-		Manager::addServer(&serv);
+		for (size_t i = 0; i < configs.size(); i++)
+		{
+			Server	serv(configs.at(i));
+
+			Manager::addServer(&serv);
+		}
 		Manager::runServers();
 	}
 	catch (std::exception &e)

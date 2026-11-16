@@ -22,8 +22,6 @@
 class Server : public IDevice
 {
 	private:
-		Server();
-
 		t_config	_config;
 
 		std::map<int, Client>	_clients;
@@ -36,11 +34,9 @@ class Server : public IDevice
 		bool		FinishedReceiveHeader(const std::string str);
 
 	public:
-		Server(const std::string &config_name);
+		Server(t_config &config);
 		Server(const Server &other);
 		~Server();
-
-		void	Parser(const std::string &config_name);
 
 		void	Start();
 		void	update();

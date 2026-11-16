@@ -56,4 +56,6 @@ typedef struct s_config
 
 }	t_config;
 
+std::vector<t_config>	Parser(const std::string &config_name);
+
 #endif

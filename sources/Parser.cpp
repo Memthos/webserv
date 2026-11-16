@@ -3,6 +3,7 @@
 #include <netinet/in.h>
 #include <sstream>
 #include <fstream>
+#include <string>
 #include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -10,7 +11,6 @@
 #include <vector>
 
 #include "Parser.hpp"
-#include "Server.hpp"
 #include "Exceptions.hpp"
 #include "types.hpp"
 #include "utils.hpp"
@@ -261,15 +261,15 @@ static void	ServerIndexHandler(t_config &config, const std::vector<std::string> 
 	config.index.SetValue(formattedLine.at(1));
 }
 
-static t_location	ParseLocation(std::ifstream &file, const std::vector<std::string> &locationData, size_t &line_nb)
+static t_location	ParseLocation(std::ifstream &file, const std::vector<std::string> &configData, size_t &line_nb)
 {
 	t_location					location;
 	std::vector<std::string>	formattedLine;
 
-	location.path.SetValue(locationData.at(1));
+	location.path.SetValue(configData.at(1));
 
-	if (locationData.size() == 4)
-		ParseLocationExtensions(location, locationData.at(2), line_nb);
+	if (configData.size() == 4)
+		ParseLocationExtensions(location, configData.at(2), line_nb);
 
 	while (FormateLine(file, line_nb, formattedLine))
 	{
@@ -298,12 +298,50 @@ static t_location	ParseLocation(std::ifstream &file, const std::vector<std::stri
 	throw ConfigError("Couldn't create location section");
 }
 
+static t_config	ParseConfig(std::ifstream &file, size_t &line_nb)
+{
+	t_config					config;
+	std::vector<std::string>	formattedLine;
+
+
+	while (FormateLine(file, line_nb, formattedLine))
+	{
+		if (formattedLine.size() == 1 && formattedLine.front() == "}")
+			return (config);
+
+		if ((formattedLine.size() == 3 || formattedLine.size() == 4) && formattedLine.front() == "location" && formattedLine.back() == "{")
+		{
+			t_location	loc = ParseLocation(file, formattedLine, line_nb);
+
+			if (0 == loc.path.GetValue().compare("/"))
+				config.locations.push_back(loc);
+			else
+				config.locations.insert(config.locations.begin(), loc);
+		}
+		else if (formattedLine.front() == "listen" && formattedLine.size() == 2)
+			ListenHandler(config, formattedLine, line_nb);
+		else if (formattedLine.front() == "host" && formattedLine.size() == 2)
+			HostHandler(config, formattedLine, line_nb);
+		else if (formattedLine.front() == "error_page" && formattedLine.size() >= 3 && formattedLine.size() % 2)
+			ErrorPageHandler(config, formattedLine, line_nb);
+		else if (formattedLine.front() == "client_max_body_size" && formattedLine.size() == 2)
+			ServerClientMaxBodySizeHandler(config, formattedLine, line_nb);
+		else if (formattedLine.front() == "root" && formattedLine.size() == 2)
+			ServerRootHandler(config, formattedLine, line_nb);
+		else if (formattedLine.front() == "index" && formattedLine.size() == 2)
+			ServerIndexHandler(config, formattedLine, line_nb);
+		else
+			throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
+	}
+	throw ConfigError("Couldn't create server section");
+}
+
 void	CheckConfig(const t_config &config)
 {
 	if (false == config.listen.GetIsSet())
-		throw ConfigError("Listen isn't set in the config file");
+		throw ConfigError("Listen isn't set in one of the configs");
 	else if (false == config.root.GetIsSet())
-		throw ConfigError("Root isn't set in the config file at server level");
+		throw ConfigError("Root isn't set in one of the configs at server level");
 
 	for (size_t i = 0; i < config.locations.size(); i++)
 	{
@@ -311,7 +349,7 @@ void	CheckConfig(const t_config &config)
 		{
 			if (config.locations.at(i).allow_methods.GetValue().at(j) == "POST")
 			{
-				if (true == config.locations.at(i).cgi_pass.GetValue().empty() && false == config.locations.at(i).sendfile.GetValue())
+				if (false == config.locations.at(i).cgi_pass.GetIsSet() && false == config.locations.at(i).sendfile.GetValue())
 					throw ConfigError("There should be at least active sendfile or cgi_pass in the location: " + config.locations.at(i).path.GetValue());
 			}
 		}
@@ -319,55 +357,29 @@ void	CheckConfig(const t_config &config)
 	return ;
 }
 
-void	Server::Parser(const std::string &config_name)
+std::vector<t_config>	Parser(const std::string &config_name)
 {
 	size_t						line_nb = 0;
 	std::ifstream				file(config_name.c_str());
 	std::vector<std::string>	formattedLine;
-	bool						in_config = false;
+	std::vector<t_config>		configs;
 
 	if (false == file.is_open())
 		throw ConfigError("Failed to open config file");
 
 	while (FormateLine(file, line_nb, formattedLine))
 	{
-		if (formattedLine.size() == 1 && formattedLine.front() == "}" && true == in_config)
+		if (formattedLine.size() == 2 && formattedLine.front() == "server" && formattedLine.back() == "{")
 		{
-			CheckConfig(getConfig());
-			return ;
-		}
+			t_config	conf = ParseConfig(file, line_nb);
 
-		if (formattedLine.size() > 1 && formattedLine.back() == "{")
-		{
-			if (formattedLine.front() == "server" && formattedLine.size() == 2)
-				in_config = true;
-			else if (formattedLine.front() == "location" && (formattedLine.size() == 3 || formattedLine.size() == 4) && true == in_config)
-			{
-				t_location	loc = ParseLocation(file, formattedLine, line_nb);
-				if (0 == loc.path.GetValue().compare("/"))
-					_config.locations.push_back(loc);
-				else
-					_config.locations.insert(_config.locations.begin(), loc);
-			}
+			CheckConfig(conf);
+			configs.push_back(conf);
 		}
-
-		else if (true == in_config)
-		{
-			if (formattedLine.front() == "listen" && formattedLine.size() == 2)
-				ListenHandler(_config, formattedLine, line_nb);
-			else if (formattedLine.front() == "host" && formattedLine.size() == 2)
-				HostHandler(_config, formattedLine, line_nb);
-			else if (formattedLine.front() == "error_page" && formattedLine.size() >= 3 && formattedLine.size() % 2)
-				ErrorPageHandler(_config, formattedLine, line_nb);
-			else if (formattedLine.front() == "client_max_body_size" && formattedLine.size() == 2)
-				ServerClientMaxBodySizeHandler(_config, formattedLine, line_nb);
-			else if (formattedLine.front() == "root" && formattedLine.size() == 2)
-				ServerRootHandler(_config, formattedLine, line_nb);
-			else if (formattedLine.front() == "index" && formattedLine.size() == 2)
-				ServerIndexHandler(_config, formattedLine, line_nb);
-			else
-				throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
-		}
+		else
+			throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
 	}
-	throw ConfigError("Couldn't create server section");
+	if (true == configs.empty())
+		throw ConfigError("Couldn't create server config");
+	return (configs);
 }
