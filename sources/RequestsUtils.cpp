@@ -202,7 +202,7 @@ std::string Request::GetReqAnswerContentType(const std::string &filepath)
 	return ("text/plain");
 }
 
-void	Request::BuildErrorRequestBody(const int code)
+void	Request::SendErrorRequest(const int code)
 {
 	std::string	body = "<!DOCTYPE html>\n<html>\n<body>\n\n<h1>" + to_string(code) + "</h1>\n\n</body>\n</html>";
 	std::string	contentType = "text/html";

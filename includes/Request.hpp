@@ -62,7 +62,7 @@ class	Request
 		void				Multipart(const std::string &boundary, const std::string &reqInBody);
 
 		std::string			BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
-		void				BuildErrorRequestBody(const int code);
+		void				SendErrorRequest(const int code);
 		void				AddAdditionalHeaderFlags(std::string &header, const int code);
 		std::string			ExecCgi(Server *server, const std::string &reqInBody);
 

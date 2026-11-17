@@ -94,7 +94,7 @@ void	Request::exec()
 {
 	if (NULL == _requestFn)
 	{
-		BuildErrorRequestBody(501);
+		SendErrorRequest(501);
 		return ;
 	}
 	try
@@ -107,7 +107,7 @@ void	Request::exec()
 	}
 	catch(const int code)
 	{
-		BuildErrorRequestBody(code);
+		SendErrorRequest(code);
 		if (true == _reqData.closeConnection)
 			getClient().setStatus((CLIENT_DISCONNECTED));
 		else
