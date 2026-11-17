@@ -2,20 +2,18 @@
 #include <algorithm>
 #include "Manager.hpp"
 
-std::vector<Server*>	Manager::_servers;
+std::vector<Server>	Manager::_servers;
 
-void	Manager::addServer(Server *server)
+void	Manager::addServer(Server &server)
 {
 	_servers.push_back(server);
 	return ;
 }
 
-void	Manager::removeServer(const Server *server)
+void	Manager::killServers()
 {
-	std::vector<Server*>::iterator it = std::find(_servers.begin(), _servers.end(), server);
-	if (_servers.end() == it)
-		return ;
-	_servers.erase(it);
+	for (size_t index = 0; index < _servers.size(); ++index)
+		_servers[index].Stop();
 	return ;
 }
 
@@ -27,7 +25,7 @@ void	Manager::runServers()
 		{
 			try
 			{
-				_servers[index]->update();
+				_servers[index].update();
 			}
 			catch (const std::exception &e)
 			{
