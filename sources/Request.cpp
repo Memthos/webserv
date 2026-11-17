@@ -166,14 +166,13 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		_reqData.closeConnection = true;
 		throw 400;
 	}
-
 	std::string	confAddress = iptos(getServer().getAddress());
 	if (0 != curLine.compare(6, confAddress.length(), confAddress))
 	{
-		if (confAddress == "127.0.0.1" || confAddress == "localhost")
+		if (confAddress == "127.0.0.1" || confAddress == "localhost" || confAddress == "0.0.0.0")
 		{
 			curLine.erase(0, 6);
-			if (0 != curLine.compare(0, 10, "127.0.0.1:") && 0 != curLine.compare(0, 10, "localhost:"))
+			if (0 != curLine.compare(0, 10, "127.0.0.1:") && 0 != curLine.compare(0, 10, "localhost:") && curLine.compare(0, 8, "0.0.0.0:"))
 			{
 				_reqData.closeConnection = true;
 				throw 400;

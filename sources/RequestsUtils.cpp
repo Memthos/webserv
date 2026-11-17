@@ -69,7 +69,7 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 		return ;
 	}
 
-	std::string	fullpath = (!loc.root.GetIsSet() ? loc.root.GetValue() : serverConf.root.GetValue());
+	std::string	fullpath = loc.root.GetIsSet() ? loc.root.GetValue() : serverConf.root.GetValue();
 	fullpath.append(reqAskedFile.size() > 0 && reqAskedFile[0] == '/' ? reqAskedFile : '/' + reqAskedFile);
 
 	struct stat	st;
@@ -87,10 +87,11 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 	{
 		if (fullpath[fullpath.length() - 1] != '/')
 			fullpath += '/';
-		std::string	index = (!loc.index.GetIsSet() ? loc.index.GetValue() : serverConf.index.GetValue());
+		std::string	index = loc.index.GetIsSet() ? loc.index.GetValue() : serverConf.index.GetValue();
 		if (false == index.empty())
 		{
 			std::string	indexpath = fullpath + index;
+			std::cout << indexpath << std::endl;
 			if (stat(indexpath.c_str(), &st) == 0 && S_ISREG(st.st_mode))
 			{
 				_reqData.fullFilepath = indexpath;

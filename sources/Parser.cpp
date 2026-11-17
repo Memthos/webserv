@@ -22,7 +22,7 @@ static std::vector<std::string>	BuildDefaultMethod()
 	return (data);
 }
 
-s_config::s_config() : host(INADDR_ANY), listen(0), index("index.html"), client_max_body_size(1024) {}
+s_config::s_config() : host(INADDR_ANY), listen(6969), index("index.html"), client_max_body_size(1024) {}
 
 s_location::s_location() : allow_methods(BuildDefaultMethod()), autoindex(false), sendfile(false) {}
 
