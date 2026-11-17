@@ -225,8 +225,7 @@ static void	ErrorPageHandler(t_config &config, const std::vector<std::string> &f
 
 	std::map<uint16, std::string>	data;
 
-	size_t	i = 1;
-	for (; i < formattedLine.size() - 1; i += 2)
+	for (size_t i = 1; i < formattedLine.size() - 1; i += 2)
 	{
 		uint16	code = ParseNumber<uint16>(formattedLine.at(i), line_nb);
 		data.insert(std::make_pair(code, formattedLine.at(i + 1)));
