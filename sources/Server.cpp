@@ -9,7 +9,7 @@
 Server::Server(t_config &config) : _config(config)
 {
 	_socket = INVALID_SOCKET;
-	_address = _config.host.GetValue(); _port = _config.listen.GetValue();
+	_address = getConfig().host.GetValue(); _port = getConfig().listen.GetValue();
 	_sin = (sockaddr_in){
 		.sin_family = AF_INET,
 		.sin_port = htons(_port),

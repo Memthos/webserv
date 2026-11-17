@@ -20,7 +20,7 @@ std::string	iptos(uint32	addr)
 	return (ip);
 }
 
-uint32		stoip(std::string addr, size_t &line_nb)
+uint32		stoip(std::string addr, const size_t &line_nb)
 {
 	std::stringstream	ss(addr);
 	uint32	ip = 0;

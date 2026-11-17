@@ -86,7 +86,7 @@ static bool	FormateLine(std::ifstream &file, size_t &line_nb, std::vector<std::s
 	{
 		++line_nb;
 
-		if (line.find_first_of(" \t") == std::string::npos)
+		if (line.find_first_not_of(" \t") == std::string::npos)
 			continue ;
 
 		const char	lastChar = line[line.length() - 1];
@@ -191,12 +191,13 @@ static void	CgiPassHandler(t_location &location, const std::vector<std::string> 
 	if (location.cgi_pass.GetIsSet())
 		throw ConfigError("Duplicate parameter for cgi_pass at line: " + to_string(line_nb));
 
+	location.cgi_pass.SetValue(formattedLine.at(1));
+
 	if (-1 == access(location.cgi_pass.GetValue().c_str(), F_OK))
 		throw ConfigError("The given cgi_pass at location: " + location.path.GetValue() + " doesn't exist");
 	else if (-1 == access(location.cgi_pass.GetValue().c_str(), X_OK))
 		throw ConfigError("The given cgi_pass at location: " + location.path.GetValue() + " cannot be executed");
 
-	location.cgi_pass.SetValue(formattedLine.at(1));
 }
 
 static void	ListenHandler(t_config &config, const std::vector<std::string> &formattedLine, const size_t line_nb)
@@ -213,7 +214,7 @@ static void	HostHandler(t_config &config, const std::vector<std::string> &format
 	if (config.host.GetIsSet())
 		throw ConfigError("Duplicate parameter for host at line: " + to_string(line_nb));
 
-	uint32	ip = ParseNumber<uint32>(formattedLine.at(1), line_nb);
+	uint32	ip = stoip(formattedLine.at(1), line_nb);
 	config.host.SetValue(ip);
 }
 
