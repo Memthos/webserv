@@ -134,6 +134,61 @@ requestFnptr	Request::getRequestFnptr(const std::string &name)
 	return (requests[index].second);
 }
 
+static void	HostHeaderCheck(std::string &line, t_reqData &reqData, const Server &server)
+{
+	if (0 != line.compare(0, 6, "Host: ") || line.find(':', 6) == std::string::npos)
+	{
+		reqData.closeConnection = true;
+		throw 400;
+	}
+	line.erase(0, 6);
+
+	std::string	confAddress = iptos(server.getAddress());
+	if (0 != line.compare(6, confAddress.length(), confAddress))
+	{
+		if (confAddress == "127.0.0.1" || confAddress == "localhost" || confAddress == "0.0.0.0")
+		{
+			if (0 != line.compare(0, 10, "127.0.0.1:") && 0 != line.compare(0, 10, "localhost:") && 0 != line.compare(0, 8, "0.0.0.0:"))
+			{
+				reqData.closeConnection = true;
+				throw 400;
+			}
+		}
+	}
+	line.erase(0, line.find(':') + 1);
+
+	if (0 != line.compare(to_string(server.getPort())))
+	{
+		reqData.closeConnection = true;
+		throw 400;
+	}
+}
+
+static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData, std::string &reqBody)
+{
+	if (!std::getline(ss, line))
+	{
+		reqData.closeConnection = true;
+		throw 400;
+	}
+
+	if (line == "\r")
+		return (false);
+
+	if (line[line.length() - 1] != '\r')
+	{
+		reqData.closeConnection = true;
+		throw 400;
+	}
+	line.erase(line.length() - 1);
+
+	reqData._reqHeaderSize += line.length() + 2;
+
+	reqBody.erase(0, reqBody.find('\n') + 1);
+
+	return (true);
+}
+
 void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 {
 	std::stringstream	ss(data);
@@ -141,80 +196,20 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 
 	_reqData._reqStartSize = data.length();
 
-	std::getline(ss, curLine);
-	if (curLine[curLine.length() - 1] != '\r')
-	{
-		_reqData.closeConnection = true;
-		throw 400;
-	}
-	curLine.erase(curLine.length() - 1);
-	_reqData._reqHeaderSize += curLine.length() + 2;
-	_data.erase(0, _data.find('\n') + 1);
+	FormateLine(ss, curLine, _reqData, _data);
 	GetReqStartLine(curLine);
 
-	std::getline(ss, curLine);
-	if (curLine[curLine.length() - 1] != '\r')
-	{
-		_reqData.closeConnection = true;
-		throw 400;
-	}
-	curLine.erase(curLine.length() - 1);
-	_reqData._reqHeaderSize += curLine.length() + 2;
-	_data.erase(0, _data.find('\n') + 1);
-	if (0 != curLine.compare(0, 6, "Host: ") || curLine.find(':', 6) == std::string::npos)
-	{
-		_reqData.closeConnection = true;
-		throw 400;
-	}
-	std::string	confAddress = iptos(getServer().getAddress());
-	if (0 != curLine.compare(6, confAddress.length(), confAddress))
-	{
-		if (confAddress == "127.0.0.1" || confAddress == "localhost" || confAddress == "0.0.0.0")
-		{
-			curLine.erase(0, 6);
-			if (0 != curLine.compare(0, 10, "127.0.0.1:") && 0 != curLine.compare(0, 10, "localhost:") && curLine.compare(0, 8, "0.0.0.0:"))
-			{
-				_reqData.closeConnection = true;
-				throw 400;
-			}
-		}
-		else
-		{
-			_reqData.closeConnection = true;
-			throw 400;
-		}
-	}
-	curLine.erase(0, curLine.find_last_of(':') + 1);
+	FormateLine(ss, curLine, _reqData, _data);
+	HostHeaderCheck(curLine, _reqData, server);
 
-	if (0 != curLine.compare(to_string(server.getPort())))
+	while (FormateLine(ss, curLine, _reqData, _data))
 	{
-		_reqData.closeConnection = true;
-		throw 400;
-	}
-
-	while (std::getline(ss, curLine))
-	{
-		if (curLine == "\r")
-			break ;
-		if (curLine[curLine.length() - 1] != '\r')
-		{
-			_reqData.closeConnection = true;
-			throw 400;
-		}
-		curLine.erase(curLine.length() - 1);
-		_reqData._reqHeaderSize += curLine.length() + 2;
-		_data.erase(0, _data.find('\n') + 1);
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
 			_reqData.contType = curLine.substr(14);
 		else if (0 == curLine.compare(0, 16, "Content-Length: "))
-			GetContentLength(curLine);
+			GetContentLength(curLine.substr(16));
 		else if (0 == curLine.compare("Connection: close"))
 			_reqData.closeConnection = true;
-	}
-	if (curLine != "\r")
-	{
-		_reqData.closeConnection = true;
-		throw 400;
 	}
 
 	size_t	index = 0;
@@ -222,11 +217,13 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	for (; index < server.getConfig().locations.size(); index++)
 	{
 		if (IsValidLocation(server.getConfig().locations.at(index), _reqData.wantedFile))
+		{
+			_validLocation = &server.getConfig().locations.at(index);
 			break ;
+		}
 	}
-	if (index == server.getConfig().locations.size())
+	if (NULL == _validLocation)
 		throw 404;
-	_validLocation = &server.getConfig().locations.at(index);
 
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;

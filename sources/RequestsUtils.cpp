@@ -40,7 +40,7 @@ void	Request::GetReqStartLine(std::string &input)
 void	Request::GetContentLength(const std::string &str)
 {
 	std::string	data;
-	std::stringstream	ss(str.substr(16));
+	std::stringstream	ss(str);
 
 	if (ss >> data)
 	{
@@ -91,7 +91,6 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 		if (false == index.empty())
 		{
 			std::string	indexpath = fullpath + index;
-			std::cout << indexpath << std::endl;
 			if (stat(indexpath.c_str(), &st) == 0 && S_ISREG(st.st_mode))
 			{
 				_reqData.fullFilepath = indexpath;
@@ -112,7 +111,10 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 
 bool	Request::IsValidLocation(const t_location &location, std::string path)
 {
-	std::string	locPath = location.path.GetValue()[location.path.GetValue().length() - 1] == '/' ? location.path.GetValue().substr(0, location.path.GetValue().length() - 1) : location.path.GetValue();
+	std::string	locPath = location.path.GetValue();
+
+	if (locPath[locPath.length() - 1] == '/')
+		locPath.erase(locPath.length() - 1);
 
 	if (0 == path.compare(0, locPath.length(), locPath))
 		return (true);
@@ -128,6 +130,16 @@ bool	Request::IsValidLocation(const t_location &location, std::string path)
 	return (false);
 }
 
+bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
+{
+	for (size_t i = 0; i < loc.allow_methods.GetValue().size(); i++)
+		{
+			if (loc.allow_methods.GetValue().at(i) == method)
+				return (true);
+		}
+	return (false);
+}
+
 bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
 {
 	uint32	bodySize;
@@ -137,19 +149,11 @@ bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
 		bodySize = 0;
 	else if (!(ss >> bodySize))
 		return (true);
+
 	if (true == GetValidLocation().client_max_body_size.GetIsSet())
 		return (GetValidLocation().client_max_body_size.GetValue() < bodySize);
-	return (server.getConfig().client_max_body_size.GetValue() < bodySize);
-}
 
-bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
-{
-	for (size_t i = 0; i < loc.allow_methods.GetValue().size(); i++)
-		{
-			if (loc.allow_methods.GetValue().at(i) == method)
-				return (true);
-		}
-	return (false);
+	return (server.getConfig().client_max_body_size.GetValue() < bodySize);
 }
 
 void	Request::ReadLeftData()
