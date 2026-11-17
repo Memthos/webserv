@@ -22,10 +22,10 @@ int	main(int ac, char **av)
 		for (size_t i = 0; i < configs.size(); i++)
 		{
 			Server	serv(configs.at(i));
-
-			Manager::addServer(&serv);
+			Manager::addServer(serv);
 		}
 		Manager::runServers();
+		Manager::killServers();
 	}
 	catch (std::exception &e)
 	{
