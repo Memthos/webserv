@@ -298,6 +298,36 @@ static t_location	ParseLocation(std::ifstream &file, const std::vector<std::stri
 	throw ConfigError("Couldn't create location section");
 }
 
+static bool	FindDuplicateLocations(const t_config &config, const t_location &loc)
+{
+	for (size_t i = 0; i < config.locations.size(); ++i)
+	{
+		std::string	newLocPath = loc.path.GetValue();
+		std::string	curLocPath = config.locations.at(i).path.GetValue();
+
+		if (newLocPath[newLocPath.length() - 1] == '/')
+			newLocPath.erase(newLocPath.length() - 1);
+
+		if (curLocPath[curLocPath.length() - 1] == '/')
+			curLocPath.erase(curLocPath.length() - 1);
+
+		if (newLocPath == curLocPath)
+		{
+			std::vector<std::string>	sortedNewLocExt(loc.extensions.GetValue());
+			std::vector<std::string>	sortedCurLocExt(config.locations.at(i).extensions.GetValue());
+
+			std::sort(sortedNewLocExt.begin(), sortedNewLocExt.end());
+			std::sort(sortedCurLocExt.begin(), sortedCurLocExt.end());
+
+			if (sortedNewLocExt != sortedCurLocExt)
+				continue ;
+
+			return (true);
+		}
+	}
+	return (false);
+}
+
 static t_config	ParseConfig(std::ifstream &file, size_t &line_nb)
 {
 	t_config					config;
@@ -312,6 +342,9 @@ static t_config	ParseConfig(std::ifstream &file, size_t &line_nb)
 		if ((formattedLine.size() == 3 || formattedLine.size() == 4) && formattedLine.front() == "location" && formattedLine.back() == "{")
 		{
 			t_location	loc = ParseLocation(file, formattedLine, line_nb);
+
+			if (FindDuplicateLocations(config, loc))
+				throw ConfigError("The config file contain duplicate locations");
 
 			if (0 == loc.path.GetValue().compare("/"))
 				config.locations.push_back(loc);
