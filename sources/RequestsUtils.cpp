@@ -120,15 +120,29 @@ bool	Request::IsValidLocation(const t_location &location, std::string path)
 	if (locPath[locPath.length() - 1] == '/')
 		locPath.erase(locPath.length() - 1);
 
-	if (0 == path.compare(0, locPath.length(), locPath))
+	if (0 == path.compare(0, locPath.length(), locPath) && (path[locPath.length()] == '/' || path[locPath.length()] == '\0'))
+	{
+		if (_validLocation != NULL)
+		{
+			if (_validLocation->path.GetValue() > location.path.GetValue())
+				return (false);
+		}
 		return (true);
+	}
 	else if (0 == locPath.compare("~") && std::string::npos != path.find('.'))
 	{
 		std::string	ext = path.substr(path.find('.'));
 		for (size_t i = 0; i < location.extensions.GetValue().size(); i++)
 		{
 			if (0 == ext.compare(location.extensions.GetValue().at(i)))
+			{
+				if (_validLocation != NULL)
+				{
+					if (_validLocation->path.GetValue() > location.path.GetValue())
+						return (false);
+				}
 				return (true);
+			}
 		}
 	}
 	return (false);
@@ -187,7 +201,7 @@ std::string Request::GetReqAnswerContentType(const std::string &filepath)
 	const std::pair<std::string, std::string>	extensions[] = {
 		std::pair<std::string, std::string>(".png", "image/png"),
 		std::pair<std::string, std::string>(".jpg", "image/jpg"),
-		std::pair<std::string, std::string>(".ico", "image/ico"),
+		std::pair<std::string, std::string>(".ico", "image/x-icon"),
 		std::pair<std::string, std::string>(".css", "text/css"),
 		std::pair<std::string, std::string>(".js", "text/javascript"),
 		std::pair<std::string, std::string>(".woff", "text/woff"),

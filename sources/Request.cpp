@@ -226,10 +226,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	for (; index < server.getConfig().locations.size(); index++)
 	{
 		if (IsValidLocation(server.getConfig().locations.at(index), _reqData.wantedFile))
-		{
 			_validLocation = &server.getConfig().locations.at(index);
-			break ;
-		}
 	}
 	if (NULL == _validLocation)
 		throw 404;
