@@ -3,6 +3,7 @@
 #include <string>
 #include <unistd.h>
 #include <utility>
+#include <sys/stat.h>
 
 #include "Request.hpp"
 #include "Client.hpp"
@@ -198,6 +199,26 @@ static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &req
 	return (true);
 }
 
+static void	CheckRealPath(const std::string &str)
+{
+	std::vector<std::string>	spllitedPath = split(str, '/');
+	std::vector<std::string>	curPath;
+
+	for (size_t i = 0; i < spllitedPath.size(); ++i)
+	{
+		if (true == spllitedPath.at(i).empty() || spllitedPath.at(i) == ".")
+			continue ;
+		else if (spllitedPath.at(i) == "..")
+		{
+			if (true == curPath.empty())
+				throw 403;
+			curPath.pop_back();
+		}
+		else
+			curPath.push_back(spllitedPath.at(i));
+	}
+}
+
 void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 {
 	std::stringstream	ss(data);
@@ -244,6 +265,8 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		throw 404;
 
 	GetReqAnswerParams(server.getConfig(), GetValidLocation(), _reqData.wantedFile);
+
+	CheckRealPath(_reqData.fullFilepath);
 }
 
 std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)
