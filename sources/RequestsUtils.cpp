@@ -65,7 +65,36 @@ void	Request::GetContentLength(const std::string &str)
 	}
 }
 
-void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
+void	Request::GetCompletePathPostRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
+{
+	std::string	fullpath = loc.root.GetIsSet() ? loc.root.GetValue() : serverConf.root.GetValue();
+	fullpath.append(reqAskedFile);
+
+	struct stat	st;
+	if (stat((fullpath).c_str(), &st) != 0)
+	{
+		if (errno == EACCES)
+			throw 403;
+		else if (errno == ENOENT || errno == ENOTDIR)
+			throw 404;
+		throw 500;
+	}
+	_reqData.fullFilepath = fullpath;
+	if (S_ISREG(st.st_mode))
+	{
+		if (false == GetValidLocation().cgi_pass.GetIsSet())
+			throw 403;
+	}
+	else if (S_ISDIR(st.st_mode))
+	{
+		if (fullpath[fullpath.length() - 1] != '/')
+			_reqData.fullFilepath += '/';
+	}
+	else
+		throw 403;
+}
+
+void	Request::GetCompletePathGetRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
 {
 	if (true == loc.redirection.GetIsSet())
 	{
@@ -92,7 +121,7 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 	{
 		if (fullpath[fullpath.length() - 1] != '/')
 		{
-			_reqData.fullFilepath = fullpath + '/';
+			_reqData.fullFilepath = reqAskedFile + '/';
 			throw 301;
 		}
 		std::string	index = loc.index.GetIsSet() ? loc.index.GetValue() : serverConf.index.GetValue();
@@ -115,6 +144,26 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 	}
 	else
 		throw 403;
+}
+
+void	Request::CheckRealPath(const std::string &str)
+{
+	std::vector<std::string>	spllitedPath = split(str, '/');
+	std::vector<std::string>	curPath;
+
+	for (size_t i = 0; i < spllitedPath.size(); ++i)
+	{
+		if (true == spllitedPath.at(i).empty() || spllitedPath.at(i) == ".")
+			continue ;
+		else if (spllitedPath.at(i) == "..")
+		{
+			if (true == curPath.empty())
+				throw 403;
+			curPath.pop_back();
+		}
+		else
+			curPath.push_back(spllitedPath.at(i));
+	}
 }
 
 bool	Request::IsValidLocation(const t_location &location, std::string path)

@@ -198,6 +198,9 @@ void	Request::Post(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
 
+	GetCompletePathPostRequest(server->getConfig(), GetValidLocation(), _reqData.wantedFile);
+	CheckRealPath(_reqData.fullFilepath);
+
 	ReadLeftData();
 
 	if (ShouldExecCgi(_reqData.fullFilepath, GetValidLocation()))

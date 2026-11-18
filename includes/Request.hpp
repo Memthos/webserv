@@ -50,8 +50,11 @@ class	Request
 
 		void				GetReqStartLine(std::string &input);
 		void				GetContentLength(const std::string &str);
-		void				GetReqAnswerParams(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile);
 		std::string 		GetReqAnswerContentType(const std::string &filepath);
+		void				CheckRealPath(const std::string &str);
+
+		void				GetCompletePathGetRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile);
+		void				GetCompletePathPostRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile);
 
 		bool				IsValidLocation(const t_location &location, std::string path);
 		bool				IsMethodAllowed(const t_location &loc, const std::string &method);
