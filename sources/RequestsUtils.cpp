@@ -35,7 +35,7 @@ void	Request::GetReqStartLine(std::string &input)
 
 	if (_reqData.wantedFile.find('?') != std::string::npos)
 	{
-		_reqData.query = _reqData.wantedFile.substr(_reqData.wantedFile.find('?'));
+		_reqData.query = _reqData.wantedFile.substr(_reqData.wantedFile.find('?') + 1);
 		_reqData.wantedFile.erase(_reqData.wantedFile.find('?'));
 	}
 }
@@ -65,67 +65,35 @@ void	Request::GetContentLength(const std::string &str)
 	}
 }
 
-bool	Request::CheckMultipartHeader(const std::string &str)
+bool	Request::ShouldExecCgi(const std::string &path, const t_location &loc)
 {
-	if (str.find(';') == std::string::npos)
+	if (false == loc.cgi_pass.GetIsSet())
 		return (false);
 
-	std::string	paramName = str.substr(0, str.find(';'));
-
-	if (paramName.find(' ') != std::string::npos)
-		paramName.erase(paramName.find(' ') + 1);
-
-	for (size_t i = 0; i < paramName.size(); ++i)
-		paramName[i] = std::tolower(paramName[i]);
-
-	std::cout << "COUCOU" << std::endl;
-	if (0 != paramName.compare("multipart/form-data"))
+	struct stat	st;
+	if (stat((path).c_str(), &st) != 0 || true == S_ISDIR(st.st_mode))
 		return (false);
+
+	std::string	filename =  path.substr(path.find_last_of('/') + 1);
+	size_t	extPos = filename.find_last_of('.');
+
+	if (extPos == std::string::npos || 0 != filename.compare(extPos, std::string::npos, ".php"))
+		return (false);
+
+	if (-1 == access(path.c_str(), R_OK))
+		return (false);
+
+	_reqData.execCgi = true;
 	return (true);
 }
 
-void	Request::GetCompletePathPostRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
-{
-	std::string	fullpath = loc.root.GetIsSet() ? loc.root.GetValue() : serverConf.root.GetValue();
-	fullpath.append(reqAskedFile);
-
-	struct stat	st;
-	if (stat((fullpath).c_str(), &st) != 0)
-	{
-		if (errno == EACCES)
-			throw 403;
-		else if (errno == ENOENT || errno == ENOTDIR)
-			throw 404;
-		throw 500;
-	}
-	_reqData.fullFilepath = fullpath;
-	if (S_ISREG(st.st_mode))
-	{
-		if (false == GetValidLocation().cgi_pass.GetIsSet())
-			throw 403;
-	}
-	else if (S_ISDIR(st.st_mode))
-	{
-		if (fullpath[fullpath.length() - 1] != '/')
-			_reqData.fullFilepath += '/';
-		if (false == GetValidLocation().cgi_pass.GetIsSet())
-		{
-			if (false == CheckMultipartHeader(_reqData.contType))
-				throw 415;
-		}
-
-	}
-	else
-		throw 403;
-}
-
-void	Request::GetCompletePathGetRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
+void	Request::GetReqCompletePath(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
 {
 	if (true == loc.redirection.GetIsSet())
 	{
-		_reqData.answerCode = loc.redirection.GetValue().first;
 		_reqData.fullFilepath = loc.redirection.GetValue().second;
-		return ;
+
+		throw loc.redirection.GetValue().first;
 	}
 
 	std::string	fullpath = loc.root.GetIsSet() ? loc.root.GetValue() : serverConf.root.GetValue();
@@ -141,12 +109,21 @@ void	Request::GetCompletePathGetRequest(const t_config &serverConf, const t_loca
 		throw 500;
 	}
 	if (S_ISREG(st.st_mode))
-		_reqData.fullFilepath = fullpath;
+	{
+		bool	canExecCgi = (getType() == "GET" || getType() == "POST") && ShouldExecCgi(fullpath, loc);
+		if (getType() != "POST" || canExecCgi)
+			_reqData.fullFilepath = fullpath;
+		else
+			throw 403;
+	}
 	else if (S_ISDIR(st.st_mode))
 	{
 		if (fullpath[fullpath.length() - 1] != '/')
 		{
 			_reqData.fullFilepath = reqAskedFile + '/';
+			if (false == _reqData.query.empty())
+				_reqData.fullFilepath += '?' + _reqData.query;
+
 			throw 301;
 		}
 		std::string	index = loc.index.GetIsSet() ? loc.index.GetValue() : serverConf.index.GetValue();
@@ -155,15 +132,21 @@ void	Request::GetCompletePathGetRequest(const t_config &serverConf, const t_loca
 			std::string	indexpath = fullpath + index;
 			if (stat(indexpath.c_str(), &st) == 0 && S_ISREG(st.st_mode))
 			{
-				_reqData.fullFilepath = indexpath;
-				return ;
+				bool	canExecCgi = (getType() == "GET" || getType() == "POST") && ShouldExecCgi(indexpath, loc);
+				if (getType() == "GET" || canExecCgi)
+				{
+					_reqData.fullFilepath = indexpath;
+					return ;
+				}
 			}
 		}
-		if (true == loc.autoindex.GetValue())
+		if (getType() == "GET" && true == loc.autoindex.GetValue())
 		{
 			_reqData.fullFilepath = fullpath;
 			_reqData.autoindex = true;
 		}
+		else if (getType() == "POST" && true == loc.sendfile.GetValue())
+			_reqData.fullFilepath = fullpath;
 		else
 			throw 403;
 	}
@@ -277,20 +260,20 @@ void	Request::ReadLeftData()
 std::string Request::GetReqAnswerContentType(const std::string &filepath)
 {
 	const std::pair<std::string, std::string>	extensions[] = {
-		std::pair<std::string, std::string>(".png", "image/png"),
-		std::pair<std::string, std::string>(".jpg", "image/jpg"),
-		std::pair<std::string, std::string>(".ico", "image/x-icon"),
-		std::pair<std::string, std::string>(".css", "text/css"),
-		std::pair<std::string, std::string>(".js", "text/javascript"),
-		std::pair<std::string, std::string>(".woff", "text/woff"),
-		std::pair<std::string, std::string>(".woff2", "text/woff2"),
-		std::pair<std::string, std::string>(".html", "text/html")};
+		std::pair<std::string, std::string>("png", "image/png"),
+		std::pair<std::string, std::string>("jpg", "image/jpg"),
+		std::pair<std::string, std::string>("ico", "image/x-icon"),
+		std::pair<std::string, std::string>("css", "text/css"),
+		std::pair<std::string, std::string>("js", "text/javascript"),
+		std::pair<std::string, std::string>("woff", "text/woff"),
+		std::pair<std::string, std::string>("woff2", "text/woff2"),
+		std::pair<std::string, std::string>("html", "text/html")};
 
 	if (_reqData.autoindex)
 		return ("text/html");
 	else if (filepath.find('.') == std::string::npos)
 		return ("text/plain");
-	std::string	ext = filepath.substr(filepath.find_last_of('.'));
+	std::string	ext = filepath.substr(filepath.find_last_of('.') + 1);
 
 	for (size_t i = 0; i < sizeof(extensions) / sizeof(extensions[0]); i++)
 	{
@@ -301,7 +284,7 @@ std::string Request::GetReqAnswerContentType(const std::string &filepath)
 	return ("text/plain");
 }
 
-void	Request::SendErrorRequest(const int code)
+void	Request::SendSpecialRequest(const int code)
 {
 	std::string	body = "<!DOCTYPE html>\n<html>\n<body>\n\n<h1>" + to_string(code) + "</h1>\n\n</body>\n</html>";
 	std::string	contentType = "text/html";

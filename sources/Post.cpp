@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <vector>
 #include <iostream>
+#include <sys/stat.h>
 
 #include "Parser.hpp"
 #include "Request.hpp"
@@ -22,14 +23,26 @@ static std::vector<char *>	VecToTab(const std::vector<std::string> &vec)
 	return (tab);
 }
 
-static bool	ShouldExecCgi(const std::string s, const t_location loc)
+static bool	CheckMultipartExec(const std::string &path, const std::string &contType, const t_location &loc)
 {
-	if (s.find('.') == std::string::npos)
+	if (false == loc.sendfile.GetValue())
 		return (false);
-	if (0 != s.compare(s.find_last_of('.'), 4, ".php"))
+
+	struct stat	st;
+	if (stat((path).c_str(), &st) != 0 || false == S_ISDIR(st.st_mode))
 		return (false);
-	if (false == loc.cgi_pass.GetIsSet())
-		return (false);
+
+	std::string	cleanedType = contType.substr(0, contType.find(';'));
+
+	if (cleanedType.find(' ') != std::string::npos)
+		cleanedType.erase(cleanedType.find(' '));
+
+	for (size_t i = 0; i < cleanedType.size(); ++i)
+		cleanedType[i] = std::tolower(cleanedType[i]);
+
+	if (0 != cleanedType.compare("multipart/form-data"))
+		throw 415;
+
 	return (true);
 }
 
@@ -137,7 +150,7 @@ static std::string	CreateFile(const std::string &filename, std::stringstream &ss
 	return (curLine);
 }
 
-void	Request::Multipart(const std::string &boundary, const std::string &reqInBody)
+static void	ExecMultipart(const std::string &boundary, const std::string &reqInBody, const std::string &uploadDir)
 {
 	std::stringstream	ss(reqInBody);
 	std::string			curLine;
@@ -154,7 +167,7 @@ void	Request::Multipart(const std::string &boundary, const std::string &reqInBod
 			filename = ParseBoundaryHeader(ss);
 			if (filename.empty())
 				continue ;
-			filename.insert(0, _reqData.fullFilepath);
+			filename.insert(0, uploadDir);
 			curLine = CreateFile(filename, ss);
 			createdFile = true;
 		}
@@ -204,19 +217,16 @@ void	Request::Post(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
 
-	GetCompletePathPostRequest(server->getConfig(), GetValidLocation(), _reqData.wantedFile);
-	CheckRealPath(_reqData.fullFilepath);
-
 	ReadLeftData();
 
-	if (ShouldExecCgi(_reqData.fullFilepath, GetValidLocation()))
+	if (true == _reqData.execCgi)
 		reqAnswerBody = ExecCgi(server, getData());
-	else if (true == GetValidLocation().sendfile.GetValue())
+	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType, GetValidLocation()))
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType);
 		if (false == boundary.empty())
 		{
-			Multipart(boundary, getData());
+			ExecMultipart(boundary, getData(), _reqData.fullFilepath);
 			_reqData.answerCode = 201;
 		}
 		else

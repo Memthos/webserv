@@ -19,7 +19,7 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
-	_reqData = (t_reqData){0, 0, "", "", "", "", "", "", "", 200, false, false};
+	_reqData = (t_reqData){0, 0, "", "", "", "", "", "", "", 200, false, false, false};
 	return ;
 }
 
@@ -95,7 +95,7 @@ void	Request::exec()
 {
 	if (NULL == _requestFn)
 	{
-		SendErrorRequest(501);
+		SendSpecialRequest(501);
 		return ;
 	}
 	try
@@ -108,7 +108,7 @@ void	Request::exec()
 	}
 	catch(const int code)
 	{
-		SendErrorRequest(code);
+		SendSpecialRequest(code);
 		if (true == _reqData.closeConnection)
 			getClient().setStatus((CLIENT_DISCONNECTED));
 		else
@@ -256,6 +256,9 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 
 	if (CheckHiddenFile(_reqData.wantedFile))
 		throw 404;
+
+	GetReqCompletePath(server.getConfig(), GetValidLocation(), _reqData.wantedFile);
+	CheckRealPath(_reqData.fullFilepath);
 }
 
 std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)

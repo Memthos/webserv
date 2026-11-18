@@ -25,6 +25,7 @@ typedef struct s_reqData
 	std::string	fullFilepath;
 	int			answerCode;
 
+	bool		execCgi;
 	bool		autoindex;
 	bool		closeConnection;
 }	t_reqData;
@@ -51,23 +52,21 @@ class	Request
 		void				GetReqStartLine(std::string &input);
 		void				GetContentLength(const std::string &str);
 		std::string 		GetReqAnswerContentType(const std::string &filepath);
-		void				CheckRealPath(const std::string &str);
+		void				GetReqCompletePath(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile);
 
-		void				GetCompletePathGetRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile);
-		void				GetCompletePathPostRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile);
+		void				CheckRealPath(const std::string &str);
+		bool				ShouldExecCgi(const std::string &path, const t_location &loc);
 
 		bool				IsValidLocation(const t_location &location, std::string path);
 		bool				IsMethodAllowed(const t_location &loc, const std::string &method);
 		bool				IsBodyTooLarge(const std::string &contLen, const Server &server);
-		bool				CheckMultipartHeader(const std::string &str);
 
 		void				ReadLeftData();
 		std::string			GenerateAutoindexPage();
 		void				Redirection(Client *client, Server *server);
-		void				Multipart(const std::string &boundary, const std::string &reqInBody);
 
 		std::string			BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
-		void				SendErrorRequest(const int code);
+		void				SendSpecialRequest(const int code);
 		void				AddAdditionalHeaderFlags(std::string &header, const int code);
 		std::string			ExecCgi(Server *server, const std::string &reqInBody);
 

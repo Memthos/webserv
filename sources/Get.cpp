@@ -109,13 +109,12 @@ void	Request::Get(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
 
-	GetCompletePathGetRequest(server->getConfig(), GetValidLocation(), _reqData.wantedFile);
-	CheckRealPath(_reqData.fullFilepath);
-
 	if (-1 == access(_reqData.fullFilepath.c_str(), R_OK))
 		throw 403;
 
-	if (_reqData.autoindex)
+	if (_reqData.execCgi)
+		reqAnswerBody = ExecCgi(server, "");
+	else if (_reqData.autoindex)
 		reqAnswerBody = GenerateAutoindexPage();
 	else
 		reqAnswerBody = GetFileData(_reqData.fullFilepath);
