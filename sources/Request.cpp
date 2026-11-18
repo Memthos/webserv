@@ -164,6 +164,15 @@ static void	HostHeaderCheck(std::string &line, t_reqData &reqData, const Server 
 	}
 }
 
+static bool	CheckHiddenFile(const std::string &str)
+{
+	std::string	filename = str.find('/') != std::string::npos ? str.substr(str.find_last_of('/') + 1) : str;
+
+	if (filename[0] == '.')
+		return (true);
+	return (false);
+}
+
 static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData, std::string &reqBody)
 {
 	if (!std::getline(ss, line))
@@ -233,6 +242,9 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		_reqData.closeConnection = true;
 		throw 413;
 	}
+
+	if (CheckHiddenFile(_reqData.wantedFile))
+		throw 404;
 
 	GetReqAnswerParams(server.getConfig(), GetValidLocation(), _reqData.wantedFile);
 }
