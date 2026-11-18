@@ -150,12 +150,13 @@ static std::string	CreateFile(const std::string &filename, std::stringstream &ss
 	return (curLine);
 }
 
-static void	ExecMultipart(const std::string &boundary, const std::string &reqInBody, const std::string &uploadDir)
+static std::vector<std::string>	ExecMultipart(const std::string &boundary, const std::string &reqInBody, const std::string &uploadDir)
 {
-	std::stringstream	ss(reqInBody);
-	std::string			curLine;
-	std::string			filename;
-	bool				createdFile = false;
+	std::stringstream			ss(reqInBody);
+	std::string					curLine;
+	std::string					filename;
+	bool						createdFile = false;
+	std::vector<std::string>	files;
 
 	while (std::getline(ss, curLine))
 	{
@@ -170,14 +171,15 @@ static void	ExecMultipart(const std::string &boundary, const std::string &reqInB
 			filename.insert(0, uploadDir);
 			curLine = CreateFile(filename, ss);
 			createdFile = true;
+			files.push_back(filename);
 		}
 		else if (0 == curLine.compare("--" + boundary + "--"))
 			break ;
 	}
 	if (0 != curLine.compare("--" + boundary + "--") || false == createdFile)
-	{
 		throw 400;
-	}
+
+	return (files);
 }
 
 std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
@@ -226,7 +228,15 @@ void	Request::Post(Client *client, Server *server)
 		std::string	boundary = GetBoundaryName(_reqData.contType);
 		if (false == boundary.empty())
 		{
-			ExecMultipart(boundary, getData(), _reqData.fullFilepath);
+			std::vector<std::string>	files = ExecMultipart(boundary, getData(), _reqData.fullFilepath);
+
+			if (files.size() == 1)
+				_reqData.fullFilepath = files[0];
+			else
+			{
+				for (size_t i = 0; i < files.size(); ++i)
+					reqAnswerBody += files[i] = '\n';
+			}
 			_reqData.answerCode = 201;
 		}
 		else

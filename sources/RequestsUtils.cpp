@@ -307,7 +307,7 @@ void	Request::SendSpecialRequest(const int code)
 	getServer().Send(getClient(), dataToSend);
 }
 
-void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
+void	Request::AddAdditionalHeaderFlags(std::string &header, const int code, const std::string &body)
 {
 	if (code == 405)
 	{
@@ -320,6 +320,6 @@ void	Request::AddAdditionalHeaderFlags(std::string &header, const int code)
 	}
 	if (true == _reqData.closeConnection)
 		header.append("Connection: close\r\n");
-	if (code >= 300 && code < 400)
+	if ((code >= 300 && code < 400) || (code == 201 && true == body.empty()))
 		header.append("Location: " + _reqData.fullFilepath + "\r\n");
 }

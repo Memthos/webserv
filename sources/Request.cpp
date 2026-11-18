@@ -266,7 +266,7 @@ std::string	Request::BuildRequest(const std::string &body, const std::string &co
 	std::string	header = "HTTP/1.1 " + to_string(retCode) + " \r\n";
 	header.append("Content-Type: " + contentType + "\r\n");
 	header.append("Content-Length: " + to_string(body.length()) + "\r\n");
-	AddAdditionalHeaderFlags(header, retCode);
+	AddAdditionalHeaderFlags(header, retCode, body);
 	header.append("\r\n");
 
 	header.append(body);

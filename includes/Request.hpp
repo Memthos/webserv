@@ -67,7 +67,7 @@ class	Request
 
 		std::string			BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
 		void				SendSpecialRequest(const int code);
-		void				AddAdditionalHeaderFlags(std::string &header, const int code);
+		void				AddAdditionalHeaderFlags(std::string &header, const int code, const std::string &body);
 		std::string			ExecCgi(Server *server, const std::string &reqInBody);
 
 	public:
