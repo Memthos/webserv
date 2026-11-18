@@ -8,6 +8,8 @@
 //   ?empty=1         print nothing at all (test invalid CGI output, expect 502/500)
 //   ?fail=1          exit with code 1 and no output (test failed CGI)
 //   ?header=1        add a custom header X-Test: from-php
+//   ?big=N           output exactly N bytes of plain text (large output / chunked response)
+//   ?cookie=1        send Set-Cookie: session=abc123 (HttpOnly); ?cookie=clear expires it
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'UNKNOWN';
 
@@ -19,6 +21,19 @@ if (isset($_GET['fail'])) {
 }
 if (isset($_GET['sleep'])) {
     sleep((int) $_GET['sleep']);
+}
+
+if (isset($_GET['big'])) {
+    header('Content-Type: text/plain');
+    for ($n = (int) $_GET['big']; $n > 0; $n -= 8192) {
+        echo str_repeat('x', min($n, 8192));
+    }
+    exit(0);
+}
+if (isset($_GET['cookie'])) {
+    header($_GET['cookie'] === 'clear'
+        ? 'Set-Cookie: session=; Path=/; Max-Age=0'
+        : 'Set-Cookie: session=abc123; Path=/; HttpOnly');
 }
 
 $allowed = ['GET', 'POST', 'DELETE'];
