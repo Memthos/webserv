@@ -30,6 +30,7 @@ int	main(int ac, char **av)
 	catch (std::exception &e)
 	{
 		std::cerr << "Error: " << e.what() << std::endl;
+		Manager::killServers();
 	}
 	return (SUCCESS);
 }
