@@ -1,5 +1,6 @@
 #include <sstream>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "Request.hpp"
 #include "Server.hpp"
@@ -86,7 +87,10 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 	else if (S_ISDIR(st.st_mode))
 	{
 		if (fullpath[fullpath.length() - 1] != '/')
-			fullpath += '/';
+		{
+			_reqData.fullFilepath = fullpath + '/';
+			throw 301;
+		}
 		std::string	index = loc.index.GetIsSet() ? loc.index.GetValue() : serverConf.index.GetValue();
 		if (false == index.empty())
 		{
@@ -158,10 +162,13 @@ bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
 
 void	Request::ReadLeftData()
 {
-	ssize_t	bytesToRead;
-	std::stringstream	ss(_reqData.contLen);
+	ssize_t	bytesToRead = 0;
 
-	ss >> bytesToRead;
+	if (false == _reqData.contLen.empty())
+	{
+		std::stringstream	ss(_reqData.contLen);
+		ss >> bytesToRead;
+	}
 
 	if (_reqData._reqStartSize - _reqData._reqHeaderSize >= bytesToRead)
 		return ;
@@ -211,8 +218,14 @@ void	Request::SendErrorRequest(const int code)
 
 	if (it != getServer().getConfig().error_page.GetValue().end())
 	{
-		body = GetFileData(!GetValidLocation().root.GetValue().empty() ? GetValidLocation().root.GetValue() : getServer().getConfig().root.GetValue() + it->second);
-		contentType = GetReqAnswerContentType(it->second);
+		std::string	fullpath = getServer().getConfig().root.GetValue();
+		fullpath.insert(0, it->second);
+
+		if (0 == access(fullpath.c_str(), F_OK|R_OK))
+		{
+			body = GetFileData(fullpath);
+			contentType = GetReqAnswerContentType(it->second);
+		}
 	}
 
 	std::string	dataToSend = BuildRequest(body, contentType, code);
