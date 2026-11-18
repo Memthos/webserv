@@ -65,6 +65,25 @@ void	Request::GetContentLength(const std::string &str)
 	}
 }
 
+bool	Request::CheckMultipartHeader(const std::string &str)
+{
+	if (str.find(';') == std::string::npos)
+		return (false);
+
+	std::string	paramName = str.substr(0, str.find(';'));
+
+	if (paramName.find(' ') != std::string::npos)
+		paramName.erase(paramName.find(' ') + 1);
+
+	for (size_t i = 0; i < paramName.size(); ++i)
+		paramName[i] = std::tolower(paramName[i]);
+
+	std::cout << "COUCOU" << std::endl;
+	if (0 != paramName.compare("multipart/form-data"))
+		return (false);
+	return (true);
+}
+
 void	Request::GetCompletePathPostRequest(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile)
 {
 	std::string	fullpath = loc.root.GetIsSet() ? loc.root.GetValue() : serverConf.root.GetValue();
@@ -89,6 +108,12 @@ void	Request::GetCompletePathPostRequest(const t_config &serverConf, const t_loc
 	{
 		if (fullpath[fullpath.length() - 1] != '/')
 			_reqData.fullFilepath += '/';
+		if (false == GetValidLocation().cgi_pass.GetIsSet())
+		{
+			if (false == CheckMultipartHeader(_reqData.contType))
+				throw 415;
+		}
+
 	}
 	else
 		throw 403;

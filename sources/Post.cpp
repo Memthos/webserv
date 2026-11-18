@@ -37,8 +37,14 @@ static std::string	GetBoundaryName(const std::string &reqData)
 {
 	std::string	boundary;
 
-	if (0 == reqData.compare(0, 30, "multipart/form-data; boundary="))
-		boundary = reqData.substr(30);
+	if (reqData.find("boundary=\"") == std::string::npos)
+		return ("");
+	boundary = reqData.substr(reqData.find("boundary=\"") + 10);
+
+	if (boundary.find('\"') == std::string::npos)
+		return ("");
+	boundary.erase(boundary.find('\"'));
+
 	return (boundary);
 }
 

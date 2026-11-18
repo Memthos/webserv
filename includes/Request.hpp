@@ -59,6 +59,7 @@ class	Request
 		bool				IsValidLocation(const t_location &location, std::string path);
 		bool				IsMethodAllowed(const t_location &loc, const std::string &method);
 		bool				IsBodyTooLarge(const std::string &contLen, const Server &server);
+		bool				CheckMultipartHeader(const std::string &str);
 
 		void				ReadLeftData();
 		std::string			GenerateAutoindexPage();

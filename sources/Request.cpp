@@ -201,7 +201,6 @@ static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &req
 
 void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 {
-	std::cout << data << std::endl;
 	std::stringstream	ss(data);
 	std::string			curLine;
 
