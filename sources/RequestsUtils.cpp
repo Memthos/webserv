@@ -42,19 +42,21 @@ void	Request::GetReqStartLine(std::string &input)
 
 void	Request::GetContentLength(const std::string &str)
 {
-	std::string	data;
 	std::stringstream	ss(str);
 
-	if (ss >> data)
+	if (ss >> _reqData.contLen)
 	{
-		std::string	tmp;
-		ss >> tmp;
-		if (tmp != "\0" || false == ss.eof())
+		std::string	eofLine;
+		ss >> eofLine;
+		if (eofLine != "\0" || false == ss.eof())
 		{
 			_reqData.closeConnection = true;
 			throw 400;
 		}
-		_reqData.contLen = data;
+		size_t	value;
+		std::stringstream	tmp(_reqData.contLen);
+		if (!(tmp >> value))
+			throw 400;
 	}
 	else
 	{
@@ -73,7 +75,7 @@ void	Request::GetReqAnswerParams(const t_config &serverConf, const t_location &l
 	}
 
 	std::string	fullpath = loc.root.GetIsSet() ? loc.root.GetValue() : serverConf.root.GetValue();
-	fullpath.append(reqAskedFile.size() > 0 && reqAskedFile[0] == '/' ? reqAskedFile : '/' + reqAskedFile);
+	fullpath.append(reqAskedFile);
 
 	struct stat	st;
 	if (stat((fullpath).c_str(), &st) != 0)

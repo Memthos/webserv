@@ -19,6 +19,7 @@ typedef struct s_reqData
 
 	std::string	contType;
 	std::string	contLen;
+	std::string	transEncod;
 	std::string	contTrans;
 
 	std::string	fullFilepath;

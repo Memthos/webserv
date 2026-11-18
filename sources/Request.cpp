@@ -19,7 +19,7 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
-	_reqData = (t_reqData){0, 0, "", "", "", "", "", "", 200, false, false};
+	_reqData = (t_reqData){0, 0, "", "", "", "", "", "", "", 200, false, false};
 	return ;
 }
 
@@ -232,6 +232,8 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	FormateLine(ss, curLine, _reqData, _data);
 	HostHeaderCheck(curLine, _reqData, server);
 
+	std::vector<std::string>	viewedParams;
+
 	while (FormateLine(ss, curLine, _reqData, _data))
 	{
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
@@ -254,6 +256,17 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
+
+	if (false == _reqData.contLen.empty() && false == _reqData.transEncod.empty())
+	{
+		_reqData.closeConnection = true;
+		throw 400;
+	}
+	else if (getType() == "POST" && true == _reqData.contLen.empty() && true == _reqData.transEncod.empty())
+	{
+		_reqData.closeConnection = true;
+		throw 411;
+	}
 
 	if (IsBodyTooLarge(_reqData.contLen, server))
 	{

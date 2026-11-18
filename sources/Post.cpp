@@ -198,12 +198,6 @@ void	Request::Post(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
 
-	if (true == _reqData.contLen.empty())
-	{
-		_reqData.closeConnection = true;
-		throw 411;
-	}
-
 	ReadLeftData();
 
 	if (ShouldExecCgi(_reqData.fullFilepath, GetValidLocation()))
