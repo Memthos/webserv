@@ -369,12 +369,18 @@ static t_config	ParseConfig(std::ifstream &file, size_t &line_nb)
 	throw ConfigError("Couldn't create server section");
 }
 
-void	CheckConfig(const t_config &config)
+void	CheckConfig(const t_config &config, std::vector<t_config> &configs)
 {
 	if (false == config.listen.GetIsSet())
 		throw ConfigError("Listen isn't set in one of the configs");
 	else if (false == config.root.GetIsSet())
 		throw ConfigError("Root isn't set in one of the configs at server level");
+
+	for (size_t i = 0; i < configs.size(); ++i)
+	{
+		if (config.listen.GetValue() == configs.at(i).listen.GetValue())
+			throw ConfigError("Duplicate listen ports in configs");
+	}
 
 	for (size_t i = 0; i < config.locations.size(); i++)
 	{
@@ -406,7 +412,7 @@ std::vector<t_config>	Parser(const std::string &config_name)
 		{
 			t_config	conf = ParseConfig(file, line_nb);
 
-			CheckConfig(conf);
+			CheckConfig(conf, configs);
 			configs.push_back(conf);
 		}
 		else
