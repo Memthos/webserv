@@ -4,13 +4,13 @@
 # include <exception>
 # include <string>
 
-class ConfigError : public std::exception
+class Exception : public std::exception
 {
 	private:
 		std::string	_error;
 	public:
-		ConfigError(const std::string &str);
-		~ConfigError() throw();
+		Exception(const std::string &str);
+		~Exception() throw();
 		const char*	what() const throw();
 };
 
