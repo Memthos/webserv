@@ -4,7 +4,7 @@
 # include <exception>
 # include <string>
 
-# define Exception(msg) (__Exception(__FILE__": "msg))
+# define Exception(msg) (__Exception(std::string(__FILE__": ") + msg))
 
 class __Exception : public std::exception
 {
