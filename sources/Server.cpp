@@ -128,9 +128,9 @@ void	Server::update()
 			uint32		errsize = sizeof(err);
 
 			if (getsockopt(curClient.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
-				SERVER_ERROR("failed to retrieve error for " << curClient);
+				ERROR("failed to retrieve error for " << curClient);
 			else
-				SERVER_ERROR("an error occurred");
+				ERROR("an error occurred");
 			curClient.setStatus(CLIENT_DISCONNECTED);
 		}
 		if (pollfdIt->revents & (POLLHUP | POLLNVAL))
@@ -165,7 +165,7 @@ status	Server::AcceptClient()
 	socket = accept(_socket, (sockaddr *)&sin, &size);
 	if (INVALID_SOCKET == socket)
 	{
-		SERVER_ERROR("failed to accept new client");
+		ERROR("failed to accept new client");
 		return (FAILURE);
 	}
 
@@ -194,7 +194,7 @@ size_t	Server::updateCGIs()
 		if (curTime > curCGI.getStartTime() + curCGI.timeout)
 		{
 			if (INVALID_PID == kill(curCGI.getPid(), SIGTERM))
-				SERVER_ERROR("Failed to kill" << curCGI);
+				ERROR("Failed to kill" << curCGI);
 			std::cout << "Server: " << curCGI << " timedout" << std::endl;
 
 			std::map<int, CGI>::iterator nextIt = cgiIt;
@@ -228,7 +228,7 @@ bool	Server::Receive(Client &client)
 	_lastReceivedBytes = recv(client.getSocket(), (void *)data.c_str(), BUFFER_SIZE, 0);
 	if (INVALID_SOCKET == _lastReceivedBytes)
 	{
-		SERVER_ERROR("failed to receive data from " << client);
+		ERROR("failed to receive data from " << client);
 		client.setStatus(CLIENT_DISCONNECTED);
 		return (false);
 	}

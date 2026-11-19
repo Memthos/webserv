@@ -18,7 +18,7 @@
 
 # define BUFFER_SIZE 1024
 
-# define SERVER_ERROR(msg) (std::cout << "Server(l:" << __LINE__ << "): " << msg <<": " << strerror(errno) << std::endl)
+# define ERROR(msg) (std::cerr << __FILE__"(l:" << __LINE__ << "): " << msg << ": " << strerror(errno) << std::endl)
 
 class Server : public IDevice
 {
