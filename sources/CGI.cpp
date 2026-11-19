@@ -114,75 +114,73 @@ std::string CGI::ReadOutput()
 	return (data);
 }
 
-int	CGI::Exec(char * const *cgiArgs, char * const *cgiEnvp)
+void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
 {
 	int		input_pipe[2];
 	int		output_pipe[2];
 
 	if (!cgiArgs || !cgiArgs[0])
-		return (FAILURE);
+		return ;
 	if (0 != access(cgiArgs[0], F_OK))
-	{
-		std::cerr << "CGI: Error: '" << cgiArgs[0] << "' not found" << std::endl;
-		return (FAILURE);
-	}
+		throw Exception("CGI executable file not found");
 	if (0 != access(cgiArgs[0], X_OK))
-	{
-		std::cerr << "CGI: Error: cannot execute '" << cgiArgs[0] << "'" << std::endl;
-		return (FAILURE);
-	}
+		throw Exception("cannot execute CGI file");
 	if (-1 == pipe(input_pipe))
-	{
-		std::cerr << "CGI: Error: failed to create pipe: " << strerror(errno) << std::endl;
-		return (FAILURE);
-	}
+		throw Exception("failed to create input pipe");
 	if (-1 == pipe(output_pipe))
 	{
-		std::cerr << "CGI: Error: failed to create pipe: " << strerror(errno) << std::endl;
 		close(input_pipe[0]);
 		close(input_pipe[1]);
-		return (FAILURE);
+		throw Exception("failed to create output pipe");
 	}
 
 	int	pid = fork();
 	if (INVALID_PID == pid)
 	{
-		std::cerr << "CGI: Error: " << strerror(errno) << std::endl;
 		close(input_pipe[0]);
 		close(input_pipe[1]);
 		close(output_pipe[0]);
 		close(output_pipe[1]);
-		return (FAILURE);
+		throw Exception("failed to fork process");
 	}
 	if (0 == pid)
 	{
 		if (-1 == dup2(input_pipe[1], STDIN_FILENO))
 		{
-			std::cerr << "CGI: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
+			close(input_pipe[0]);
+			close(input_pipe[1]);
+			close(output_pipe[0]);
+			close(output_pipe[1]);
 			_server->Stop();
-			return (INVALID_PID);
+			throw Exception("failed stdin dup2");
 		}
 		close(input_pipe[0]);
 		close(input_pipe[1]);
 		if (-1 == dup2(output_pipe[1], STDOUT_FILENO))
 		{
-			std::cerr << "CGI: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
+			close(input_pipe[0]);
+			close(input_pipe[1]);
+			close(output_pipe[0]);
+			close(output_pipe[1]);
 			_server->Stop();
-			return (INVALID_PID);
+			throw Exception("failed stdout dup2");
 		}
 		close(output_pipe[0]);
 		close(output_pipe[1]);
 		_server->Stop();
 		execve(cgiArgs[0], cgiArgs, cgiEnvp);
-		std::cerr << "CGI: Error: failed to run: '" << cgiArgs[0] << "': " << strerror(errno) << std::endl;
-		return (INVALID_PID);
+		close(input_pipe[0]);
+		close(input_pipe[1]);
+		close(output_pipe[0]);
+		close(output_pipe[1]);
+		throw Exception("could not execute CGI");
 	}
 	_pid = pid;
 	_inputfd = input_pipe[1];
 	_outputfd = output_pipe[0];
 	close(input_pipe[0]);
 	close(output_pipe[1]);
-	return (pid);
+	return ;
 }
 
 std::ostream	&operator<<(std::ostream &os, const CGI &cgi)

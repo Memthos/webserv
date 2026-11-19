@@ -32,7 +32,7 @@ class	CGI
 
 		status		WriteInput(const std::string &data);
 		std::string	ReadOutput();
-		pid_t		Exec(char * const *cgiArgs, char * const *cgiEnvp);
+		void		exec(char * const *cgiArgs, char * const *cgiEnvp);
 };
 
 std::ostream	&operator<<(std::ostream &os, const CGI &cgi);
