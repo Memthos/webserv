@@ -169,10 +169,6 @@ void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
 		close(output_pipe[1]);
 		_server->Stop();
 		execve(cgiArgs[0], cgiArgs, cgiEnvp);
-		close(input_pipe[0]);
-		close(input_pipe[1]);
-		close(output_pipe[0]);
-		close(output_pipe[1]);
 		throw Exception("could not execute CGI");
 	}
 	_pid = pid;
