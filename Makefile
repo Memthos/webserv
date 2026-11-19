@@ -4,7 +4,7 @@ CXXFLAGS = -Wall -Wextra -Werror -std=c++98 -g
 INCLUDES = includes/
 
 VPATH = sources
-SOURCES = main.cpp Manager.cpp Server.cpp Client.cpp Parser.cpp Exceptions.cpp CGI.cpp Signal.cpp utils.cpp \
+SOURCES = main.cpp Manager.cpp Server.cpp Client.cpp Parser.cpp Exception.cpp CGI.cpp Signal.cpp utils.cpp \
 			Request.cpp RequestsUtils.cpp Get.cpp Post.cpp Delete.cpp Redirection.cpp
 
 OBJDIR = objs/

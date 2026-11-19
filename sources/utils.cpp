@@ -1,7 +1,7 @@
 #include <sstream>
 #include <fstream>
 
-#include "Exceptions.hpp"
+#include "Exception.hpp"
 #include "utils.hpp"
 
 std::string	iptos(uint32	addr)
@@ -31,17 +31,17 @@ uint32		stoip(std::string addr, const size_t &line_nb)
 	char	delim;
 
 	if (true == addr.empty() || addr.find_first_not_of("0123456789.") != std::string::npos)
-		throw ConfigError("Invalid character at line: " + to_string(line_nb));
+		throw Exception("Invalid character at line: " + to_string(line_nb));
 	if (ss >> a >> delim >> b >> delim >> c >> delim >> d)
 	{
 		if (a > 255 || b > 255 || c > 255)
-			throw ConfigError("Overflow at line: " + to_string(line_nb));
+			throw Exception("Overflow at line: " + to_string(line_nb));
 		else if (false == ss.eof())
-			throw ConfigError("Error at end of line: " + to_string(line_nb));
+			throw Exception("Error at end of line: " + to_string(line_nb));
 		ip = a << 24 | b << 16 | c << 8 | d;
 		return (ip);
 	}
-	throw ConfigError("Overflow at line: " + to_string(line_nb));
+	throw Exception("Overflow at line: " + to_string(line_nb));
 
 }
 
