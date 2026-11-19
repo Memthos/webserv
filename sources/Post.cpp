@@ -182,7 +182,7 @@ static std::vector<std::string>	ExecMultipart(const std::string &boundary, const
 	return (files);
 }
 
-std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
+std::string	Request::ExecCGI(Server *server, const std::string &reqInBody)
 {
 	if (-1 == access(_reqData.fullFilepath.c_str(), X_OK))
 		throw 403;
@@ -207,7 +207,7 @@ std::string	Request::ExecCgi(Server *server, const std::string &reqInBody)
 	std::vector<char *>	cgiEnvpTab = VecToTab(cgiEnvpVec);
 
 
-	Cgi	cgi(*server);
+	CGI	cgi(*server);
 	cgi.Exec(cgiArgsTab.data(), cgiEnvpTab.data());
 	cgi.WriteInput(reqInBody);
 	std::string	reqAnswerBody = cgi.ReadOutput();
@@ -221,8 +221,8 @@ void	Request::Post(Client *client, Server *server)
 
 	ReadLeftData();
 
-	if (true == _reqData.execCgi)
-		reqAnswerBody = ExecCgi(server, getData());
+	if (true == _reqData.execCGI)
+		reqAnswerBody = ExecCGI(server, getData());
 	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType, GetValidLocation()))
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType);

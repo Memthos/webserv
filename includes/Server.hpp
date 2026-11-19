@@ -13,7 +13,7 @@
 # include "Parser.hpp"
 # include "Client.hpp"
 # include "Request.hpp"
-# include "Cgi.hpp"
+# include "CGI.hpp"
 
 # define BUFFER_SIZE 1024
 
@@ -25,12 +25,12 @@ class Server : public IDevice
 		t_config	_config;
 
 		std::map<int, Client>	_clients;
-		std::map<int, Cgi>		_cgis;
+		std::map<int, CGI>		_cgis;
 		std::vector<pollfd>		_pollfds;
 		ssize_t					_lastReceivedBytes;
 
 		status		AcceptClient();
-		size_t		updateCgis();
+		size_t		updateCGIs();
 		bool		FinishedReceiveHeader(const std::string str);
 
 	public:
@@ -52,7 +52,7 @@ class Server : public IDevice
 		ssize_t			getLastReceivedBytes() const;
 
 		const std::map<int, Client>	&getClients() const;
-		const std::map<int, Cgi>	&getCgis() const;
+		const std::map<int, CGI>	&getCGIs() const;
 		const std::vector<pollfd>	&getPollfds() const;
 
 		class ServerErrorException : public std::exception

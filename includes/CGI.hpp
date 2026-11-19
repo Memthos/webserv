@@ -8,7 +8,7 @@
 
 class	Server;
 
-class	Cgi
+class	CGI
 {
 	private:
 		int				_pid;
@@ -17,11 +17,11 @@ class	Cgi
 		Server			*_server;
 		time_t			_startTime;
 	public:
-		Cgi();
-		Cgi(Server &serv);
-		Cgi(const Cgi &other);
-		Cgi	&operator=(const Cgi &other);
-		~Cgi();
+		CGI();
+		CGI(Server &serv);
+		CGI(const CGI &other);
+		CGI	&operator=(const CGI &other);
+		~CGI();
 
 		const static time_t	timeout;
 
@@ -35,6 +35,6 @@ class	Cgi
 		pid_t		Exec(char * const *cgiArgs, char * const *cgiEnvp);
 };
 
-std::ostream	&operator<<(std::ostream &os, const Cgi &cgi);
+std::ostream	&operator<<(std::ostream &os, const CGI &cgi);
 
 #endif

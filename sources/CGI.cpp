@@ -2,12 +2,12 @@
 #include <cstring>
 #include <iostream>
 
-#include "Cgi.hpp"
+#include "CGI.hpp"
 #include "Server.hpp"
 
-const time_t	Cgi::timeout = 3;
+const time_t	CGI::timeout = 3;
 
-Cgi::Cgi()
+CGI::CGI()
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
@@ -15,7 +15,7 @@ Cgi::Cgi()
 	_startTime = time(NULL);
 }
 
-Cgi::Cgi(Server &serv)
+CGI::CGI(Server &serv)
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
@@ -24,7 +24,7 @@ Cgi::Cgi(Server &serv)
 	return ;
 }
 
-Cgi::Cgi(const Cgi &other)
+CGI::CGI(const CGI &other)
 {
 	if (this != &other)
 	{
@@ -37,7 +37,7 @@ Cgi::Cgi(const Cgi &other)
 	return ;
 }
 
-Cgi	&Cgi::operator=(const Cgi &other)
+CGI	&CGI::operator=(const CGI &other)
 {
 	if (this != &other)
 	{
@@ -50,7 +50,7 @@ Cgi	&Cgi::operator=(const Cgi &other)
 	return (*this);
 }
 
-Cgi::~Cgi()
+CGI::~CGI()
 {
 	close(_inputfd);
 	close(_outputfd);
@@ -59,39 +59,39 @@ Cgi::~Cgi()
 	return ;
 }
 
-int	Cgi::getPid() const
+int	CGI::getPid() const
 {
 	return (_pid);
 }
 
-const Server	&Cgi::getServer() const
+const Server	&CGI::getServer() const
 {
 	return (*_server);
 }
 
-time_t			Cgi::getStartTime() const
+time_t			CGI::getStartTime() const
 {
 	return (_startTime);
 }
 
-time_t			Cgi::getTimeout() const
+time_t			CGI::getTimeout() const
 {
 	return (timeout);
 }
 
-status	Cgi::WriteInput(const std::string &data)
+status	CGI::WriteInput(const std::string &data)
 {
 	if (INVALID_PID == _pid || -1 == _inputfd)
 		return (FAILURE);
 	if (-1 == write(_inputfd, data.c_str(), data.length()))
 	{
-		std::cerr << "Cgi: Error: failed to send data to input fd: " << strerror(errno) << std::endl;
+		std::cerr << "CGI: Error: failed to send data to input fd: " << strerror(errno) << std::endl;
 		return (FAILURE);
 	}
 	return (SUCCESS);
 }
 
-std::string Cgi::ReadOutput()
+std::string CGI::ReadOutput()
 {
 	const size_t	buffer_size = 1024;
 	char			buffer[buffer_size];
@@ -104,7 +104,7 @@ std::string Cgi::ReadOutput()
 		int status = read(_outputfd, buffer, buffer_size);
 		if (-1 == status)
 		{
-			std::cerr << "Cgi: Error: failed to read ouput fd: " << strerror(errno) << std::endl;
+			std::cerr << "CGI: Error: failed to read ouput fd: " << strerror(errno) << std::endl;
 			return (data);
 		}
 		if (0 == status)
@@ -114,7 +114,7 @@ std::string Cgi::ReadOutput()
 	return (data);
 }
 
-int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
+int	CGI::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 {
 	int		input_pipe[2];
 	int		output_pipe[2];
@@ -123,22 +123,22 @@ int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 		return (FAILURE);
 	if (0 != access(cgiArgs[0], F_OK))
 	{
-		std::cerr << "Cgi: Error: '" << cgiArgs[0] << "' not found" << std::endl;
+		std::cerr << "CGI: Error: '" << cgiArgs[0] << "' not found" << std::endl;
 		return (FAILURE);
 	}
 	if (0 != access(cgiArgs[0], X_OK))
 	{
-		std::cerr << "Cgi: Error: cannot execute '" << cgiArgs[0] << "'" << std::endl;
+		std::cerr << "CGI: Error: cannot execute '" << cgiArgs[0] << "'" << std::endl;
 		return (FAILURE);
 	}
 	if (-1 == pipe(input_pipe))
 	{
-		std::cerr << "Cgi: Error: failed to create pipe: " << strerror(errno) << std::endl;
+		std::cerr << "CGI: Error: failed to create pipe: " << strerror(errno) << std::endl;
 		return (FAILURE);
 	}
 	if (-1 == pipe(output_pipe))
 	{
-		std::cerr << "Cgi: Error: failed to create pipe: " << strerror(errno) << std::endl;
+		std::cerr << "CGI: Error: failed to create pipe: " << strerror(errno) << std::endl;
 		close(input_pipe[0]);
 		close(input_pipe[1]);
 		return (FAILURE);
@@ -147,7 +147,7 @@ int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 	int	pid = fork();
 	if (INVALID_PID == pid)
 	{
-		std::cerr << "Cgi: Error: " << strerror(errno) << std::endl;
+		std::cerr << "CGI: Error: " << strerror(errno) << std::endl;
 		close(input_pipe[0]);
 		close(input_pipe[1]);
 		close(output_pipe[0]);
@@ -158,7 +158,7 @@ int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 	{
 		if (-1 == dup2(input_pipe[1], STDIN_FILENO))
 		{
-			std::cerr << "Cgi: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
+			std::cerr << "CGI: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
 			_server->Stop();
 			return (INVALID_PID);
 		}
@@ -166,7 +166,7 @@ int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 		close(input_pipe[1]);
 		if (-1 == dup2(output_pipe[1], STDOUT_FILENO))
 		{
-			std::cerr << "Cgi: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
+			std::cerr << "CGI: Error: failed to dup2 STDIN: " << strerror(errno) << std::endl;
 			_server->Stop();
 			return (INVALID_PID);
 		}
@@ -174,7 +174,7 @@ int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 		close(output_pipe[1]);
 		_server->Stop();
 		execve(cgiArgs[0], cgiArgs, cgiEnvp);
-		std::cerr << "Cgi: Error: failed to run: '" << cgiArgs[0] << "': " << strerror(errno) << std::endl;
+		std::cerr << "CGI: Error: failed to run: '" << cgiArgs[0] << "': " << strerror(errno) << std::endl;
 		return (INVALID_PID);
 	}
 	_pid = pid;
@@ -185,8 +185,8 @@ int	Cgi::Exec(char * const *cgiArgs, char * const *cgiEnvp)
 	return (pid);
 }
 
-std::ostream	&operator<<(std::ostream &os, const Cgi &cgi)
+std::ostream	&operator<<(std::ostream &os, const CGI &cgi)
 {
-	os << "Cgi: { pid: " << cgi.getPid() << "}";
+	os << "CGI: { pid: " << cgi.getPid() << "}";
 	return (os);
 }

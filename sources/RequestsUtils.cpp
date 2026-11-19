@@ -65,7 +65,7 @@ void	Request::GetContentLength(const std::string &str)
 	}
 }
 
-bool	Request::ShouldExecCgi(const std::string &path, const t_location &loc)
+bool	Request::ShouldExecCGI(const std::string &path, const t_location &loc)
 {
 	if (false == loc.cgi_pass.GetIsSet())
 		return (false);
@@ -83,7 +83,7 @@ bool	Request::ShouldExecCgi(const std::string &path, const t_location &loc)
 	if (-1 == access(path.c_str(), R_OK))
 		return (false);
 
-	_reqData.execCgi = true;
+	_reqData.execCGI = true;
 	return (true);
 }
 
@@ -110,8 +110,8 @@ void	Request::GetReqCompletePath(const t_config &serverConf, const t_location &l
 	}
 	if (S_ISREG(st.st_mode))
 	{
-		bool	canExecCgi = (getType() == "GET" || getType() == "POST") && ShouldExecCgi(fullpath, loc);
-		if (getType() != "POST" || canExecCgi)
+		bool	canExecCGI = (getType() == "GET" || getType() == "POST") && ShouldExecCGI(fullpath, loc);
+		if (getType() != "POST" || canExecCGI)
 			_reqData.fullFilepath = fullpath;
 		else
 			throw 403;
@@ -132,8 +132,8 @@ void	Request::GetReqCompletePath(const t_config &serverConf, const t_location &l
 			std::string	indexpath = fullpath + index;
 			if (stat(indexpath.c_str(), &st) == 0 && S_ISREG(st.st_mode))
 			{
-				bool	canExecCgi = (getType() == "GET" || getType() == "POST") && ShouldExecCgi(indexpath, loc);
-				if (getType() == "GET" || canExecCgi)
+				bool	canExecCGI = (getType() == "GET" || getType() == "POST") && ShouldExecCGI(indexpath, loc);
+				if (getType() == "GET" || canExecCGI)
 				{
 					_reqData.fullFilepath = indexpath;
 					return ;

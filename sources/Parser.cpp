@@ -186,7 +186,7 @@ static void	SendfileHandler(t_location &location, const std::vector<std::string>
 	location.sendfile.SetValue(formattedLine.at(1) == "on" ? true : false);
 }
 
-static void	CgiPassHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
+static void	CGIPassHandler(t_location &location, const std::vector<std::string> &formattedLine, const size_t line_nb)
 {
 	if (location.cgi_pass.GetIsSet())
 		throw ConfigError("Duplicate parameter for cgi_pass at line: " + to_string(line_nb));
@@ -291,7 +291,7 @@ static t_location	ParseLocation(std::ifstream &file, const std::vector<std::stri
 		else if (formattedLine.front() == "sendfile" && formattedLine.size() == 2)
 			SendfileHandler(location, formattedLine, line_nb);
 		else if (formattedLine.front() == "cgi_pass" && formattedLine.size() == 2)
-			CgiPassHandler(location, formattedLine, line_nb);
+			CGIPassHandler(location, formattedLine, line_nb);
 		else
 			throw ConfigError("No corresponding parameter was found at line: " + to_string(line_nb));
 	}
