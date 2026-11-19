@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>webserv test page</title>
+<title>webserv conformance tests</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <style>
 :root{--bg:#fafaf7;--fg:#1d1f21;--muted:#6b7076;--line:#d9dbd6;--panel:#fff;--accent:#1f6feb;--ok:#1a7f37;--err:#cf222e;--warn:#9a6700}
@@ -15,11 +15,11 @@ h1{font-size:1.5rem;margin:0 0 .25rem}h2{font-size:1.05rem;margin:0}
 p.lead{color:var(--muted);margin:0 0 1.5rem}
 section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1rem 1.25rem;margin-bottom:1rem}
 label{display:block;font-size:.85rem;color:var(--muted);margin:.4rem 0 .15rem}
-input,select,textarea{width:100%;padding:.4rem .55rem;font:inherit;font-size:.9rem;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+input,textarea{width:100%;padding:.4rem .55rem;font:inherit;font-size:.9rem;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px}
 textarea{min-height:4rem;font-family:ui-monospace,monospace}
 button{padding:.4rem .8rem;font:inherit;font-size:.9rem;cursor:pointer;color:#fff;background:var(--accent);border:0;border-radius:6px}
 button.plain{background:transparent;color:var(--fg);border:1px solid var(--line)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.25rem .75rem}
 .t{display:grid;grid-template-columns:4.2rem 1fr auto;gap:.6rem;align-items:start;padding:.55rem 0;border-top:1px solid var(--line)}
@@ -36,17 +36,17 @@ small{color:var(--muted)}
 </head>
 <body>
 <main>
-  <h1>webserv test page</h1>
-  <p class="lead">Edit the config values to match your server, then run the tests. <b>Browser tests</b> run here and are checked automatically. <b>Terminal tests</b> are commands to copy, because browsers cannot send malformed requests, chunked bodies or custom Host headers. Click the TODO badge to mark them PASS/FAIL.</p>
+  <h1>webserv conformance tests</h1>
+  <p class="lead">Expected results come from RFC 9110, RFC 9112, RFC 3875 (CGI) and nginx behaviour, <b>not from your design</b>. The config below only tells the page <i>where</i> things are. PASS = conformant. WARN = allowed by the RFC but unusual, or not verifiable here. FAIL = violates the RFC or crashes/5xx where it must not. <b>Terminal tests</b> are commands to copy (browsers cannot send malformed requests); click the TODO badge to mark them PASS/FAIL.</p>
 
   <section>
-    <div class="head"><h2>Config <small>(saved in this browser)</small></h2></div>
+    <div class="head"><h2>Where things are <small>(saved in this browser)</small></h2></div>
     <div class="grid" id="cfg"></div>
   </section>
 
   <section>
     <div class="head"><h2>Summary</h2><div><span id="sum">Nothing run yet.</span> <button id="runAll">Run all browser tests</button></div></div>
-    <small>Some tests need files on your server (see the config labels). The CGI tests need the updated script.php.</small>
+    <small>Needs: a static file, an existing sub-directory, an upload endpoint, a CGI path serving the provided script.php, and a file &gt; 10 MB. The upload test creates and then deletes a file, so DELETE on uploaded files is exercised.</small>
   </section>
 
   <div id="sections"></div>
@@ -71,32 +71,42 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const N='\\r\\n';
 
-/* ---------- config ---------- */
+/* ---------- locations only (no expectations live here) ---------- */
 const F=[['host','Host',location.hostname||'localhost'],['port','Port',location.port||'80'],
-['upload','Upload path (POST)','/upload/'],['uploadsDir','Dir, autoindex ON','/autoindex/'],['indexDir','Dir with index file','/'],
-['noIndexDir','Dir, no index, autoindex OFF','/noindex/'],['del','Deletable file (upload lands here)','/del/test.txt'],
-['noDel','Path where DELETE is not allowed','/nodel/test.txt'],['cgi','CGI script (script.php)','/cgi/script.php'],
-['cgiExtra','Other CGI paths (comma): .py .sh bin','' ],['statics','Static files for MIME (comma)','/index.html,/favicon.ico'],
-['img','Image path','/favicon.ico'],['bigFile','File larger than 10 MB','/big.txt'],['noPerm','File with chmod 000','/noperm.txt'],
-['hidden','Hidden file (exists)','/.hidden'],['maxBody','client_max_body_size (bytes)','1000000'],['ports','Ports to probe (comma)','8000,8001']];
-const cfg=$('#cfg'),saved=JSON.parse(ls.get('webserv-cfg')||'{}');
+['file','Existing static file','/index.html'],['subdir','Existing sub-directory (with /)','/upload/'],
+['upload','Upload endpoint','/upload/'],['cgi','CGI script (script.php)','/cgi/script.php'],
+['statics','Static files for MIME (comma)','/index.html,/favicon.ico'],['bigFile','File larger than 10 MB','/big.txt'],
+['noPerm','File with chmod 000','/noperm.txt'],['maxBody','client_max_body_size (bytes)','1000000'],['ports','Ports to probe (comma)','8000,8001']];
+const cfg=$('#cfg'),saved=JSON.parse(ls.get('webserv-cfg2')||'{}');
 F.forEach(([k,l,d])=>{const w=document.createElement('div');w.innerHTML='<label for="c_'+k+'">'+l+'</label><input id="c_'+k+'">';cfg.append(w);
- const i=w.querySelector('input');i.value=saved[k]??d;i.addEventListener('input',()=>{saved[k]=i.value;ls.set('webserv-cfg',JSON.stringify(saved))})});
+ const i=w.querySelector('input');i.value=saved[k]??d;i.addEventListener('input',()=>{saved[k]=i.value;ls.set('webserv-cfg2',JSON.stringify(saved))})});
 const cv=k=>$('#c_'+k).value.trim(), list=k=>cv(k).split(',').map(s=>s.trim()).filter(Boolean);
 
 /* ---------- helpers ---------- */
 async function req(method,path,o={}){const t=performance.now();
  try{const r=await fetch(path,{method,cache:'no-store',redirect:'manual',...o});
   const buf=method==='HEAD'?new ArrayBuffer(0):await r.arrayBuffer();const h={};r.headers.forEach((v,k)=>h[k]=v);
-  return{status:r.status,redir:r.type==='opaqueredirect',h,len:buf.byteLength,full:buf,text:new TextDecoder().decode(buf.slice(0,3000)),ms:Math.round(performance.now()-t),method,path}}
+  return{status:r.status,redir:r.type==='opaqueredirect',redirected:r.redirected,url:r.url,h,len:buf.byteLength,full:buf,text:new TextDecoder().decode(buf.slice(0,3000)),ms:Math.round(performance.now()-t),method,path}}
  catch(e){return{status:0,err:e.message,h:{},len:0,text:'',ms:Math.round(performance.now()-t),method,path}}}
 const V=(v,n,r)=>({v,n:n||'',r});
-const chk=(r,ok,warn,fn)=>{if(r.err)return V('err',r.err,r);if(ok.includes(r.status)){const m=fn&&fn(r);return V(m?'fail':'pass',m,r)}return V(warn&&warn.includes(r.status)?'warn':'fail','got '+r.status+', expected '+ok.join('/'),r)};
+/* generic protocol checks applied to every browser test (RFC 9110/9112) */
+const issues=(r,ok)=>{const h=r.h,e=[];
+ if(r.status>=500&&!ok.includes(r.status))e.push('server error '+r.status);
+ if(r.status===405&&!h.allow)e.push('405 without Allow (RFC 9110 15.5.6 MUST)');
+ if([204,304].includes(r.status)&&r.len)e.push('body on '+r.status);
+ if(h['content-length']&&!h['content-encoding']&&r.method!=='HEAD'&&+h['content-length']!==r.len)e.push('Content-Length ≠ body size');
+ return e};
+/* ok = conformant statuses, warn = allowed but unusual, fn = extra check returning an error string */
+const chk=(r,ok,warn,fn)=>{if(r.err)return V('err',r.err,r);const e=issues(r,ok);
+ if(ok.includes(r.status)){const m=fn&&fn(r);if(m)e.push(m);return V(e.length?'fail':'pass',e.join('; '),r)}
+ return V(warn&&warn.includes(r.status)?'warn':'fail','got '+r.status+', expected '+ok.join('/')+(e.length?'; '+e.join('; '):''),r)};
 const J=r=>{try{return JSON.parse(new TextDecoder().decode(r.full))}catch{return null}};
 const ct=r=>r.h['content-type']||'';
 const cg=(q,o={})=>req(o.method||'GET',cv('cgi')+(q?'?'+q:''),o);
-const fd=(name='test.txt')=>{const f=new FormData();f.append('file',new Blob(['hello upload '+Date.now()],{type:'text/plain'}),name);f.append('note','sent from test page');return f};
+const fd=(name='test.txt',txt='hello upload '+Date.now())=>{const f=new FormData();f.append('file',new Blob([txt],{type:'text/plain'}),name);f.append('note','sent from test page');return f};
 const urlenc={headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name:'mathis',message:'hello webserv'})};
+const ext=p=>p.split('?')[0].split('.').pop().toLowerCase();
+const MIME={html:/text\/html/,htm:/text\/html/,css:/text\/css/,js:/javascript/,png:/image\/png/,jpg:/image\/jpeg/,jpeg:/image\/jpeg/,gif:/image\/gif/,pdf:/application\/pdf/,ico:/image\/(x-icon|vnd)/,txt:/text\/plain/,svg:/image\/svg/,json:/json/};
 
 /* ---------- test registry ---------- */
 const tests=[],secs=[];let cur;
@@ -104,157 +114,165 @@ const S=name=>{cur={name,tests:[]};secs.push(cur)};
 const T=(name,exp,run,slow)=>{const t={name,exp,run,slow};tests.push(t);cur.tests.push(t)};
 const M=(name,exp,cmd)=>{const t={name,exp,cmd};tests.push(t);cur.tests.push(t)};
 const HP=()=>cv('host')+':'+cv('port'), U=p=>'http://'+HP()+p;
-const R=(m,p,h,b='')=>m+' '+p+' HTTP/1.1'+N+'Host: x'+N+(h?h+N:'')+'Connection: close'+N+N+b;
+const R=(m,p,h,b='',keep)=>m+' '+p+' HTTP/1.1'+N+'Host: x'+N+(h?h+N:'')+(keep?'':'Connection: close'+N)+N+b;
 const nc=s=>"printf '"+s+"' | nc -w 2 "+cv('host')+' '+cv('port');
 const TE='Transfer-Encoding: chunked';
-const MIME={html:/text\/html/,css:/text\/css/,js:/javascript/,png:/image\/png/,jpg:/image\/jpeg/,jpeg:/image\/jpeg/,gif:/image\/gif/,pdf:/application\/pdf/,ico:/image\/(x-icon|vnd)/,txt:/text\/plain/,svg:/image\/svg/,json:/json/};
 async function burst(n,mk){let ok=0,i=0;const bad=[],t=performance.now();
  await Promise.all(Array.from({length:6},async()=>{while(i<n){const[m,p,exp]=mk(i++);const r=await req(m,p);if(!r.err&&exp.includes(r.status))ok++;else bad.push(m+' '+p+' → '+(r.err||r.status))}}));
  return V(ok===n?'pass':'fail',ok+'/'+n+' ok, '+Math.round(n/((performance.now()-t)/1000))+' req/s'+(bad[0]?' — e.g. '+bad[0]:''))}
 
-/* ===== 1. configuration ===== */
-S('Configuration file');
-M('Valid configuration','Starts, listens on the configured port(s)',()=>'./webserv your.conf');
-M('Missing mandatory directive','Error message, exit code != 0',()=>'./webserv no_listen.conf; echo "exit=$?"');
-M('Invalid directive / syntax','Syntax error reported, server does not start',()=>'./webserv bogus.conf; echo "exit=$?"');
-M('Duplicate blocks / same port','Host header selects the block, or conflict reported',()=>'curl -i -H "Host: a.test" '+U('/')+'\ncurl -i -H "Host: b.test" '+U('/'));
-M('Multiple listen ports + relative/absolute paths','Both ports answer; root works relative and absolute',()=>list('ports').map(p=>'curl -si http://'+cv('host')+':'+p+'/ | head -1').join('\n'));
-
-/* ===== 2. static ===== */
-S('Static files & GET');
-T('GET existing file','200 + Content-Type text/html',async()=>chk(await req('GET','/index.html'),[200],0,r=>!/text\/html/.test(ct(r))&&'bad Content-Type'));
-T('Content-Length is correct','Header equals bytes received',async()=>chk(await req('GET','/index.html'),[200],0,r=>!r.h['content-length']?'no Content-Length (ok only if chunked/close)':+r.h['content-length']!==r.len&&'Content-Length ≠ body size'));
-T('GET directory with index','200 with the index page',async()=>chk(await req('GET',cv('indexDir')),[200]));
-T('GET directory, no index, autoindex off','403 or 404',async()=>chk(await req('GET',cv('noIndexDir')),[403,404]));
-T('GET directory, autoindex on','200 + HTML listing',async()=>chk(await req('GET',cv('uploadsDir')),[200]));
-T('Directory without trailing slash','Redirect (301/302) or 200',async()=>{const r=await req('GET',cv('uploadsDir').replace(/\/$/,''));return r.redir?V('pass','redirected',r):chk(r,[200,301,302,307,308],[404])});
-T('GET nonexistent','404 with an HTML error page',async()=>chk(await req('GET','/does-not-exist'),[404],0,r=>!r.len?'empty body':!/html/.test(ct(r))&&'error page is not HTML'));
-T('MIME types','Correct Content-Type per extension',async()=>{const bad=[];let last;for(const p of list('statics')){const r=last=await req('GET',p),e=p.split('.').pop().toLowerCase();if(r.status!==200)bad.push(p+' → '+r.status);else if(MIME[e]&&!MIME[e].test(ct(r)))bad.push(p+' → '+ct(r))}return V(bad.length?'fail':'pass',bad.join('; '),last)});
-T('Large file (>10 MB)','200, full content',async()=>chk(await req('GET',cv('bigFile')),[200],0,r=>+r.h['content-length']&&+r.h['content-length']!==r.len&&'truncated: '+r.len+' of '+r.h['content-length']));
-T('No read permission','403',async()=>chk(await req('GET',cv('noPerm')),[403]));
-T('Hidden file','403 or 404',async()=>chk(await req('GET',cv('hidden')),[403,404]));
-T('Path traversal (encoded)','Never 200 with /etc/passwd',async()=>chk(await req('GET','/..%2f..%2f..%2f..%2fetc/passwd'),[400,403,404],0,r=>/root:/.test(r.text)&&'LEAKED /etc/passwd'));
-T('If-Modified-Since (optional)','304 when unchanged, 200 when older',async()=>{const a=await req('GET','/index.html'),lm=a.h['last-modified'];if(!lm)return V('warn','no Last-Modified header',a);const b=await req('GET','/index.html',{headers:{'If-Modified-Since':lm}}),c=await req('GET','/index.html',{headers:{'If-Modified-Since':'Thu, 01 Jan 1970 00:00:00 GMT'}});return b.status===304&&c.status===200?V('pass','',b):V('warn','same date → '+b.status+', old date → '+c.status,b)});
+/* ===== 1. static files ===== */
+S('Static files & GET (RFC 9110)');
+T('GET existing file','200, Content-Type matches the extension, Content-Length exact',async()=>chk(await req('GET',cv('file')),[200],0,r=>MIME[ext(cv('file'))]&&!MIME[ext(cv('file'))].test(ct(r))&&'Content-Type = '+ct(r)));
+T('Date header','Origin servers with a clock MUST send Date (RFC 9110 6.6.1)',async()=>{const r=await req('GET',cv('file'));return r.err?V('err',r.err,r):V(r.h.date&&!isNaN(Date.parse(r.h.date))?'pass':'fail',r.h.date?'':'no Date header',r)});
+T('HEAD (optional)','Not implemented: 405 + Allow (or 501) is fine. If implemented: same status and Content-Length as GET, no body',async()=>{const g=await req('GET',cv('file')),h=await req('HEAD',cv('file'));if(h.err)return V('err',h.err,h);if([405,501].includes(h.status))return V(h.status===405&&!h.h.allow?'fail':'warn','HEAD not implemented ('+h.status+'); RFC 9110 asks for it, but fine for a GET/POST/DELETE server',h);const e=[];if(h.status!==g.status)e.push('HEAD '+h.status+' vs GET '+g.status);if(h.h['content-length']!==g.h['content-length'])e.push('Content-Length differs');return V(e.length?'fail':'pass',e.join('; '),h)});
+T('Query string is not part of the file name','file?a=b gives the same 200',async()=>chk(await req('GET',cv('file')+'?a=b&c=d'),[200]));
+T('Percent-decoding of the path','/%69ndex.html style path = same file as the plain path',async()=>{const p=cv('file').replace(/\/(.)/,(m,c)=>'/%'+c.charCodeAt(0).toString(16));return chk(await req('GET',p),[200])});
+T('Double slash in the path','//file serves the file (nginx merges slashes)',async()=>chk(await req('GET','/'+cv('file')),[200],[400,404]));
+T('NUL byte in the path','Never 200, never 5xx',async()=>chk(await req('GET',cv('file')+'%00'),[400,404]));
+T('GET nonexistent','404 with a Content-Type and a body',async()=>chk(await req('GET','/does-not-exist-'+Date.now()),[404],0,r=>!r.len?'empty error body':!ct(r)?'no Content-Type':''));
+T('Sub-directory without trailing slash','Redirect to the same path + "/" (nginx 301), never 5xx',async()=>{const d=cv('subdir').replace(/\/$/,''),r=await req('GET',d,{redirect:'follow'});if(r.err)return V('err',r.err,r);if(r.status>=500)return V('fail','got '+r.status,r);return V(r.redirected&&new URL(r.url).pathname===d+'/'?'pass':'fail',r.redirected?'ended at '+new URL(r.url).pathname:'no redirect, got '+r.status,r)});
+M('Redirect status and query','301 Moved Permanently, Location: /dir/?x=1 (query preserved)',()=>'curl -si "'+U(cv('subdir').replace(/\/$/,''))+'?x=1" | grep -iE "^HTTP|^location"');
+T('Directory with trailing slash','200 (index/listing) or 403/404, never 5xx, no redirect loop',async()=>chk(await req('GET',cv('subdir')),[200,403,404],0,r=>r.status===200&&!r.len&&'empty 200'));
+T('MIME types','Correct Content-Type per extension',async()=>{const bad=[];let last;for(const p of list('statics')){const r=last=await req('GET',p),e=ext(p);if(r.status!==200)bad.push(p+' → '+r.status);else if(MIME[e]&&!MIME[e].test(ct(r)))bad.push(p+' → '+ct(r))}return V(bad.length?'fail':'pass',bad.join('; '),last)});
+T('Large file (>10 MB)','200 and every byte arrives',async()=>chk(await req('GET',cv('bigFile')),[200],0,r=>+r.h['content-length']&&+r.h['content-length']!==r.len&&'truncated: '+r.len+' of '+r.h['content-length']));
+T('File without read permission','403 Forbidden',async()=>chk(await req('GET',cv('noPerm')),[403]));
+T('Path traversal (encoded)','Never serves /etc/passwd',async()=>chk(await req('GET','/..%2f..%2f..%2f..%2fetc/passwd'),[400,403,404],0,r=>/root:/.test(r.text)&&'LEAKED /etc/passwd'));
+T('Path traversal (%2e%2e)','Never serves /etc/passwd',async()=>chk(await req('GET','/%2e%2e%2f%2e%2e%2f%2e%2e%2fetc/passwd'),[400,403,404],0,r=>/root:/.test(r.text)&&'LEAKED /etc/passwd'));
+T('If-Modified-Since (optional)','304 when unchanged (RFC 9110 13.1.3)',async()=>{const a=await req('GET',cv('file')),lm=a.h['last-modified'];if(!lm)return V('warn','no Last-Modified header, conditional requests not supported',a);const b=await req('GET',cv('file'),{headers:{'If-Modified-Since':lm}});return b.status===304&&!b.len?V('pass','',b):V('fail','same date → '+b.status,b)});
 M('Path traversal (raw)','400/403/404, never the file',()=>'curl -si --path-as-is '+U('/../../../../etc/passwd')+' | head -1');
+M('Dot segments (raw)','/./ and /a/../ resolve like nginx (200 for the file)',()=>'curl -si --path-as-is '+U('/./'+cv('file').replace(/^\//,''))+' | head -1');
 
-/* ===== 3. methods ===== */
-S('POST, DELETE, upload & methods');
-T('POST form data','200 or 201',async()=>chk(await req('POST',cv('upload'),urlenc),[200,201]));
-T('POST multipart upload (creates resource)','201 Created (200 tolerated)',async()=>chk(await req('POST',cv('upload'),{body:fd()}),[201],[200]));
-T('Upload size limit','413 above client_max_body_size',async()=>{const r=await req('POST',cv('upload'),{headers:{'Content-Type':'application/octet-stream'},body:new Uint8Array(+cv('maxBody')+1)});return r.err?V('warn','connection closed before the response (browser limit): check with curl',r):chk(r,[413])});
+/* ===== 2. methods & upload ===== */
+S('Methods & upload');
+T('Unknown method FOO','501 Not Implemented (RFC 9110 9.1); 405/400 tolerated',async()=>chk(await req('FOO','/'),[501,405],[400]));
+T('PUT on a missing resource','405 + Allow, or 501; 201 only if PUT is really implemented',async()=>chk(await req('PUT','/__put_test_'+Date.now(),{body:'x'}),[405,501],[403,201]));
+T('DELETE nonexistent','404 (or 405 + Allow if DELETE is not offered)',async()=>chk(await req('DELETE','/__nope_'+Date.now()+'.txt'),[404,405]));
+T('POST to a plain static file','405 (nginx); 403/415/501 tolerated; never 200 with the file',async()=>chk(await req('POST',cv('file'),urlenc),[405],[403,415,501,400],0));
+T('POST urlencoded to the upload endpoint','Any defined answer (2xx/4xx), never 5xx, connection stays usable',async()=>{const r=await req('POST',cv('upload'),urlenc);if(r.err)return V('err',r.err,r);const n=await req('GET',cv('file'));return r.status>=500?V('fail','got '+r.status,r):n.status===200?V('pass','got '+r.status,r):V('fail','server broken after the POST (next GET → '+(n.err||n.status)+')',r)});
+T('Upload → GET → DELETE → GET lifecycle','201 (+Location); the file is served identically, deletable, then gone (404)',async()=>{
+  const txt='lifecycle '+Date.now(),r=await req('POST',cv('upload'),{body:fd('lifecycle.txt',txt)});
+  if(r.err)return V('err',r.err,r);
+  if(![200,201,204].includes(r.status))return V('fail','upload → '+r.status,r);
+  const loc=r.h.location;if(!loc)return V('warn','upload answered '+r.status+' but no Location header (201 SHOULD have one), so the file cannot be located to verify GET/DELETE',r);
+  const p=new URL(loc,location.href).pathname,g=await req('GET',p);
+  if(g.status!==200||!g.text.includes(txt))return V('fail','GET '+p+' → '+g.status+(g.status===200?' with different content':''),g);
+  const d=await req('DELETE',p);if(![200,202,204].includes(d.status))return V('fail','DELETE '+p+' → '+d.status,d);
+  const g2=await req('GET',p);return g2.status===404?V(r.status===201?'pass':'warn',r.status===201?'':'created with '+r.status+' instead of 201',g2):V('fail','after DELETE, GET → '+g2.status,g2)});
+T('Upload size limit','413 above client_max_body_size (RFC 9110 15.5.14)',async()=>{const r=await req('POST',cv('upload'),{headers:{'Content-Type':'application/octet-stream'},body:new Uint8Array(+cv('maxBody')+1)});return r.err?V('warn','connection closed before the response (browser limit): check with curl',r):chk(r,[413])});
 T('Body just under the limit','Must not be 413',async()=>{const r=await req('POST',cv('upload'),{headers:{'Content-Type':'application/octet-stream'},body:new Uint8Array(Math.max(0,+cv('maxBody')-2000))});return r.err?V('err',r.err,r):V(r.status===413?'fail':'pass','got '+r.status,r)});
-T('DELETE existing file','204 No Content (uploads test.txt first)',async()=>{await req('POST',cv('upload'),{body:fd()});return chk(await req('DELETE',cv('del')),[204],[200])});
-T('DELETE nonexistent','404',async()=>chk(await req('DELETE',cv('del')+'.nope'),[404]));
-T('DELETE not allowed','405 + Allow header',async()=>chk(await req('DELETE',cv('noDel')),[405],0,r=>!r.h.allow&&'missing Allow header'));
-T('Unknown method PUT','405 + Allow header',async()=>chk(await req('PUT','/index.html',{body:'x'}),[405],[501],r=>!r.h.allow&&'missing Allow header'));
-T('Made-up method FOO','405 (400/501 tolerated)',async()=>chk(await req('FOO','/'),[405],[400,501]));
-T('Upload with wrong method (GET)','405',async()=>chk(await req('GET',cv('upload')),[405],[403,404]));
+M('Multipart without boundary','400 (malformed body); never 5xx',()=>nc(R('POST',cv('upload'),'Content-Type: multipart/form-data'+N+'Content-Length: 3','abc')));
+M('Multipart filename traversal','No file may appear outside the upload dir',()=>"echo hi > t.txt; curl -si -F 'file=@t.txt;filename=../evil.txt' "+U(cv('upload'))+' | head -1\nfind . -name evil.txt');
+M('Error response drains the request body','Two responses on one connection: 404 then 200 (body of the first must not be parsed as a request)',()=>nc(R('POST','/__nope__','Content-Length: 5','hello',1)+R('GET','/','')));
+M('Unread body on a rejected request','404 then 200 again, with a body larger than one read()',()=>"(printf 'POST /__nope__ HTTP/1.1"+N+"Host: x"+N+"Content-Length: 200000"+N+N+"'; head -c 200000 /dev/zero; printf 'GET / HTTP/1.1"+N+"Host: x"+N+"Connection: close"+N+N+"') | nc -w 3 "+cv('host')+' '+cv('port')+' | grep -a "^HTTP"');
 
-/* ===== 4. chunked ===== */
-S('Transfer-Encoding: chunked (terminal)');
+/* ===== 3. chunked ===== */
+S('Transfer-Encoding: chunked (RFC 9112 7.1, terminal)');
 const cgi=()=>cv('cgi');
-M('Chunked POST via curl','200; JSON shows body_length 13 and CONTENT_LENGTH set (server must un-chunk for the CGI)',()=>"curl -si -X POST -H '"+TE+"' -H 'Content-Type: text/plain' --data-binary 'hello chunked' "+U(cgi()));
-M('Raw chunks, 2 chunks','200; body_length = 11',()=>nc(R('POST',cgi(),TE,'5'+N+'hello'+N+'6'+N+' world'+N+'0'+N+N)));
-M('Chunk extension + uppercase hex','200; body_length = 15',()=>nc(R('POST',cgi(),TE,'5;foo=bar'+N+'hello'+N+'A'+N+'0123456789'+N+'0'+N+N)));
-M('Chunk split across TCP packets','200 after ~1 s; body_length = 5; no hang, other clients not blocked',()=>"(printf '"+R('POST',cgi(),TE,'5'+N+'hel')+"'; sleep 1; printf '"+'lo'+N+'0'+N+N+"') | nc -w 3 "+cv('host')+' '+cv('port'));
-M('Trailer after last chunk','200; request ends correctly, connection not stuck',()=>nc(R('POST',cgi(),TE,'3'+N+'abc'+N+'0'+N+'X-Trailer: 1'+N+N)));
+M('Chunked POST via curl','200; JSON shows body_length 13 and CONTENT_LENGTH set (CGI needs the un-chunked length)',()=>"curl -si -X POST -H '"+TE+"' -H 'Content-Type: text/plain' --data-binary 'hello chunked' "+U(cgi()));
+M('Raw chunks, 2 chunks','body_length = 11',()=>nc(R('POST',cgi(),TE,'5'+N+'hello'+N+'6'+N+' world'+N+'0'+N+N)));
+M('Chunk extension + uppercase hex','body_length = 15 (extensions are ignorable, hex is case-insensitive)',()=>nc(R('POST',cgi(),TE,'5;foo=bar'+N+'hello'+N+'A'+N+'0123456789'+N+'0'+N+N)));
+M('Chunk split across TCP packets','Answers after ~1 s with body_length = 5; other clients not blocked',()=>"(printf '"+R('POST',cgi(),TE,'5'+N+'hel')+"'; sleep 1; printf '"+'lo'+N+'0'+N+N+"') | nc -w 3 "+cv('host')+' '+cv('port'));
+M('Trailer after last chunk','Request ends correctly, connection not stuck',()=>nc(R('POST',cgi(),TE,'3'+N+'abc'+N+'0'+N+'X-Trailer: 1'+N+N)));
 M('Invalid chunk size','400',()=>nc(R('POST',cgi(),TE,'zz'+N+'hello'+N+'0'+N+N)));
 M('Chunk data longer than its size','400',()=>nc(R('POST',cgi(),TE,'3'+N+'hello'+N+'0'+N+N)));
-M('Chunked + Content-Length together','400, or Content-Length ignored (never request smuggling)',()=>nc(R('POST',cgi(),TE+N+'Content-Length: 5','5'+N+'hello'+N+'0'+N+N)));
-M('Unsupported Transfer-Encoding','501 Not Implemented',()=>nc(R('POST',cgi(),'Transfer-Encoding: gzip','abc')));
+M('Chunked + Content-Length together','400, or Content-Length ignored (RFC 9112 6.1: smuggling risk)',()=>nc(R('POST',cgi(),TE+N+'Content-Length: 5','5'+N+'hello'+N+'0'+N+N)));
+M('Unsupported Transfer-Encoding','501 Not Implemented (RFC 9112 6.1)',()=>nc(R('POST',cgi(),'Transfer-Encoding: gzip','abc')));
+M('Chunked body to a non-CGI path','Any defined status, never 5xx; connection usable afterwards',()=>nc(R('POST',cv('file'),TE,'3'+N+'abc'+N+'0'+N+N,1)+R('GET','/','')));
 M('Chunked body over the limit','413',()=>'head -c '+(+cv('maxBody')+1)+" /dev/zero | curl -si -X POST -T - -H '"+TE+"' "+U(cv('upload'))+' | head -1');
-M('Large chunked body (10 MB) to CGI','200; body_length = 10000000; completes fast',()=>"head -c 10000000 /dev/zero | curl -s -X POST -T - -H '"+TE+"' "+U(cgi())+' | grep body_length');
-M('Expect: 100-continue','Either "100 Continue" then 200, or just 200; no 1 s stall',()=>"head -c 2000000 /dev/zero | curl -si -X POST -H 'Expect: 100-continue' --data-binary @- "+U(cgi())+' | head -3');
-M('Chunked response from CGI','Content-Length XOR chunked (never both); valid framing',()=>'curl -si --raw '+U(cgi()+'?big=100000')+' | head -c 400');
+M('Large chunked body (10 MB) to CGI','body_length = 10000000; completes fast',()=>"head -c 10000000 /dev/zero | curl -s -X POST -T - -H '"+TE+"' "+U(cgi())+' | grep body_length');
+M('Expect: 100-continue','"100 Continue" then final status, or just the final status; no 1 s stall',()=>"head -c 2000000 /dev/zero | curl -si -X POST -H 'Expect: 100-continue' --data-binary @- "+U(cgi())+' | head -3');
+M('Chunked response from CGI','Content-Length XOR chunked, never both; valid framing',()=>'curl -si --raw '+U(cgi()+'?big=100000')+' | head -c 400');
 
-/* ===== 5. errors ===== */
-S('Errors & HTTP status codes');
-T('Wrong URL mapping','404',async()=>chk(await req('GET','/no/such/deep/path'),[404]));
-T('URI too long (9000 chars)','414 (400/404/431 tolerated)',async()=>chk(await req('GET','/'+'a'.repeat(9000)),[414],[400,404,431]));
-T('Header too large (70 KB)','431 (400/413 tolerated)',async()=>{const r=await req('GET','/',{headers:{'X-Big':'a'.repeat(70000)}});return r.err?V('warn','browser refused to send it, use curl',r):chk(r,[431],[400,413,414])});
-T('Server survives client abort mid-upload','GET / still 200 afterwards',async()=>{const ac=new AbortController(),p=req('POST',cv('upload'),{body:new Uint8Array(30e6),signal:ac.signal,headers:{'Content-Type':'application/octet-stream'}});setTimeout(()=>ac.abort(),30);await p;await sleep(500);return chk(await req('GET','/'),[200])});
-M('Malformed start line','400, then connection closed',()=>nc('GARBAGE'+N+N));
+/* ===== 4. protocol robustness ===== */
+S('HTTP/1.1 message syntax & limits (RFC 9112, terminal unless noted)');
+M('Malformed start line','400, then the connection is closed',()=>nc('GARBAGE'+N+N));
+M('HTTP/0.9 style request','400 (no "GET /" without a version)',()=>nc('GET /'+N));
+M('HTTP/1.1 without Host','400 (RFC 9112 3.2 MUST)',()=>nc('GET / HTTP/1.1'+N+N));
 M('Header without colon','400',()=>nc('GET / HTTP/1.1'+N+'Host: x'+N+'BadHeader'+N+N));
-M('HTTP/1.1 without Host','400',()=>nc('GET / HTTP/1.1'+N+N));
-M('Lowercase method','400 or 501',()=>nc('get / HTTP/1.1'+N+'Host: x'+N+N));
-M('HTTP/1.0 request','200 answered as HTTP/1.0, or 505',()=>nc('GET / HTTP/1.0'+N+N));
+M('Space before the colon','400 (RFC 9112 5.1 MUST)',()=>nc('GET / HTTP/1.1'+N+'Host: x'+N+'X-A : b'+N+N));
+M('Conflicting Content-Length headers','400 (RFC 9112 6.3)',()=>nc(R('POST',cgi(),'Content-Length: 3'+N+'Content-Length: 5','abc')));
+M('Non-numeric Content-Length','400',()=>nc(R('POST',cgi(),'Content-Length: abc','abc')));
+M('Negative Content-Length','400',()=>nc(R('POST',cgi(),'Content-Length: -1','abc')));
+M('Lowercase method','501 or 400 (methods are case-sensitive)',()=>nc('get / HTTP/1.1'+N+'Host: x'+N+N));
+M('HTTP/1.0 request','Answered (as HTTP/1.0 or 1.1) and the connection closes after it',()=>nc('GET / HTTP/1.0'+N+N));
 M('HTTP/2.0 request line','505 HTTP Version Not Supported',()=>nc('GET / HTTP/2.0'+N+'Host: x'+N+N));
+M('Absolute-form request target','200 (servers MUST accept it, RFC 9112 3.2.2)',()=>nc('GET http://x'+cv('file')+' HTTP/1.1'+N+'Host: x'+N+'Connection: close'+N+N));
+M('Connection: close is honoured','Server closes after the response',()=>"curl -sv -H 'Connection: close' "+U(cv('file'))+' -o /dev/null 2>&1 | grep -iE "closing connection|left intact"');
+M('Keep-alive reuse','"Re-using existing connection" appears for the second request',()=>'curl -sv '+U(cv('file'))+' '+U(cv('file'))+' -o /dev/null -o /dev/null 2>&1 | grep -iE "re-using|connection #"');
+T('Request target too long (9000 chars)','414 URI Too Long (400/431 tolerated)',async()=>chk(await req('GET','/'+'a'.repeat(9000)),[414],[400,431,404]));
+T('Header section too large (70 KB)','431 (RFC 6585) or 400/413',async()=>{const r=await req('GET','/',{headers:{'X-Big':'a'.repeat(70000)}});return r.err?V('warn','browser refused to send it, use curl',r):chk(r,[431,400,413],[414])});
+T('Server survives client abort mid-upload','GET still 200 afterwards',async()=>{const ac=new AbortController(),p=req('POST',cv('upload'),{body:new Uint8Array(30e6),signal:ac.signal,headers:{'Content-Type':'application/octet-stream'}});setTimeout(()=>ac.abort(),30);await p;await sleep(500);return chk(await req('GET',cv('file')),[200])});
 M('Slow partial request (timeout)','Connection closed after the timeout (408 or plain close), no crash',()=>"(printf 'GET / HTTP/1.1"+N+"Host: x"+N+"'; sleep 60) | nc "+cv('host')+' '+cv('port'));
 M('Disconnect mid-headers','Server still answers afterwards',()=>"printf 'GET / HT' | nc -w 1 "+cv('host')+' '+cv('port')+'; curl -si '+U('/')+' | head -1');
-M('Wrong Host header','Default server block answers',()=>"curl -si -H 'Host: unknown.test' "+U('/')+' | head -1');
+M('Pipelined requests','Two responses in order: 200 then 404',()=>nc(R('GET','/','','',1)+R('GET','/nope-pipelined','')));
+M('Unknown Host header','Served by the default server (nginx behaviour)',()=>"curl -si -H 'Host: unknown.test' "+U('/')+' | head -1');
 
-/* ===== 6. CGI ===== */
-S('CGI (needs the updated script.php)');
-T('CGI GET','200, JSON echo, source not leaked',async()=>chk(await cg(''),[200],0,r=>{const j=J(r);return !j?'output is not JSON':j.method!=='GET'?'wrong method':/<\?php/.test(r.text)?'script source leaked':''}));
-T('Query string','QUERY_STRING and $_GET filled',async()=>chk(await cg('name=mathis&lang=c'),[200],0,r=>{const j=J(r);return !j?'not JSON':j.query?.name!=='mathis'?'$_GET missing':j.cgi_env?.QUERY_STRING!=='name=mathis&lang=c'?'QUERY_STRING = '+j.cgi_env?.QUERY_STRING:''}));
+/* ===== 5. CGI ===== */
+S('CGI (RFC 3875, needs the provided script.php)');
+T('GET runs the script','200, JSON echo, source never leaked',async()=>chk(await cg(''),[200],0,r=>{const j=J(r);return !j?'output is not JSON':j.method!=='GET'?'wrong method':/<\?php/.test(r.text)?'script source leaked':''}));
+T('Content-Type comes from the script','application/json (CGI response headers are authoritative)',async()=>chk(await cg(''),[200],0,r=>!/application\/json/.test(ct(r))&&'Content-Type = '+ct(r)));
+T('Query string','QUERY_STRING exact, $_GET filled',async()=>chk(await cg('name=mathis&lang=c'),[200],0,r=>{const j=J(r);return !j?'not JSON':j.query?.name!=='mathis'?'$_GET missing':j.cgi_env?.QUERY_STRING!=='name=mathis&lang=c'?'QUERY_STRING = '+j.cgi_env?.QUERY_STRING:''}));
+T('Percent-encoded query is passed raw','QUERY_STRING keeps %20, $_GET decodes it',async()=>chk(await cg('a=x%20y'),[200],0,r=>{const j=J(r);return !j?'not JSON':j.cgi_env?.QUERY_STRING!=='a=x%20y'?'QUERY_STRING = '+j.cgi_env?.QUERY_STRING:j.query?.a!=='x y'?'$_GET[a] = '+j.query?.a:''}));
 T('POST text body','body_length, CONTENT_LENGTH, CONTENT_TYPE correct',async()=>chk(await cg('',{method:'POST',body:'hello from the CGI test',headers:{'Content-Type':'text/plain'}}),[200],0,r=>{const j=J(r);return !j?'not JSON':j.body_length!==23?'body_length '+j.body_length:+j.cgi_env.CONTENT_LENGTH!==23?'CONTENT_LENGTH '+j.cgi_env.CONTENT_LENGTH:j.cgi_env.CONTENT_TYPE!=='text/plain'?'CONTENT_TYPE '+j.cgi_env.CONTENT_TYPE:''}));
+T('POST with empty body','200, body_length 0, does not hang',async()=>chk(await cg('',{method:'POST',body:''}),[200],0,r=>J(r)?.body_length!==0&&'body_length '+J(r)?.body_length));
 T('POST urlencoded form','$_POST filled',async()=>chk(await cg('',{method:'POST',...urlenc}),[200],0,r=>J(r)?.form?.name!=='mathis'&&'$_POST empty'));
-T('POST multipart upload','$_FILES filled',async()=>chk(await cg('',{method:'POST',body:fd()}),[200],0,r=>{const f=J(r)?.files?.file;return !f?'$_FILES empty':f.name!=='test.txt'||f.error!==0?'bad file entry':''}));
-T('DELETE with body','Method and body reach the CGI',async()=>chk(await cg('',{method:'DELETE',body:'bye'}),[200],0,r=>{const j=J(r);return !j?'not JSON':j.method!=='DELETE'?'wrong method':j.body_length!==3?'body_length '+j.body_length:''}));
+T('POST multipart upload','$_FILES filled, bytes intact',async()=>chk(await cg('',{method:'POST',body:fd()}),[200],0,r=>{const f=J(r)?.files?.file;return !f?'$_FILES empty':f.name!=='test.txt'||f.error!==0||f.size<12?'bad file entry':''}));
 T('1 MB POST body','body_length = 1000000 (no pipe deadlock)',async()=>chk(await cg('',{method:'POST',body:'a'.repeat(1e6),headers:{'Content-Type':'text/plain'}}),[200],0,r=>J(r)?.body_length!==1e6&&'body_length '+J(r)?.body_length));
-T('Environment variables','All standard CGI variables set',async()=>chk(await cg('a=1'),[200],0,r=>{const e=J(r)?.cgi_env||{},need=['REQUEST_METHOD','QUERY_STRING','SCRIPT_NAME','SCRIPT_FILENAME','SERVER_NAME','SERVER_PORT','SERVER_PROTOCOL','GATEWAY_INTERFACE','REMOTE_ADDR','REDIRECT_STATUS'],miss=need.filter(k=>e[k]==null);return miss.length?'missing: '+miss.join(', '):!/^HTTP\/1/.test(e.SERVER_PROTOCOL)?'SERVER_PROTOCOL = '+e.SERVER_PROTOCOL:e.GATEWAY_INTERFACE!=='CGI/1.1'?'GATEWAY_INTERFACE = '+e.GATEWAY_INTERFACE:''}));
-T('PATH_INFO','/extra/path after the script name',async()=>{const r=await req('GET',cv('cgi')+'/extra/path?x=1');const p=J(r)?.cgi_env?.PATH_INFO;return r.status===200&&p==='/extra/path'?V('pass','',r):V('warn','status '+r.status+', PATH_INFO = '+p,r)});
-T('Request headers forwarded','HTTP_X_CUSTOM_TEST and HTTP_HOST present',async()=>chk(await cg('',{headers:{'X-Custom-Test':'42'}}),[200],0,r=>{const h=J(r)?.http_headers||{};return h.HTTP_X_CUSTOM_TEST!=='42'?'HTTP_X_CUSTOM_TEST missing':!h.HTTP_HOST?'HTTP_HOST missing':''}));
-T('CGI custom status (?status=404)','404',async()=>chk(await cg('status=404'),[404]));
-T('CGI custom header (?header=1)','X-Test: from-php relayed',async()=>chk(await cg('header=1'),[200],0,r=>r.h['x-test']!=='from-php'&&'X-Test header missing'));
-T('CGI unsupported method (PUT)','405',async()=>chk(await cg('',{method:'PUT',body:'x'}),[405]));
-T('CGI empty output','502 or 500',async()=>chk(await cg('empty=1'),[502,500]));
-T('CGI exit code 1, no output','500 (502 tolerated)',async()=>chk(await cg('fail=1'),[500],[502],r=>!/html/.test(ct(r))&&'error page is not HTML'));
-T('CGI timeout (sleep 10)','504/500/502 once your timeout expires',async()=>chk(await cg('sleep=10'),[504,500,502],[200]),1);
-T('CGI does not block other clients','Static GET fast while a CGI sleeps 5 s',async()=>{const slow=cg('sleep=5');await sleep(200);const f=await req('GET','/index.html');await slow;return V(f.status===200&&f.ms<1500?'pass':'fail','static took '+f.ms+' ms',f)},1);
+T('Meta-variables (RFC 3875 4.1)','All standard variables present and well-formed',async()=>chk(await cg('a=1'),[200],0,r=>{const e=J(r)?.cgi_env||{},need=['REQUEST_METHOD','QUERY_STRING','SCRIPT_NAME','SCRIPT_FILENAME','SERVER_NAME','SERVER_PORT','SERVER_PROTOCOL','GATEWAY_INTERFACE','REMOTE_ADDR','REDIRECT_STATUS'],miss=need.filter(k=>e[k]==null);return miss.length?'missing: '+miss.join(', '):!/^HTTP\/1/.test(e.SERVER_PROTOCOL)?'SERVER_PROTOCOL = '+e.SERVER_PROTOCOL:e.GATEWAY_INTERFACE!=='CGI/1.1'?'GATEWAY_INTERFACE = '+e.GATEWAY_INTERFACE:e.SCRIPT_NAME!==cv('cgi')?'SCRIPT_NAME = '+e.SCRIPT_NAME:''}));
+T('PATH_INFO (RFC 3875 4.1.5)','/extra/path after the script name',async()=>{const r=await req('GET',cv('cgi')+'/extra/path?x=1');const p=J(r)?.cgi_env?.PATH_INFO;return r.status===200&&p==='/extra/path'?V('pass','',r):V('warn','status '+r.status+', PATH_INFO = '+p,r)});
+T('Request headers forwarded as HTTP_*','HTTP_X_CUSTOM_TEST and HTTP_HOST present',async()=>chk(await cg('',{headers:{'X-Custom-Test':'42'}}),[200],0,r=>{const h=J(r)?.http_headers||{};return h.HTTP_X_CUSTOM_TEST!=='42'?'HTTP_X_CUSTOM_TEST missing':!h.HTTP_HOST?'HTTP_HOST missing':''}));
+T('CGI "Status:" header (?status=404)','Becomes the response status line',async()=>chk(await cg('status=404'),[404]));
+T('CGI extra header (?header=1)','X-Test: from-php relayed to the client',async()=>chk(await cg('header=1'),[200],0,r=>r.h['x-test']!=='from-php'&&'X-Test header missing'));
+T('CGI header block is not leaked into the body','Body starts with the script output, no "Content-Type:" line',async()=>chk(await cg(''),[200],0,r=>/^(content-type|status|x-powered-by):/i.test(r.text)&&'header lines found in the body'));
+T('CGI that writes nothing','502 Bad Gateway (or 500)',async()=>chk(await cg('empty=1'),[502,500]));
+T('CGI exits with code 1','500 (or 502), error page with a body',async()=>chk(await cg('fail=1'),[500,502],0,r=>!r.len&&'empty error body'));
+T('Script that does not exist','404',async()=>chk(await req('GET',cv('cgi').replace(/\.php$/,'')+'-missing.php'),[404]));
+T('CGI that never finishes (60 s)','A timeout answers 504/502/500 within 20 s, and the server keeps serving',async()=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);const r=await cg('sleep=60',{signal:ac.signal});clearTimeout(to);const g=await req('GET',cv('file'));if(g.status!==200)return V('fail','server unusable afterwards ('+(g.err||g.status)+')',g);return r.err?V('warn','no answer within 20 s: CGI has no timeout, an infinite loop would hang the connection forever',r):[504,502,500].includes(r.status)?V('pass','timeout after '+r.ms+' ms',r):V('warn','got '+r.status+' after '+r.ms+' ms',r)},1);
+T('CGI does not block other clients','A static GET stays fast while a CGI sleeps 5 s',async()=>{const slow=cg('sleep=5');await sleep(200);const f=await req('GET',cv('file'));await slow;return V(f.status===200&&f.ms<1500?'pass':'fail','static took '+f.ms+' ms',f)},1);
 T('CGI large output (3 MB)','200 and exactly 3000000 bytes',async()=>chk(await cg('big=3000000'),[200],0,r=>r.len!==3e6&&'got '+r.len+' bytes'));
-T('20 concurrent CGI requests','All 200',async()=>{const rs=await Promise.all(Array.from({length:20},(_,i)=>cg('i='+i)));const bad=rs.filter(r=>r.status!==200).length;return V(bad?'fail':'pass',bad+' failed',rs[0])});
-T('Other CGI types / extensions','Each path from the config runs (200)',async()=>{const l=list('cgiExtra');if(!l.length)return V('skip','set "Other CGI paths" in the config');const bad=[];for(const p of l){const r=await req('GET',p);if(r.status!==200)bad.push(p+' → '+r.status)}return V(bad.length?'fail':'pass',bad.join('; '))});
+T('20 concurrent CGI requests','All 200, each with its own query',async()=>{const rs=await Promise.all(Array.from({length:20},(_,i)=>cg('i='+i)));const bad=rs.filter((r,i)=>r.status!==200||J(r)?.query?.i!==String(i)).length;return V(bad?'fail':'pass',bad+' wrong or failed',rs[0])});
+M('No zombie CGI processes','0 after timeouts and failed CGIs',()=>'curl -s -o /dev/null '+U(cgi()+'?sleep=10')+'; curl -s -o /dev/null '+U(cgi()+'?fail=1')+'; sleep 12; ps aux | grep -c "[p]hp-cgi"');
 
-/* ===== 7. cookies ===== */
-S('Cookies & sessions (bonus)');
-T('Set-Cookie, then session persists','Cookie header comes back on the next request',async()=>{await cg('cookie=1');const r=await cg('');const c=J(r)?.http_headers?.HTTP_COOKIE||'';await cg('cookie=clear');return c.includes('session=abc123')?V('pass',c,r):V('fail','HTTP_COOKIE = "'+c+'" (HttpOnly cookie is invisible to JS, so this checks the round trip)',r)});
-T('Cookie echo','Client cookie foo=bar reaches the CGI',async()=>{document.cookie='foo=bar; path=/';const r=await cg('');document.cookie='foo=; path=/; max-age=0';return chk(r,[200],0,r=>!(J(r)?.http_headers?.HTTP_COOKIE||'').includes('foo=bar')&&'HTTP_COOKIE missing foo=bar')});
+/* ===== 6. cookies ===== */
+S('Cookies & sessions (bonus, RFC 6265)');
+T('Set-Cookie, then the cookie comes back','Cookie header reaches the next request',async()=>{await cg('cookie=1');const r=await cg('');const c=J(r)?.http_headers?.HTTP_COOKIE||'';await cg('cookie=clear');return c.includes('session=abc123')?V('pass',c,r):V('fail','HTTP_COOKIE = "'+c+'" (HttpOnly cookie is invisible to JS, so this checks the round trip)',r)});
+T('Client cookie reaches the CGI','foo=bar in HTTP_COOKIE',async()=>{document.cookie='foo=bar; path=/';const r=await cg('');document.cookie='foo=; path=/; max-age=0';return chk(r,[200],0,r=>!(J(r)?.http_headers?.HTTP_COOKIE||'').includes('foo=bar')&&'HTTP_COOKIE missing foo=bar')});
 M('Set-Cookie header visible','Set-Cookie: session=abc123; Path=/; HttpOnly',()=>'curl -si '+U(cgi()+'?cookie=1')+' | grep -i set-cookie');
-M('Cookie jar round trip','Second response shows HTTP_COOKIE with session=abc123',()=>'curl -s -c jar.txt '+U(cgi()+'?cookie=1')+' >/dev/null; curl -s -b jar.txt '+U(cgi())+' | grep HTTP_COOKIE');
 
-/* ===== 8. multi-server ===== */
+/* ===== 7. multi-server ===== */
 S('Multi-server & multi-port');
-T('All ports reachable','Every port from the config answers',async()=>{const bad=[];for(const p of list('ports')){try{await fetch('http://'+cv('host')+':'+p+'/',{mode:'no-cors',cache:'no-store'})}catch{bad.push(p)}}return V(bad.length?'fail':'pass',bad.length?'no answer on '+bad.join(', '):'')});
-M('Same port, different server_name','Each Host header gets its own block; unknown falls to the default',()=>['a.test','b.test','other.test'].map(h=>"curl -si -H 'Host: "+h+"' "+U('/')+' | head -1').join('\n'));
+T('All ports reachable','Every port from the list answers',async()=>{const bad=[];for(const p of list('ports')){try{await fetch('http://'+cv('host')+':'+p+'/',{mode:'no-cors',cache:'no-store'})}catch{bad.push(p)}}return V(bad.length?'fail':'pass',bad.length?'no answer on '+bad.join(', '):'')});
+M('Same port, different server_name','Each Host header reaches its own block; unknown ones the default',()=>['a.test','b.test','other.test'].map(h=>"curl -si -H 'Host: "+h+"' "+U('/')+' | head -1').join('\n'));
 M('IPv6 (optional)','Answers on [::1]',()=>"curl -6 -si 'http://[::1]:"+cv('port')+"/' | head -1");
-M('Separate error pages / logs per server','Each vhost uses its own',()=>'curl -si -H "Host: a.test" '+U('/nope')+' | tail -3\ncurl -si -H "Host: b.test" '+U('/nope')+' | tail -3');
 
-/* ===== 9. browser ===== */
-S('Browser compatibility');
-T('Image loads in an <img>','Image decodes',()=>new Promise(res=>{const i=new Image();i.onload=()=>res(V('pass',i.naturalWidth+'×'+i.naturalHeight));i.onerror=()=>res(V('fail','failed to load '+cv('img')));i.src=cv('img')+'?'+Date.now()}));
-T('30 sequential requests (keep-alive)','All 200, fast',async()=>{const t=performance.now();for(let i=0;i<30;i++){const r=await req('GET','/index.html');if(r.status!==200)return V('fail','request '+i+' → '+(r.err||r.status),r)}return V('pass',Math.round(performance.now()-t)+' ms total')});
+/* ===== 8. browser & concurrency ===== */
+S('Browser compatibility & non-blocking I/O');
+T('Image loads in an <img>','Image decodes',()=>new Promise(res=>{const p=list('statics').find(x=>/\.(png|jpe?g|gif|ico|svg)$/i.test(x))||'/favicon.ico',i=new Image();i.onload=()=>res(V('pass',i.naturalWidth+'×'+i.naturalHeight));i.onerror=()=>res(V('fail','failed to load '+p));i.src=p+'?'+Date.now()}));
+T('30 sequential requests (keep-alive)','All 200, fast',async()=>{const t=performance.now();for(let i=0;i<30;i++){const r=await req('GET',cv('file'));if(r.status!==200)return V('fail','request '+i+' → '+(r.err||r.status),r)}return V('pass',Math.round(performance.now()-t)+' ms total')});
 M('Open this page in Chrome, Safari and Firefox','Renders, scripts run, images load, no console errors',()=>'open '+U('/'));
-M('Keep-alive reuse','"Re-using existing connection" in the output',()=>'curl -sv '+U('/index.html')+' '+U('/index.html')+' -o /dev/null -o /dev/null 2>&1 | grep -i connection');
-
-/* ===== 10. non-blocking ===== */
-S('Non-blocking I/O (terminal)');
 M('One stalled client must not block others','curl answers 200 immediately',()=>"(printf 'GET / HTTP/1.1"+N+"Host: x"+N+"'; sleep 30) | nc "+cv('host')+' '+cv('port')+' &\ntime curl -s -o /dev/null -w "%{http_code}\\n" '+U('/'));
 M('200 idle connections','Server still answers, no fd exhaustion crash',()=>'for i in $(seq 200); do (sleep 20 | nc '+cv('host')+' '+cv('port')+' &) ; done\ncurl -si '+U('/')+' | head -1');
-M('Pipelined requests','Two responses in order: 200 then 404',()=>nc('GET / HTTP/1.1'+N+'Host: x'+N+N+'GET /nope HTTP/1.1'+N+'Host: x'+N+'Connection: close'+N+N));
 M('Client shutdown mid-response','No crash, no SIGPIPE',()=>'curl -s --limit-rate 1k '+U(cv('bigFile'))+' -m 2 -o /dev/null; curl -si '+U('/')+' | head -1');
 
-/* ===== 11. stress ===== */
+/* ===== 9. stress ===== */
 S('Stress (browser: 6 parallel connections max)');
-const mix=[()=>['GET','/index.html',[200]],()=>['GET',cv('cgi')+'?x=1',[200]],()=>['GET','/nope-'+Math.random(),[404]],()=>['DELETE',cv('noDel'),[405]],()=>['GET',cv('cgi')+'?status=404',[404]]];
-T('300 mixed requests (static, CGI, errors)','All expected statuses, no 5xx, no connection errors',()=>burst(300,k=>mix[k%5]()));
-T('1000 sequential-ish GETs','All 200; check memory/fd afterwards',()=>burst(1000,()=>['GET','/index.html',[200]]),1);
-M('Siege, high concurrency','100% availability',()=>'siege -b -c50 -t30s '+U('/'));
-M('Siege, mixed static + CGI + errors','No crash, no hang',()=>"printf '"+U('/')+'\\n'+U(cgi()+'?x=1')+'\\n'+U('/nope')+"\\n' > urls.txt; siege -b -c50 -t30s -f urls.txt");
-M('Long-duration load','Stable memory and fd count',()=>'siege -b -c25 -t10M '+U('/'));
+const mix=[()=>['GET',cv('file'),[200]],()=>['GET',cv('cgi')+'?x=1',[200]],()=>['GET','/nope-'+Math.random(),[404]],()=>['GET',cv('file')+'?x='+Math.random(),[200]],()=>['GET',cv('cgi')+'?status=404',[404]]];
+T('300 mixed requests (static, CGI, errors)','Every answer as expected, no 5xx, no connection errors',()=>burst(300,k=>mix[k%5]()));
+T('1000 GETs','All 200; check memory/fd afterwards',()=>burst(1000,()=>['GET',cv('file'),[200]]),1);
+M('Siege, high concurrency','100% availability',()=>'siege -b -c50 -t30s '+U(cv('file')));
+M('Siege, mixed static + CGI + errors','No crash, no hang',()=>"printf '"+U(cv('file'))+'\\n'+U(cgi()+'?x=1')+'\\n'+U('/nope')+"\\n' > urls.txt; siege -b -c50 -t30s -f urls.txt");
 
-/* ===== 12. leaks ===== */
+/* ===== 10. leaks ===== */
 S('Leaks & resources (terminal)');
 M('macOS leaks','No leaks',()=>'MallocStackLogging=1 leaks --atExit -- ./webserv your.conf');
 M('Linux valgrind / ASan','No leaks, no invalid reads; or build with -fsanitize=address',()=>'valgrind --leak-check=full --show-leak-kinds=all --track-fds=yes ./webserv your.conf');
 M('Memory after 1000 requests','RSS stays roughly flat',()=>'ps -o rss= -p $(pgrep webserv)\nfor i in $(seq 1000); do curl -s -o /dev/null '+U('/')+'; done\nps -o rss= -p $(pgrep webserv)');
 M('File descriptors after load','Same count before and after',()=>'lsof -p $(pgrep webserv) | wc -l   # run before and after siege');
-M('No zombie CGI processes','0 after timeouts and failed CGIs',()=>'curl -s -o /dev/null '+U(cgi()+'?sleep=10')+'; curl -s -o /dev/null '+U(cgi()+'?fail=1')+'; sleep 12; ps aux | grep -c "[p]hp-cgi"');
+M('Configuration errors','Missing/invalid directive: error message, exit code != 0',()=>'./webserv bogus.conf; echo "exit=$?"');
 
 /* ---------- render ---------- */
 const mstate=JSON.parse(ls.get('webserv-manual')||'{}');
-const out=document.createElement('pre');
-const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const LBL={pass:'PASS',warn:'WARN',fail:'FAIL',err:'ERROR',skip:'SKIP',run:'…',manual:'TODO'};
 function setB(t,v){t.v=v;t.bd.className='b '+v;t.bd.textContent=LBL[v];count()}
 function count(){const c={};tests.forEach(t=>c[t.v]=(c[t.v]||0)+1);$('#sum').innerHTML='<span class=ok>'+(c.pass||0)+' pass</span> · <span class=wr>'+(c.warn||0)+' warn</span> · <span class=er>'+((c.fail||0)+(c.err||0))+' fail</span>'}
@@ -265,21 +283,21 @@ async function run(t){setB(t,'run');t.nt.textContent='';t.det.hidden=true;let x;
 secs.forEach(s=>{const el=document.createElement('section');const hd=document.createElement('div');hd.className='head';hd.innerHTML='<h2>'+s.name+'</h2>';
  const auto=s.tests.filter(t=>t.run);if(auto.length){const b=document.createElement('button');b.className='plain';b.textContent='Run section';b.onclick=async()=>{for(const t of auto)await run(t)};hd.append(b)}
  el.append(hd);
- s.tests.forEach((t,i)=>{const d=document.createElement('div');d.className='t';t.v='manual';
+ s.tests.forEach(t=>{const d=document.createElement('div');d.className='t';t.v='manual';
   d.innerHTML='<div class="b"></div><div><div class="nm"></div><div class="ex"></div><div class="nt"></div></div><div></div>';
   t.bd=d.children[0];t.nt=d.querySelector('.nt');d.querySelector('.nm').textContent=t.name+(t.slow?' (slow)':'');d.querySelector('.ex').textContent='Expected: '+t.exp;
   const body=d.children[1],act=d.children[2];
-  if(t.run){t.v='manual';t.bd.className='b';t.bd.textContent='—';const b=document.createElement('button');b.textContent='Run';b.onclick=()=>run(t);act.append(b);
+  if(t.run){t.bd.className='b';t.bd.textContent='—';const b=document.createElement('button');b.textContent='Run';b.onclick=()=>run(t);act.append(b);
    t.det=document.createElement('details');t.det.hidden=true;t.det.innerHTML='<summary>Response</summary><pre></pre>';t.pre=t.det.querySelector('pre');body.append(t.det)}
   else{const key=s.name+'|'+t.name;t.v=mstate[key]||'manual';const pc=document.createElement('pre');pc.className='cmd';t.pc=pc;body.append(pc);
    const b=document.createElement('button');b.className='plain';b.textContent='Copy';b.onclick=()=>{pc.textContent=t.cmd();navigator.clipboard?.writeText(t.cmd()).catch(()=>{})};act.append(b);
    t.bd.style.cursor='pointer';t.bd.title='Click to mark PASS / FAIL / TODO';t.bd.onclick=()=>{const n={manual:'pass',pass:'fail',fail:'manual'}[t.v];mstate[key]=n;ls.set('webserv-manual',JSON.stringify(mstate));setB(t,n)};
-   t.show=()=>{pc.textContent=t.cmd()}}
-  if(!t.run){t.bd.className='b '+t.v;t.bd.textContent=LBL[t.v]}
+   t.show=()=>{pc.textContent=t.cmd()};
+   t.bd.className='b '+t.v;t.bd.textContent=LBL[t.v]}
   el.append(d)});
  $('#sections').append(el)});
-const refresh=()=>tests.forEach(t=>t.show&&t.show());refresh();cfg.addEventListener('input',refresh);count();
-tests.forEach(t=>{if(t.run){t.v='skip';t.bd.className='b';t.bd.textContent='—'}});
+const refresh=()=>tests.forEach(t=>t.show&&t.show());refresh();cfg.addEventListener('input',refresh);
+tests.forEach(t=>{if(t.run)t.v='skip'});count();
 $('#runAll').onclick=async()=>{for(const t of tests)if(t.run)await run(t)};
 const sendCustom=async()=>{const m=$('#cMethod').value.trim().toUpperCase(),o={headers:{}};
  $('#cHeaders').value.split('\n').forEach(l=>{const i=l.indexOf(':');if(i>0)o.headers[l.slice(0,i).trim()]=l.slice(i+1).trim()});

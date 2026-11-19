@@ -1,101 +1,94 @@
 <?php
-// CGI test script for webserv. Works with php-cgi.
-// Echoes back what the server passed in (method, env, query, body, uploads).
-//
-// Extra query parameters to test your CGI handling:
-//   ?status=404      reply with that status code
-//   ?sleep=10        wait N seconds before answering (test your CGI timeout)
-//   ?empty=1         print nothing at all (test invalid CGI output, expect 502/500)
-//   ?fail=1          exit with code 1 and no output (test failed CGI)
-//   ?header=1        add a custom header X-Test: from-php
-//   ?big=N           output exactly N bytes of plain text (large output / chunked response)
-//   ?cookie=1        send Set-Cookie: session=abc123 (HttpOnly); ?cookie=clear expires it
+// script.php: CGI echo/test script for the webserv test page.
+// Query switches: status=CODE header=1 cookie=1|clear sleep=N big=BYTES empty=1 fail=1
 
-$method = $_SERVER['REQUEST_METHOD'] ?? 'UNKNOWN';
+set_time_limit(0);
 
-if (isset($_GET['empty'])) {
-    exit(0);
-}
-if (isset($_GET['fail'])) {
-    exit(1);
-}
-if (isset($_GET['sleep'])) {
-    sleep((int) $_GET['sleep']);
-}
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$q = $_GET;
 
-if (isset($_GET['big'])) {
+if (!in_array($method, ['GET', 'POST', 'DELETE'], true)) {
+    header('Status: 405 Method Not Allowed');
+    header('Allow: GET, POST, DELETE');
     header('Content-Type: text/plain');
-    for ($n = (int) $_GET['big']; $n > 0; $n -= 8192) {
-        echo str_repeat('x', min($n, 8192));
-    }
+    echo "405 method not allowed\n";
+    exit;
+}
+
+if (isset($q['sleep'])) {
+    sleep(max(0, (int)$q['sleep']));
+}
+
+if (isset($q['fail'])) {
+    exit(1);                       // non-zero exit: the server should answer 500
+}
+
+if (isset($q['empty'])) {          // no output at all: the server should answer 502/500
+    if (function_exists('posix_kill'))
+        posix_kill(posix_getpid(), 9);
     exit(0);
 }
-if (isset($_GET['cookie'])) {
-    header($_GET['cookie'] === 'clear'
-        ? 'Set-Cookie: session=; Path=/; Max-Age=0'
-        : 'Set-Cookie: session=abc123; Path=/; HttpOnly');
+
+if (isset($q['big'])) {            // exactly N bytes of 'a', text/plain
+    header('Content-Type: text/plain');
+    $n = max(0, (int)$q['big']);
+    while ($n > 0) {
+        $c = min($n, 65536);
+        echo str_repeat('a', $c);
+        $n -= $c;
+    }
+    exit;
 }
 
-$allowed = ['GET', 'POST', 'DELETE'];
-$status = 200;
+if (isset($q['status'])) {
+    $code = (int)$q['status'];
+    $reasons = [200 => 'OK', 201 => 'Created', 204 => 'No Content', 301 => 'Moved Permanently',
+                400 => 'Bad Request', 403 => 'Forbidden', 404 => 'Not Found',
+                500 => 'Internal Server Error', 502 => 'Bad Gateway'];
+    header('Status: ' . $code . ' ' . ($reasons[$code] ?? 'Custom'));
+}
 
-if (!in_array($method, $allowed, true)) {
-    $status = 405;
-    header('Allow: ' . implode(', ', $allowed));
-}
-if (isset($_GET['status'])) {
-    $status = (int) $_GET['status'];
-}
-if (isset($_GET['header'])) {
+if (isset($q['header'])) {
     header('X-Test: from-php');
 }
 
-http_response_code($status);
-header('Content-Type: application/json; charset=utf-8');
+if (isset($q['cookie'])) {
+    if ($q['cookie'] === 'clear')
+        header('Set-Cookie: session=; Path=/; Max-Age=0; HttpOnly');
+    else
+        header('Set-Cookie: session=abc123; Path=/; HttpOnly');
+}
 
-// Raw body, available for POST and DELETE (php://input is empty for multipart)
-$raw = file_get_contents('php://input');
+$raw = file_get_contents('php://input');   // empty for multipart in php-cgi (use $_FILES)
+
+$env = [];
+foreach (['REQUEST_METHOD', 'QUERY_STRING', 'CONTENT_LENGTH', 'CONTENT_TYPE', 'SCRIPT_NAME',
+          'SCRIPT_FILENAME', 'PATH_INFO', 'PATH_TRANSLATED', 'REQUEST_URI', 'SERVER_NAME',
+          'SERVER_PORT', 'SERVER_PROTOCOL', 'SERVER_SOFTWARE', 'GATEWAY_INTERFACE',
+          'REMOTE_ADDR', 'REDIRECT_STATUS'] as $k) {
+    $v = getenv($k);
+    $env[$k] = ($v === false) ? null : $v;
+}
+
+$headers = [];
+foreach ($_SERVER as $k => $v) {
+    if (strncmp($k, 'HTTP_', 5) === 0)
+        $headers[$k] = $v;
+}
 
 $files = [];
 foreach ($_FILES as $field => $f) {
-    $files[$field] = [
-        'name'  => $f['name'],
-        'type'  => $f['type'],
-        'size'  => $f['size'],
-        'error' => $f['error'],
-    ];
+    $files[$field] = ['name' => $f['name'], 'type' => $f['type'],
+                      'size' => $f['size'], 'error' => $f['error']];
 }
 
-// Only the CGI variables the server is supposed to provide
-$cgiVars = [
-    'REQUEST_METHOD', 'QUERY_STRING', 'CONTENT_TYPE', 'CONTENT_LENGTH',
-    'SCRIPT_NAME', 'SCRIPT_FILENAME', 'PATH_INFO', 'PATH_TRANSLATED',
-    'REQUEST_URI', 'SERVER_NAME', 'SERVER_PORT', 'SERVER_PROTOCOL',
-    'SERVER_SOFTWARE', 'GATEWAY_INTERFACE', 'REMOTE_ADDR', 'REDIRECT_STATUS',
-];
-$env = [];
-foreach ($cgiVars as $v) {
-    $env[$v] = $_SERVER[$v] ?? null;
-}
-
-// HTTP_* variables = request headers forwarded by the server
-$headers = [];
-foreach ($_SERVER as $k => $v) {
-    if (strpos($k, 'HTTP_') === 0) {
-        $headers[$k] = $v;
-    }
-}
-
-$response = [
-    'method'      => $method,
-    'status_sent' => $status,
-    'query'       => $_GET,
-    'form'        => $_POST,
-    'files'       => $files,
-    'body_length' => strlen($raw),
-    'body_preview' => substr($raw, 0, 200),
-    'cgi_env'     => $env,
+header('Content-Type: application/json');
+echo json_encode([
+    'method'       => $method,
+    'query'        => $_GET,
+    'form'         => $_POST,
+    'files'        => $files,
+    'body_length'  => strlen($raw),
+    'cgi_env'      => $env,
     'http_headers' => $headers,
-];
-
-echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), "\n";
