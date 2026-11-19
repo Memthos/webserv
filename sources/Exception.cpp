@@ -1,10 +1,14 @@
 #include "Exception.hpp"
 
-Exception::Exception(const std::string &str) : _error(str) {}
+__Exception::__Exception() : _error("error") {}
 
-Exception::~Exception() throw() {}
+__Exception::__Exception(const char *str) : _error(str) {}
 
-const char*	Exception::what() const throw()
+__Exception::__Exception(const std::string &str) : _error(str) {}
+
+__Exception::~__Exception() throw() {}
+
+const char*	__Exception::what() const throw()
 {
 	return (_error.c_str());
 }

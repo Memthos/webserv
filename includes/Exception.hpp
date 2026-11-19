@@ -4,13 +4,17 @@
 # include <exception>
 # include <string>
 
-class Exception : public std::exception
+# define Exception(msg) (__Exception(__FILE__": "msg))
+
+class __Exception : public std::exception
 {
 	private:
-		std::string	_error;
+		const std::string	_error;
 	public:
-		Exception(const std::string &str);
-		~Exception() throw();
+		__Exception();
+		__Exception(const char *str);
+		__Exception(const std::string &str);
+		~__Exception() throw();
 		const char*	what() const throw();
 };
 
