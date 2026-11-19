@@ -14,6 +14,7 @@
 # include "Client.hpp"
 # include "Request.hpp"
 # include "CGI.hpp"
+# include "Exception.hpp"
 
 # define BUFFER_SIZE 1024
 
@@ -54,16 +55,6 @@ class Server : public IDevice
 		const std::map<int, Client>	&getClients() const;
 		const std::map<int, CGI>	&getCGIs() const;
 		const std::vector<pollfd>	&getPollfds() const;
-
-		class ServerErrorException : public std::exception
-		{
-			private:
-				const std::string	_error_msg;
-			public:
-				ServerErrorException(const std::string error);
-				~ServerErrorException() throw();
-				const char	*what() const throw();
-		};
 };
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv);
