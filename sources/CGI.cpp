@@ -79,7 +79,7 @@ time_t			CGI::getTimeout() const
 	return (timeout);
 }
 
-status	CGI::WriteInput(const std::string &data)
+status	CGI::sendData(const std::string &data)
 {
 	if (INVALID_PID == _pid || -1 == _inputfd)
 		return (FAILURE);
@@ -91,7 +91,7 @@ status	CGI::WriteInput(const std::string &data)
 	return (SUCCESS);
 }
 
-std::string CGI::ReadOutput()
+std::string CGI::receiveData()
 {
 	const size_t	buffer_size = 1024;
 	char			buffer[buffer_size];

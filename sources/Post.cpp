@@ -213,8 +213,8 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody)
 
 	CGI	cgi(*server);
 	cgi.exec(cgiArgsTab.data(), cgiEnvpTab.data());
-	cgi.WriteInput(reqInBody);
-	std::string	reqAnswerBody = cgi.ReadOutput();
+	cgi.sendData(reqInBody);
+	std::string	reqAnswerBody = cgi.receiveData();
 
 	return (reqAnswerBody);
 }
