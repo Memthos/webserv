@@ -23,7 +23,7 @@ static std::vector<char *>	VecToTab(const std::vector<std::string> &vec)
 	return (tab);
 }
 
-static bool	CheckMultipartExec(const std::string &path, const std::string &contType, const t_location &loc)
+static bool	CheckMultipartExec(const std::string &path, std::string &contType, const t_location &loc)
 {
 	if (false == loc.sendfile.GetValue())
 		return (false);
@@ -43,20 +43,27 @@ static bool	CheckMultipartExec(const std::string &path, const std::string &contT
 	if (0 != cleanedType.compare("multipart/form-data"))
 		throw 415;
 
+	contType.erase(0, contType.find(';') + 1);
 	return (true);
 }
 
-static std::string	GetBoundaryName(const std::string &reqData)
+static std::string	GetBoundaryName(std::string &reqData)
 {
 	std::string	boundary;
 
-	if (reqData.find("boundary=\"") == std::string::npos)
-		return ("");
-	boundary = reqData.substr(reqData.find("boundary=\"") + 10);
+	if (reqData.find_first_not_of(' ') != 0)
+		reqData.erase(0, reqData.find_first_not_of(' '));
 
-	if (boundary.find('\"') == std::string::npos)
+	if (reqData.find("boundary=") == std::string::npos)
 		return ("");
-	boundary.erase(boundary.find('\"'));
+
+	boundary = reqData.substr(9);
+
+	if (boundary[0] == '\"')
+		boundary.erase(0, 1);
+
+	if (boundary.find('\"') != std::string::npos)
+		boundary.erase(boundary.find('\"'));
 
 	return (boundary);
 }
@@ -121,7 +128,7 @@ static std::string	ParseBoundaryHeader(std::stringstream &ss)
 }
 
 
-static std::string	CreateFile(const std::string &filename, std::stringstream &ss)
+static std::string	CreateFile(const std::string &filename, std::stringstream &ss, const std::string &boundary)
 {
 	std::string		curLine;
 	std::ofstream	file(filename.c_str());
@@ -133,7 +140,7 @@ static std::string	CreateFile(const std::string &filename, std::stringstream &ss
 	ssPos = ss.tellg();
 	while (std::getline(ss, curLine))
 	{
-		if (0 == curLine.compare("\r"))
+		if (0 == curLine.compare("--" + boundary + "\r") || 0 == curLine.compare("--" + boundary + "--\r"))
 		{
 			ss.seekg(ssPos);
 			break ;
@@ -142,7 +149,7 @@ static std::string	CreateFile(const std::string &filename, std::stringstream &ss
 		ssPos = ss.tellg();
 	}
 	file.close();
-	if (curLine != "\r")
+	if (0 != curLine.compare("--" + boundary + "\r") || 0 == curLine.compare("--" + boundary + "--\r"))
 	{
 		std::remove(filename.c_str());
 		throw 400;
@@ -155,7 +162,6 @@ static std::vector<std::string>	ExecMultipart(const std::string &boundary, const
 	std::stringstream			ss(reqInBody);
 	std::string					curLine;
 	std::string					filename;
-	bool						createdFile = false;
 	std::vector<std::string>	files;
 
 	while (std::getline(ss, curLine))
@@ -169,16 +175,14 @@ static std::vector<std::string>	ExecMultipart(const std::string &boundary, const
 			if (filename.empty())
 				continue ;
 			filename.insert(0, uploadDir);
-			curLine = CreateFile(filename, ss);
-			createdFile = true;
+			curLine = CreateFile(filename, ss, boundary);
 			files.push_back(filename);
 		}
 		else if (0 == curLine.compare("--" + boundary + "--"))
 			break ;
 	}
-	if (0 != curLine.compare("--" + boundary + "--") || false == createdFile)
+	if (0 != curLine.compare("--" + boundary + "--") || files.size() == 0)
 		throw 400;
-
 	return (files);
 }
 
