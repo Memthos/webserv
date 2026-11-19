@@ -25,7 +25,7 @@ typedef struct s_reqData
 	std::string	fullFilepath;
 	int			answerCode;
 
-	bool		execCgi;
+	bool		execCGI;
 	bool		autoindex;
 	bool		closeConnection;
 }	t_reqData;
@@ -55,7 +55,7 @@ class	Request
 		void				GetReqCompletePath(const t_config &serverConf, const t_location &loc, const std::string &reqAskedFile);
 
 		void				CheckRealPath(const std::string &str);
-		bool				ShouldExecCgi(const std::string &path, const t_location &loc);
+		bool				ShouldExecCGI(const std::string &path, const t_location &loc);
 
 		bool				IsValidLocation(const t_location &location, std::string path);
 		bool				IsMethodAllowed(const t_location &loc, const std::string &method);
@@ -68,7 +68,7 @@ class	Request
 		std::string			BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
 		void				SendSpecialRequest(const int code);
 		void				AddAdditionalHeaderFlags(std::string &header, const int code, const std::string &body);
-		std::string			ExecCgi(Server *server, const std::string &reqInBody);
+		std::string			ExecCGI(Server *server, const std::string &reqInBody);
 
 	public:
 		Request(Client &client, Server &server);

@@ -26,7 +26,7 @@ Server::Server(t_config &config) : _config(config)
 	catch (const std::exception &e)
 	{
 		Stop();
-		throw ServerErrorException(e.what());
+		throw Exception(e.what());
 	}
 	return ;
 }
@@ -53,7 +53,7 @@ Server::~Server() {}
 void	Server::Start()
 {
 	if (INVALID_SOCKET != _socket)
-		throw ServerErrorException("socket is already set");
+		throw Exception("socket is already set");
 
 	Signal	sigInt(SIGINT);
 	Signal	sigQuit(SIGQUIT);
@@ -62,23 +62,23 @@ void	Server::Start()
 
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
-		throw ServerErrorException("failed to generate socket");
+		throw Exception("failed to generate socket");
 	_pollfds.push_back((pollfd){_socket, POLLIN, 0});
 
 	int	enable = 1;
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
-		throw ServerErrorException("failed to set socket opt");
+		throw Exception("failed to set socket opt");
 
 	if (0 != bind(_socket, (sockaddr *)&_sin, sizeof(_sin)))
-		throw ServerErrorException("failed to bind socket");
+		throw Exception("failed to bind socket");
 
 	if (0 != listen(_socket, 1))
-		throw ServerErrorException("failed to listen");
+		throw Exception("failed to listen");
 }
 
 void	Server::Stop()
 {
-	while (updateCgis());
+	while (updateCGIs());
 	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
 	{
 		close(pollfdIt->fd);
@@ -93,11 +93,11 @@ void	Server::Stop()
 void	Server::update()
 {
 	if (INVALID_SOCKET == _socket)
-		throw ServerErrorException("invalid socket");
+		throw Exception("invalid socket");
 
 	int	polled = poll(_pollfds.data(), _pollfds.size(), 10);
 	if (polled < 0)
-		throw ServerErrorException("failed to poll clients");
+		throw Exception("failed to poll clients");
 	if (0 == polled)
 		return ;
 	if (_pollfds[0].revents & POLLIN)
@@ -105,7 +105,7 @@ void	Server::update()
 		AcceptClient();
 		return ;
 	}
-	updateCgis();
+	updateCGIs();
 	if (_clients.empty())
 		return ;
 
@@ -180,24 +180,24 @@ status	Server::AcceptClient()
 	return (SUCCESS);
 }
 
-size_t	Server::updateCgis()
+size_t	Server::updateCGIs()
 {
 	if (_cgis.empty())
 		return (0);
 
-	std::map<int, Cgi>::iterator cgiIt = _cgis.begin();
+	std::map<int, CGI>::iterator cgiIt = _cgis.begin();
 	while (cgiIt != _cgis.end())
 	{
 		const time_t	curTime = time(NULL);
-		const Cgi		curCgi(cgiIt->second);
+		const CGI		curCGI(cgiIt->second);
 
-		if (curTime > curCgi.getStartTime() + curCgi.timeout)
+		if (curTime > curCGI.getStartTime() + curCGI.timeout)
 		{
-			if (INVALID_PID == kill(curCgi.getPid(), SIGTERM))
-				SERVER_ERROR("Failed to kill" << curCgi);
-			std::cout << "Server: " << curCgi << " timedout" << std::endl;
+			if (INVALID_PID == kill(curCGI.getPid(), SIGTERM))
+				SERVER_ERROR("Failed to kill" << curCGI);
+			std::cout << "Server: " << curCGI << " timedout" << std::endl;
 
-			std::map<int, Cgi>::iterator nextIt = cgiIt;
+			std::map<int, CGI>::iterator nextIt = cgiIt;
 			++nextIt;
 			_cgis.erase(cgiIt);
 			cgiIt = nextIt;
@@ -250,7 +250,7 @@ void	Server::Send(const Client &client, const std::string &data) const
 	size_t	total = 0;
 
 	if (INVALID_SOCKET == client.getSocket())
-		throw ServerErrorException("cannot send data to client: invalid socket");
+		throw Exception("cannot send data to client: invalid socket");
 	if (data.empty())
 		return ;
 	while ((size_t)total < data.length())
@@ -259,7 +259,7 @@ void	Server::Send(const Client &client, const std::string &data) const
 
 		ssize_t	sent = send(client.getSocket(), data_to_send.c_str(), data_to_send.length(), 0);
 		if (INVALID_SOCKET == sent)
-			throw ServerErrorException("failed to send data to client");
+			throw Exception("failed to send data to client");
 		if (0 == sent)
 			break;
 		total += sent;
@@ -292,7 +292,7 @@ const std::map<int, Client>	&Server::getClients() const
 	return (_clients);
 }
 
-const std::map<int, Cgi>	&Server::getCgis() const
+const std::map<int, CGI>	&Server::getCGIs() const
 {
 	return (_cgis);
 }
@@ -312,22 +312,13 @@ ssize_t			Server::getLastReceivedBytes() const
 	return (_lastReceivedBytes);
 }
 
-Server::ServerErrorException::ServerErrorException(const std::string error) : _error_msg(std::string("Server: ").append(error)) {}
-
-Server::ServerErrorException::~ServerErrorException() throw() {}
-
-const char	*Server::ServerErrorException::what() const throw()
-{
-	return (_error_msg.c_str());
-}
-
 std::ostream	&operator<<(std::ostream &os, const Server &serv)
 {
 	os << "Server Status:\n{\nsocket: " << serv.getSocket()
 	<< "\naddress: " << iptos(serv.getAddress())
 	<< "\nport: " << serv.getPort()
 	<< "\nclients:\n" << serv.getClients()
-	<< "\ncgis:\n" << serv.getCgis()
+	<< "\ncgis:\n" << serv.getCGIs()
 	<< "\npollfds: " << serv.getPollfds() << "\n};";
 	return (os);
 }

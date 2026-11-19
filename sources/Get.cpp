@@ -112,8 +112,8 @@ void	Request::Get(Client *client, Server *server)
 	if (-1 == access(_reqData.fullFilepath.c_str(), R_OK))
 		throw 403;
 
-	if (_reqData.execCgi)
-		reqAnswerBody = ExecCgi(server, "");
+	if (_reqData.execCGI)
+		reqAnswerBody = ExecCGI(server, "");
 	else if (_reqData.autoindex)
 		reqAnswerBody = GenerateAutoindexPage();
 	else
