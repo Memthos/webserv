@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <utility>
 #include <sys/stat.h>
+#include <time.h>
 
 #include "Request.hpp"
 #include "Client.hpp"
@@ -261,11 +262,32 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	CheckRealPath(_reqData.fullFilepath);
 }
 
+static std::string	GetDate()
+{
+	std::string	date;
+
+	const std::string	days[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+	const std::string	months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+
+	time_t	timestamp = time(NULL);
+	struct tm	time = *gmtime(&timestamp);
+
+	date.append(days[time.tm_wday - 1] + ", ");
+	date.append(time.tm_mday < 10 ? "0" + to_string(time.tm_mday) : to_string(time.tm_mday) + " ");
+	date.append(months[time.tm_mon] + " ");
+	date.append(to_string(time.tm_year + 1900) + " ");
+	date.append(to_string(time.tm_hour) + ":" + to_string(time.tm_min) + ":" + to_string(time.tm_min) + " ");
+	date.append("GMT");
+
+	return (date);
+}
+
 std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)
 {
 	std::string	header = "HTTP/1.1 " + to_string(retCode) + " \r\n";
 	header.append("Content-Type: " + contentType + "\r\n");
 	header.append("Content-Length: " + to_string(body.length()) + "\r\n");
+	header.append("Date: " + GetDate() + "\r\n");
 	AddAdditionalHeaderFlags(header, retCode, body);
 	header.append("\r\n");
 
