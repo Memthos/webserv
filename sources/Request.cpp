@@ -175,7 +175,7 @@ static bool	CheckHiddenFile(const std::string &str)
 	return (false);
 }
 
-static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData, std::string &reqBody)
+static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData)
 {
 	if (!std::getline(ss, line))
 	{
@@ -186,16 +186,7 @@ static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &req
 	if (line == "\r")
 		return (false);
 
-	if (line[line.length() - 1] != '\r')
-	{
-		reqData.closeConnection = true;
-		throw 400;
-	}
 	line.erase(line.length() - 1);
-
-	reqData._reqHeaderSize += line.length() + 2;
-
-	reqBody.erase(0, reqBody.find('\n') + 1);
 
 	return (true);
 }
@@ -206,22 +197,46 @@ static void	CleanFilepath(std::string &path)
 		path.erase(path.find("//"), 1);
 }
 
+static void	GetReqHeaderSize(const std::string data, t_reqData &reqData)
+{
+	std::stringstream	ss(data);
+	std::string			curLine;
+
+	while (std::getline(ss, curLine))
+	{
+		if (curLine == "\r")
+		{
+			++reqData._reqHeaderSize;
+			return ;
+		}
+		if (curLine[curLine.length() - 1] != '\r')
+		{
+			reqData.closeConnection = true;
+			throw 400;
+		}
+		reqData._reqHeaderSize += curLine.length() + 1;
+	}
+	reqData.closeConnection = true;
+	throw 400;
+}
+
 void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 {
 	std::stringstream	ss(data);
 	std::string			curLine;
 
-	_reqData._reqStartSize = data.length();
+	_reqData._reqSize = data.length();
+	GetReqHeaderSize(data, _reqData);
 
-	FormateLine(ss, curLine, _reqData, _data);
+	FormateLine(ss, curLine, _reqData);
 	GetReqStartLine(curLine);
 
-	FormateLine(ss, curLine, _reqData, _data);
+	FormateLine(ss, curLine, _reqData);
 	HostHeaderCheck(curLine, _reqData, server);
 
 	std::vector<std::string>	viewedParams;
 
-	while (FormateLine(ss, curLine, _reqData, _data))
+	while (FormateLine(ss, curLine, _reqData))
 	{
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
 			_reqData.contType = curLine.substr(14);
@@ -300,6 +315,5 @@ std::string	Request::BuildRequest(const std::string &body, const std::string &co
 
 	header.append(body);
 
-	std::cout << header << std::endl;
 	return (header);
 }

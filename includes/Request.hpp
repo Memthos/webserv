@@ -11,7 +11,7 @@ class	Server;
 
 typedef struct s_reqData
 {
-	ssize_t		_reqStartSize;
+	ssize_t		_reqSize;
 	ssize_t		_reqHeaderSize;
 
 	std::string	wantedFile;

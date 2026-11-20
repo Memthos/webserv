@@ -238,6 +238,7 @@ bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
 void	Request::ReadLeftData()
 {
 	ssize_t	bytesToRead = 0;
+	ssize_t	bytesRead = 0;
 
 	if (false == _reqData.contLen.empty())
 	{
@@ -245,15 +246,27 @@ void	Request::ReadLeftData()
 		ss >> bytesToRead;
 	}
 
-	if (_reqData._reqStartSize - _reqData._reqHeaderSize >= bytesToRead)
+	if (_reqData._reqSize - _reqData._reqHeaderSize == bytesToRead)
 		return ;
 
-	while (bytesToRead > 0)
+	else if (_reqData._reqSize - _reqData._reqHeaderSize > bytesToRead)
+	{
+		std::string	dataToSave = getData().substr(_reqData._reqHeaderSize + bytesToRead + 1);
+		getClient().addData(dataToSave);
+		return ;
+	}
+
+	while (bytesRead < bytesToRead)
 	{
 		_server->Receive(getClient());
 		_data.append(getClient().getData());
 		getClient().clearData();
-		bytesToRead -= getServer().getLastReceivedBytes();
+		bytesRead += getServer().getLastReceivedBytes();
+	}
+	if (bytesRead > bytesToRead)
+	{
+		std::string	dataToSave = getData().substr(bytesToRead + 1);
+		getClient().addData(dataToSave);
 	}
 }
 
