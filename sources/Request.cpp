@@ -200,6 +200,12 @@ static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &req
 	return (true);
 }
 
+static void	CleanFilepath(std::string &path)
+{
+	while (path.find("//") != std::string::npos)
+		path.erase(path.find("//"), 1);
+}
+
 void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 {
 	std::stringstream	ss(data);
@@ -259,6 +265,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		throw 404;
 
 	GetReqCompletePath(server.getConfig(), GetValidLocation(), _reqData.wantedFile);
+	CleanFilepath(_reqData.fullFilepath);
 	CheckRealPath(_reqData.fullFilepath);
 }
 
@@ -293,5 +300,6 @@ std::string	Request::BuildRequest(const std::string &body, const std::string &co
 
 	header.append(body);
 
+	std::cout << header << std::endl;
 	return (header);
 }
