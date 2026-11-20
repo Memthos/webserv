@@ -153,7 +153,7 @@ T('Upload → GET → DELETE → GET lifecycle','201 (+Location); the file is se
   if(r.err)return V('err',r.err,r);
   if(![200,201,204].includes(r.status))return V('fail','upload → '+r.status,r);
   const loc=r.h.location;if(!loc)return V('warn','upload answered '+r.status+' but no Location header (201 SHOULD have one), so the file cannot be located to verify GET/DELETE',r);
-  const p=new URL(loc,location.href).pathname,g=await req('GET',p);
+  const p=loc.startsWith('/')?location.origin+loc:new URL(loc,location.href).href,g=await req('GET',p);
   if(g.status!==200||!g.text.includes(txt))return V('fail','GET '+p+' → '+g.status+(g.status===200?' with different content':''),g);
   const d=await req('DELETE',p);if(![200,202,204].includes(d.status))return V('fail','DELETE '+p+' → '+d.status,d);
   const g2=await req('GET',p);return g2.status===404?V(r.status===201?'pass':'warn',r.status===201?'':'created with '+r.status+' instead of 201',g2):V('fail','after DELETE, GET → '+g2.status,g2)});
