@@ -280,7 +280,6 @@ std::string Request::GetReqAnswerContentType(const std::string &filepath)
 		if (extensions[i].first == ext)
 			return (extensions[i].second);
 	}
-	std::cout << "NEW EXT: " << ext << std::endl;
 	return ("text/plain");
 }
 
