@@ -157,7 +157,7 @@ static std::string	CreateFile(const std::string &filename, std::stringstream &ss
 	return (curLine);
 }
 
-static std::vector<std::string>	ExecMultipart(const std::string &boundary, const std::string &reqInBody, const std::string &uploadDir)
+static std::vector<std::string>	ExecMultipart(const std::string &boundary, const std::string &reqInBody, const std::string &uploadDir, const size_t root_len)
 {
 	std::stringstream			ss(reqInBody);
 	std::string					curLine;
@@ -176,6 +176,7 @@ static std::vector<std::string>	ExecMultipart(const std::string &boundary, const
 				continue ;
 			filename.insert(0, uploadDir);
 			curLine = CreateFile(filename, ss, boundary);
+			filename.erase(0, root_len);
 			files.push_back(filename);
 		}
 		else if (0 == curLine.compare("--" + boundary + "--"))
@@ -232,7 +233,8 @@ void	Request::Post(Client *client, Server *server)
 		std::string	boundary = GetBoundaryName(_reqData.contType);
 		if (false == boundary.empty())
 		{
-			std::vector<std::string>	files = ExecMultipart(boundary, getData(), _reqData.fullFilepath);
+			const std::string	&root = GetValidLocation().root.GetIsSet() ? GetValidLocation().root.GetValue() : server->getConfig().root.GetValue();
+			std::vector<std::string>	files = ExecMultipart(boundary, getData(), _reqData.fullFilepath, root.length());
 
 			if (files.size() == 1)
 				_reqData.fullFilepath = files[0];
