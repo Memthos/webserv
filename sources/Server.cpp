@@ -232,7 +232,7 @@ bool	Server::Receive(Client &client)
 		client.setStatus(CLIENT_DISCONNECTED);
 		return (false);
 	}
-	if (0 == _lastReceivedBytes)
+	if (0 == _lastReceivedBytes && false == FinishedReceiveHeader(client.getData()))
 	{
 		client.setStatus(CLIENT_DISCONNECTED);
 		return (false);
