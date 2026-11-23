@@ -3,8 +3,10 @@
 
 # include <exception>
 # include <string>
+# include <cstring>
+# include <cerrno>
 
-# define Exception(msg) (__Exception(std::string(__FILE__": ") + msg))
+# define Exception(msg) (__Exception(std::string(__FILE__": ") + msg + ": " + strerror(errno)))
 
 class __Exception : public std::exception
 {
