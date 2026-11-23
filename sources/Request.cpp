@@ -161,7 +161,10 @@ static void	HostHeaderCheck(std::string &line, t_reqData &reqData, const Server 
 	bool	is_syntax_valid = isHostHeaderValid(line);
 
 	if (false == is_syntax_valid)
+	{
+		reqData.closeConnection = true;
 		throw 400;
+	}
 
 	std::string	confAddress = iptos(server.getAddress());
 	if (0 != line.compare(6, confAddress.length(), confAddress))
