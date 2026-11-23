@@ -20,6 +20,26 @@ std::string	iptos(uint32	addr)
 	return (ip);
 }
 
+uint32		stoip(std::string addr)
+{
+	std::stringstream	ss(addr);
+	uint32	ip = 0;
+	uint8	a;
+	uint8	b;
+	uint8	c;
+	uint8	d;
+	char	delim;
+
+	if (true == addr.empty() || addr.find_first_not_of("0123456789.") != std::string::npos)
+		return (0);
+	if (ss >> a >> delim >> b >> delim >> c >> delim >> d)
+	{
+		ip = a << 24 | b << 16 | c << 8 | d;
+		return (ip);
+	}
+	return (0);
+}
+
 uint32		stoip(std::string addr, const size_t &line_nb)
 {
 	std::stringstream	ss(addr);
