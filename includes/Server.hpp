@@ -14,7 +14,6 @@
 # include "Client.hpp"
 # include "Request.hpp"
 # include "CGI.hpp"
-# include "Exception.hpp"
 
 # define ERROR(msg) (std::cerr << __FILE__"(l:" << __LINE__ << "): " << msg << ": " << strerror(errno) << std::endl)
 
@@ -41,7 +40,7 @@ class Server : public IDevice
 		void	update();
 		void	Stop();
 		void	Send(const Client &client, const std::string &data) const;
-		bool	Receive(Client &client);
+		void	Receive(Client &client);
 
 		uint32			getAddress() const;
 		uint16			getPort() const;

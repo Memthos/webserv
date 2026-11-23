@@ -5,6 +5,7 @@
 #include "Parser.hpp"
 #include "Signal.hpp"
 #include "utils.hpp"
+#include "Exception.hpp"
 
 Server::Server(t_config &config) : _config(config)
 {
@@ -137,7 +138,9 @@ void	Server::update()
 		{
 			curClient.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (pollfdIt->revents & POLLIN && Receive(curClient))
+		if (pollfdIt->revents & POLLIN)
+			Receive(curClient);
+		if (pollfdIt->revents & POLLOUT && FinishedReceiveHeader(curClient.getData()))
 		{
 			Request	clientRequest(curClient, *this);
 			curClient.clearData();
@@ -218,7 +221,7 @@ bool	Server::FinishedReceiveHeader(const std::string str)
 	return (false);
 }
 
-bool	Server::Receive(Client &client)
+void	Server::Receive(Client &client)
 {
 	std::string	data(BUFFER_SIZE, '\0');
 
@@ -227,19 +230,13 @@ bool	Server::Receive(Client &client)
 	{
 		ERROR("failed to receive data from " << client);
 		client.setStatus(CLIENT_DISCONNECTED);
-		return (false);
 	}
 	if (0 == _lastReceivedBytes && false == FinishedReceiveHeader(client.getData()))
 	{
 		client.setStatus(CLIENT_DISCONNECTED);
-		return (false);
 	}
 	data.resize(_lastReceivedBytes);
 	client.addData(data);
-
-	if (_lastReceivedBytes < BUFFER_SIZE || FinishedReceiveHeader(client.getData()))
-		return (true);
-	return (false);
 }
 
 void	Server::Send(const Client &client, const std::string &data) const
