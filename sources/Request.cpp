@@ -136,12 +136,41 @@ requestFnptr	Request::getRequestFnptr(const std::string &name)
 	return (requests[index].second);
 }
 
+static bool isHostHeaderValid(std::string &data)
+{
+	std::string	copy(data);
+	std::stringstream	port;
+	
+	//Host: ip:port;
+	if (copy.compare(0, 5, "Host:"))
+		return (false);
+	copy.erase(0, 5);
+	if (' ' != copy[0])
+		return (false);
+	copy.erase(0, 1);
+	if (copy.compare(0, 9, "localhost"))
+	{
+		uint32	ip = stoip(copy.substr(0, copy.find(':')));
+		if (0 == ip && copy[0] != 0)
+			return (false);
+	}
+	copy.erase(0, copy.find(':') + 1);
+	port << copy;
+	short int portnum;
+	port >> portnum;
+	if (port.fail() || portnum < 0)
+		return (false);
+	return (true);
+}
+
 static void	HostHeaderCheck(std::string &line, t_reqData &reqData, const Server &server)
 {
+	bool	is_syntax_valid = isHostHeaderValid(line);
+
 	if (0 != line.compare(0, 6, "Host: ") || line.find(':', 6) == std::string::npos)
 	{
 		reqData.closeConnection = true;
-		throw 400;
+		throw (is_syntax_valid ? 421 : 400);
 	}
 	line.erase(0, 6);
 
@@ -153,7 +182,7 @@ static void	HostHeaderCheck(std::string &line, t_reqData &reqData, const Server 
 			if (0 != line.compare(0, 10, "127.0.0.1:") && 0 != line.compare(0, 10, "localhost:") && 0 != line.compare(0, 8, "0.0.0.0:"))
 			{
 				reqData.closeConnection = true;
-				throw 400;
+				throw (is_syntax_valid ? 421 : 400);
 			}
 		}
 	}
@@ -162,7 +191,7 @@ static void	HostHeaderCheck(std::string &line, t_reqData &reqData, const Server 
 	if (0 != line.compare(to_string(server.getPort())))
 	{
 		reqData.closeConnection = true;
-		throw 400;
+		throw (is_syntax_valid ? 421 : 400);
 	}
 }
 
