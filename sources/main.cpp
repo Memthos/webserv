@@ -32,5 +32,5 @@ int	main(int ac, char **av)
 		std::cerr << "Error: " << e.what() << std::endl;
 		Manager::killServers();
 	}
-	return (SUCCESS);
+	return (0);
 }
