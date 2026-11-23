@@ -4,6 +4,7 @@
 
 #include "CGI.hpp"
 #include "Server.hpp"
+#include "Exception.hpp"
 
 const time_t	CGI::timeout = 3;
 
