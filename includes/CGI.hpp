@@ -30,8 +30,8 @@ class	CGI
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
 
-		status		sendData(const std::string &data);
 		std::string	receiveData();
+		void		sendData(const std::string &data);
 		void		exec(char * const *cgiArgs, char * const *cgiEnvp);
 };
 
