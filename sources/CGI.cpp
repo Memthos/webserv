@@ -81,10 +81,23 @@ time_t			CGI::getTimeout() const
 
 void	CGI::sendData(const std::string &data)
 {
+	size_t	total = 0;
+
 	if (INVALID_PID == _pid || INVALID_FD == _inputfd)
 		return ;
-	if (-1 == write(_inputfd, data.c_str(), data.length()))
-		throw Exception("failed send data to CGI");
+	if (data.empty())
+		return ;
+	while (total < data.length())
+	{
+		std::string	data_to_send = data.substr(total);
+
+		ssize_t sent = write(_inputfd, data_to_send.c_str(), data_to_send.length());
+		if (-1 == sent)
+			throw Exception("failed send data to CGI");
+		if (0 == sent)
+			break;
+		total += sent;
+	}
 	return ;
 }
 
