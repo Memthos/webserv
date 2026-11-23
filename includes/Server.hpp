@@ -30,7 +30,7 @@ class Server : public IDevice
 		std::vector<pollfd>		_pollfds;
 		ssize_t					_lastReceivedBytes;
 
-		status		AcceptClient();
+		void		AcceptClient();
 		size_t		updateCGIs();
 		bool		FinishedReceiveHeader(const std::string str);
 

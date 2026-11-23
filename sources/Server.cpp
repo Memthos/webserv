@@ -156,7 +156,7 @@ void	Server::update()
 	return ;
 }
 
-status	Server::AcceptClient()
+void	Server::AcceptClient()
 {
 	int			socket;
 	sockaddr_in	sin;
@@ -164,10 +164,7 @@ status	Server::AcceptClient()
 
 	socket = accept(_socket, (sockaddr *)&sin, &size);
 	if (INVALID_SOCKET == socket)
-	{
-		ERROR("failed to accept new client");
-		return (FAILURE);
-	}
+		throw Exception("failed to accept new client");
 
 	Client newClient(socket, sin);
 	std::cout << "Server: " << newClient << " connected" << std::endl;
@@ -177,7 +174,7 @@ status	Server::AcceptClient()
 	client_pollfd.fd = newClient.getSocket();
 	client_pollfd.events = POLLIN | POLLOUT;
 	_pollfds.push_back(client_pollfd);
-	return (SUCCESS);
+	return ;
 }
 
 size_t	Server::updateCGIs()
