@@ -94,16 +94,13 @@ std::string CGI::receiveData()
 	char			buffer[buffer_size];
 	std::string		data;
 
-	if (INVALID_PID == _pid || -1 == _outputfd)
+	if (INVALID_PID == _pid || INVALID_FD == _outputfd)
 		return ("");
 	while (true)
 	{
 		int status = read(_outputfd, buffer, buffer_size);
 		if (-1 == status)
-		{
-			std::cerr << "CGI: Error: failed to read ouput fd: " << strerror(errno) << std::endl;
-			return (data);
-		}
+			throw Exception("failed to receive data from CGI");
 		if (0 == status)
 			break;
 		data.append(buffer);
