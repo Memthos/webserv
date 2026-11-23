@@ -16,8 +16,6 @@
 # include "CGI.hpp"
 # include "Exception.hpp"
 
-# define BUFFER_SIZE 1024
-
 # define ERROR(msg) (std::cerr << __FILE__"(l:" << __LINE__ << "): " << msg << ": " << strerror(errno) << std::endl)
 
 class Server : public IDevice
