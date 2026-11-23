@@ -140,25 +140,18 @@ static bool isHostHeaderValid(std::string &data)
 {
 	std::string	copy(data);
 	std::stringstream	port;
-	
-	//Host: ip:port;
-	if (copy.compare(0, 5, "Host:"))
+
+	if (copy.compare(0, 6, "Host: "))
 		return (false);
-	copy.erase(0, 5);
-	if (' ' != copy[0])
+
+	if (false == std::isalnum(copy[6]) && copy[6] != '-' && copy[6] != '_')
 		return (false);
-	copy.erase(0, 1);
-	if (copy.compare(0, 9, "localhost"))
-	{
-		uint32	ip = stoip(copy.substr(0, copy.find(':')));
-		if (0 == ip && copy[0] != 0)
-			return (false);
-	}
-	copy.erase(0, copy.find(':') + 1);
-	port << copy;
-	short int portnum;
-	port >> portnum;
-	if (port.fail() || portnum < 0)
+	copy.erase(0, copy.find(':', 6));
+
+	if (true == copy.empty())
+		return (false);
+
+	if (copy.find_first_of("0123456789") != 1)
 		return (false);
 	return (true);
 }
@@ -167,31 +160,27 @@ static void	HostHeaderCheck(std::string &line, t_reqData &reqData, const Server 
 {
 	bool	is_syntax_valid = isHostHeaderValid(line);
 
-	if (0 != line.compare(0, 6, "Host: ") || line.find(':', 6) == std::string::npos)
-	{
-		reqData.closeConnection = true;
-		throw (is_syntax_valid ? 421 : 400);
-	}
-	line.erase(0, 6);
+	if (false == is_syntax_valid)
+		throw 400;
 
 	std::string	confAddress = iptos(server.getAddress());
 	if (0 != line.compare(6, confAddress.length(), confAddress))
 	{
 		if (confAddress == "127.0.0.1" || confAddress == "localhost" || confAddress == "0.0.0.0")
 		{
-			if (0 != line.compare(0, 10, "127.0.0.1:") && 0 != line.compare(0, 10, "localhost:") && 0 != line.compare(0, 8, "0.0.0.0:"))
+			if (0 != line.compare(6, 9, "127.0.0.1") && 0 != line.compare(6, 9, "localhost") && 0 != line.compare(6, 7, "0.0.0.0"))
 			{
 				reqData.closeConnection = true;
-				throw (is_syntax_valid ? 421 : 400);
+				throw (421);
 			}
 		}
 	}
-	line.erase(0, line.find(':') + 1);
+	line.erase(0, line.find(':', 6) + 1);
 
 	if (0 != line.compare(to_string(server.getPort())))
 	{
 		reqData.closeConnection = true;
-		throw (is_syntax_valid ? 421 : 400);
+		throw (421);
 	}
 }
 
