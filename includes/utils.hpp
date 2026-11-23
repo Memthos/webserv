@@ -11,6 +11,7 @@
 std::string	iptos(uint32 addr);
 
 uint32		stoip(std::string addr, const size_t &line_nb);
+uint32		stoip(std::string addr);
 
 std::string	to_string(size_t nb);
 
