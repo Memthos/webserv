@@ -90,20 +90,21 @@ void	CGI::sendData(const std::string &data)
 
 std::string CGI::receiveData()
 {
-	const size_t	buffer_size = 1024;
-	char			buffer[buffer_size];
-	std::string		data;
+	char		buffer[BUFFER_SIZE];
+	std::string	data;
 
 	if (INVALID_PID == _pid || INVALID_FD == _outputfd)
 		return ("");
 	while (true)
 	{
-		int status = read(_outputfd, buffer, buffer_size);
-		if (-1 == status)
+		int nread = read(_outputfd, buffer, BUFFER_SIZE);
+		if (-1 == nread)
 			throw Exception("failed to receive data from CGI");
-		if (0 == status)
+		if (0 == nread)
 			break;
 		data.append(buffer);
+		if (nread < BUFFER_SIZE)
+			break;
 	}
 	return (data);
 }
