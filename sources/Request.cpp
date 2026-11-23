@@ -110,11 +110,11 @@ void	Request::exec()
 	catch(const int code)
 	{
 		SendSpecialRequest(code);
-		if (true == _reqData.closeConnection)
-			getClient().setStatus((CLIENT_DISCONNECTED));
-		else
+		if (false == _reqData.closeConnection)
 			ReadLeftData();
 	}
+	if (true == _reqData.closeConnection)
+		getClient().setStatus((CLIENT_DISCONNECTED));
 }
 
 requestFnptr	Request::getRequestFnptr(const std::string &name)
