@@ -243,7 +243,6 @@ static void	GetReqHeaderSize(const std::string data, t_reqData &reqData)
 
 void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 {
-	std::cout << data << std::endl;
 	std::stringstream	ss(data);
 	std::string			curLine;
 
