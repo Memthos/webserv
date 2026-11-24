@@ -20,7 +20,7 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
-	_reqData = (t_reqData){0, 0, "", "", "", "", "", "", "", 200, false, false, false};
+	_reqData = (t_reqData){0, 0, "", "", "", "", "", "", 200, false, false, false};
 	return ;
 }
 
@@ -243,6 +243,7 @@ static void	GetReqHeaderSize(const std::string data, t_reqData &reqData)
 
 void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 {
+	std::cout << data << std::endl;
 	std::stringstream	ss(data);
 	std::string			curLine;
 
@@ -255,8 +256,6 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	FormateLine(ss, curLine, _reqData);
 	HostHeaderCheck(curLine, _reqData, server);
 
-	std::vector<std::string>	viewedParams;
-
 	while (FormateLine(ss, curLine, _reqData))
 	{
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
@@ -265,6 +264,8 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 			GetContentLength(curLine.substr(16));
 		else if (0 == curLine.compare("Connection: close"))
 			_reqData.closeConnection = true;
+		else if (0 == curLine.compare(0, 19, "Transfer-Encoding: "))
+			_reqData.transEncod = curLine.substr(19);
 	}
 
 	size_t	index = 0;
