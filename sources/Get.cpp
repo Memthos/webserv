@@ -113,7 +113,7 @@ void	Request::Get(Client *client, Server *server)
 		throw 403;
 
 	if (_reqData.execCGI)
-		reqAnswerBody = ExecCGI(server, "");
+		reqAnswerBody = ExecCGI(server, "", "GET");
 	else if (_reqData.autoindex)
 		reqAnswerBody = GenerateAutoindexPage();
 	else
