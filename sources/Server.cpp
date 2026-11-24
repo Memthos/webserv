@@ -180,8 +180,10 @@ void	Server::AcceptClient()
 	return ;
 }
 
-size_t	Server::updateCGIs()
+uint16	Server::updateCGIs()
 {
+	uint16	timedout = 0;
+
 	if (_cgis.empty())
 		return (0);
 
@@ -197,15 +199,15 @@ size_t	Server::updateCGIs()
 				ERROR("Failed to kill" << curCGI);
 			std::cout << "Server: " << curCGI << " timedout" << std::endl;
 
-			std::map<int, CGI>::iterator nextIt = cgiIt;
-			++nextIt;
-			_cgis.erase(cgiIt);
+			std::map<int, CGI>::iterator nextIt = ++cgiIt;
+			_cgis.erase(--cgiIt);
 			cgiIt = nextIt;
+			++timedout;
 			continue;
 		}
 		++cgiIt;
 	}
-	return (_cgis.size());
+	return (timedout);
 }
 
 bool	Server::FinishedReceiveHeader(const std::string str)
