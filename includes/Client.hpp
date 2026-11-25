@@ -16,9 +16,11 @@ class Client : public IDevice
 	private:
 		client_status	_status;
 		std::string		_pendingData;
+		time_t			_timeout;
+		time_t			_startTime;
 	public:
 		Client();
-		Client(int sock, sockaddr_in sin);
+		Client(int sock, sockaddr_in sin, time_t timeout = 60);
 		Client(const Client &other);
 		Client	&operator=(const Client &other);
 		~Client();
@@ -27,6 +29,8 @@ class Client : public IDevice
 		uint16		getPort() const;
 		int			getSocket() const;
 		sockaddr_in	getSin() const;
+		time_t		getStartTime() const;
+		time_t		getTimeout() const;
 
 		client_status	getStatus() const;
 		void			setStatus(client_status status);
