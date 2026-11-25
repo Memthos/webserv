@@ -110,6 +110,12 @@ time_t	Client::getStartTime() const
 	return (_startTime);
 }
 
+void		Client::resetStartTime()
+{
+	_startTime = time(NULL);
+	return ;
+}
+
 time_t	Client::getTimeout() const
 {
 	return (_timeout);

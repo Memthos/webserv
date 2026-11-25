@@ -30,6 +30,7 @@ class Client : public IDevice
 		int			getSocket() const;
 		sockaddr_in	getSin() const;
 		time_t		getStartTime() const;
+		void		resetStartTime();
 		time_t		getTimeout() const;
 
 		client_status	getStatus() const;
