@@ -11,19 +11,19 @@ class	Server;
 class	CGI
 {
 	private:
-		int				_pid;
-		int				_inputfd;
-		int				_outputfd;
-		Server			*_server;
-		time_t			_startTime;
+		int		_pid;
+		int		_inputfd;
+		int		_outputfd;
+		time_t	_timeout;
+		time_t	_startTime;
+		Server	*_server;
 	public:
 		CGI();
-		CGI(Server &serv);
+		CGI(time_t timeout);
+		CGI(Server &serv, time_t timeout);
 		CGI(const CGI &other);
 		CGI	&operator=(const CGI &other);
 		~CGI();
-
-		const static time_t	timeout;
 
 		int				getPid() const;
 		const Server	&getServer() const;

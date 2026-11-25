@@ -6,22 +6,37 @@
 #include "Server.hpp"
 #include "Exception.hpp"
 
-const time_t	CGI::timeout = 3;
-
 CGI::CGI()
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
 	_server = NULL;
 	_startTime = time(NULL);
+	_timeout = 60;
+	return ;
 }
 
-CGI::CGI(Server &serv)
+CGI::CGI(time_t timeout)
+{
+	_pid = INVALID_PID;
+	_inputfd = -1;
+	_server = NULL;
+	_startTime = time(NULL);
+	_timeout = timeout;
+	if (_timeout < 0)
+		_timeout = 60;
+	return ;
+}
+
+CGI::CGI(Server &serv, time_t timeout)
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
 	_server = &serv;
 	_startTime = time(NULL);
+	_timeout = timeout;
+	if (_timeout < 0)
+		_timeout = 60;
 	return ;
 }
 
@@ -34,6 +49,7 @@ CGI::CGI(const CGI &other)
 		_outputfd = other._outputfd;
 		_server = other._server;
 		_startTime = other.getStartTime();
+		_timeout = other._timeout;
 	}
 	return ;
 }
@@ -47,6 +63,7 @@ CGI	&CGI::operator=(const CGI &other)
 		_outputfd = other._outputfd;
 		_server = other._server;
 		_startTime = other._startTime;
+		_timeout = other._timeout;
 	}
 	return (*this);
 }
@@ -77,7 +94,7 @@ time_t			CGI::getStartTime() const
 
 time_t			CGI::getTimeout() const
 {
-	return (timeout);
+	return (_timeout);
 }
 
 void	CGI::sendData(const std::string &data)
