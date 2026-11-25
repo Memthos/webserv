@@ -193,7 +193,7 @@ uint16	Server::updateCGIs()
 		const time_t	curTime = time(NULL);
 		const CGI		curCGI(cgiIt->second);
 
-		if (curTime > curCGI.getStartTime() + curCGI.timeout)
+		if (curTime > curCGI.getStartTime() + curCGI.getTimeout())
 		{
 			if (INVALID_PID == kill(curCGI.getPid(), SIGTERM))
 				ERROR("Failed to kill" << curCGI);

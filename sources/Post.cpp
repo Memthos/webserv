@@ -213,7 +213,7 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 	cgiEnvpTab.push_back(NULL);
 
 
-	CGI	cgi(*server);
+	CGI	cgi(*server, 60);
 	cgi.exec(cgiArgsTab.data(), cgiEnvpTab.data());
 	cgi.sendData(reqInBody);
 	std::string	reqAnswerBody = cgi.receiveData();
