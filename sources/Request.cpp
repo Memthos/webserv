@@ -107,11 +107,15 @@ void	Request::exec()
 		else
 			(this->*_requestFn)(_client, _server);
 	}
-	catch(const int code)
+	catch (const int code)
 	{
 		SendSpecialRequest(code);
 		if (false == _reqData.closeConnection)
+		try
+		{
 			ReadLeftData();
+		}
+		catch (const int code) {};
 	}
 	if (true == _reqData.closeConnection)
 		getClient().setStatus((CLIENT_DISCONNECTED));
@@ -196,8 +200,10 @@ static bool	CheckHiddenFile(const std::string &str)
 	return (false);
 }
 
-static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData)
+static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData, std::string &data)
 {
+	data.erase(0, data.find('\n') + 1);
+
 	if (!std::getline(ss, line))
 	{
 		reqData.closeConnection = true;
@@ -249,13 +255,13 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	_reqData._reqSize = data.length();
 	GetReqHeaderSize(data, _reqData);
 
-	FormateLine(ss, curLine, _reqData);
+	FormateLine(ss, curLine, _reqData, _data);
 	GetReqStartLine(curLine);
 
-	FormateLine(ss, curLine, _reqData);
+	FormateLine(ss, curLine, _reqData, _data);
 	HostHeaderCheck(curLine, _reqData, server);
 
-	while (FormateLine(ss, curLine, _reqData))
+	while (FormateLine(ss, curLine, _reqData, _data))
 	{
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
 			_reqData.contType = curLine.substr(14);
@@ -263,8 +269,8 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 			GetContentLength(curLine.substr(16));
 		else if (0 == curLine.compare("Connection: close"))
 			_reqData.closeConnection = true;
-		else if (0 == curLine.compare(0, 19, "Transfer-Encoding: "))
-			_reqData.transEncod = curLine.substr(19);
+		else if (0 == curLine.compare("Transfer-Encoding: chunked"))
+			_reqData.transferEncoding = true;
 	}
 
 	size_t	index = 0;
@@ -280,18 +286,18 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
 
-	if (false == _reqData.contLen.empty() && false == _reqData.transEncod.empty())
+	if (false == _reqData.contentLength.empty() && false == true == _reqData.transferEncoding)
 	{
 		_reqData.closeConnection = true;
 		throw 400;
 	}
-	else if (getType() == "POST" && true == _reqData.contLen.empty() && true == _reqData.transEncod.empty())
+	else if (getType() == "POST" && true == _reqData.contentLength.empty() && false == _reqData.transferEncoding)
 	{
 		_reqData.closeConnection = true;
 		throw 411;
 	}
 
-	if (IsBodyTooLarge(_reqData.contLen, server))
+	if (IsBodyTooLarge(_reqData.contentLength, server))
 	{
 		_reqData.closeConnection = true;
 		throw 413;

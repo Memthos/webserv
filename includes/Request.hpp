@@ -18,8 +18,8 @@ typedef struct s_reqData
 	std::string	query;
 
 	std::string	contType;
-	std::string	contLen;
-	std::string	transEncod;
+	std::string	contentLength;
+	bool		transferEncoding;
 
 	std::string	fullFilepath;
 	int			answerCode;
@@ -58,9 +58,12 @@ class	Request
 
 		bool				IsValidLocation(const t_location &location, std::string path);
 		bool				IsMethodAllowed(const t_location &loc, const std::string &method);
-		bool				IsBodyTooLarge(const std::string &contLen, const Server &server);
+		bool				IsBodyTooLarge(const std::string &contentLength, const Server &server);
 
-		void				ReadLeftData();
+		std::string			ReadLeftData();
+		std::string			ReadTransferEncodingBodies();
+		size_t				GetTransferEncodingBodySize();
+		std::string			ReceiveTransferEncodingBody(const size_t bytesToRead);
 		std::string			GenerateAutoindexPage();
 		void				Redirection(Client *client, Server *server);
 

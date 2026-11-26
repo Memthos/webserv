@@ -1,6 +1,7 @@
 #include <sstream>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <time.h>
 
 #include "Request.hpp"
 #include "Server.hpp"
@@ -44,7 +45,7 @@ void	Request::GetContentLength(const std::string &str)
 {
 	std::stringstream	ss(str);
 
-	if (ss >> _reqData.contLen)
+	if (ss >> _reqData.contentLength)
 	{
 		std::string	eofLine;
 		ss >> eofLine;
@@ -54,7 +55,7 @@ void	Request::GetContentLength(const std::string &str)
 			throw 400;
 		}
 		size_t	value;
-		std::stringstream	tmp(_reqData.contLen);
+		std::stringstream	tmp(_reqData.contentLength);
 		if (!(tmp >> value))
 			throw 400;
 	}
@@ -219,12 +220,12 @@ bool	Request::IsMethodAllowed(const t_location &loc, const std::string &method)
 	return (false);
 }
 
-bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
+bool	Request::IsBodyTooLarge(const std::string &contentLength, const Server &server)
 {
 	uint32	bodySize;
-	std::stringstream	ss(contLen);
+	std::stringstream	ss(contentLength);
 
-	if (contLen.empty())
+	if (contentLength.empty())
 		bodySize = 0;
 	else if (!(ss >> bodySize))
 		return (true);
@@ -235,39 +236,152 @@ bool	Request::IsBodyTooLarge(const std::string &contLen, const Server &server)
 	return (server.getConfig().client_max_body_size.GetValue() < bodySize);
 }
 
-void	Request::ReadLeftData()
+size_t	Request::GetTransferEncodingBodySize()
 {
-	ssize_t	bytesToRead = 0;
-	ssize_t	bytesRead = 0;
+	size_t	size = 0;
 
-	if (false == _reqData.contLen.empty())
+	if (getData().find('\n') == std::string::npos)
 	{
-		std::stringstream	ss(_reqData.contLen);
+		time_t	timestamp = time(NULL);
+		while (getData().find('\n') == std::string::npos)
+		{
+			if (time(NULL) < timestamp + 60)
+			{
+				_reqData.closeConnection = true;
+				throw 408;
+			}
+			_server->Receive(getClient());
+			_data.append(getClient().getData());
+			getClient().clearData();
+		}
+	}
+
+	std::string	line = getData().substr(0, getData().find('\n'));
+	_data.erase(0, getData().find('\n') + 1);
+
+	if (line.find_first_of("0123456789") == std::string::npos || false == std::isdigit(line[0]))
+		throw 400;
+
+	size_t	base = 1;
+	for (size_t i = 0; i < line.length(); ++i)
+	{
+		if (line[i] >= '0' && line[i] <= '9')
+			size += (line[i] - '0') * base;
+		else if (line[i] >= 'A' && line[i] <= 'F')
+			size += (line[i] - 'A' + 10) * base;
+		else if (line[i] >= 'a' && line[i] <= 'f')
+			size += (line[i] - 'a' + 10) * base;
+		else if (line[i] == ';')
+			break ;
+		else
+			throw 400;
+
+		base *= 16;
+
+		if (true == GetValidLocation().client_max_body_size.GetIsSet() && GetValidLocation().client_max_body_size.GetValue() < size)
+			throw 413;
+		else if (getServer().getConfig().client_max_body_size.GetValue() < size)
+			throw 413;
+	}
+	return (size);
+}
+
+std::string	Request::ReceiveTransferEncodingBody(const size_t bytesToRead)
+{
+	std::string	data;
+	size_t		bytesRead = 0;
+
+	time_t	timestamp = time(NULL);
+	while (bytesRead < bytesToRead)
+	{
+		if (time(NULL) < timestamp + 60)
+		{
+			_reqData.closeConnection = true;
+			throw 408;
+		}
+		_server->Receive(getClient());
+		_data.append(getClient().getData());
+		getClient().clearData();
+	}
+	data = getData().substr(0, bytesToRead);
+
+	if (bytesRead > bytesToRead)
+		getClient().addData(getData().substr(bytesToRead + 1));
+
+	return (data);
+}
+
+std::string	Request::ReadTransferEncodingBodies()
+{
+	size_t		totalBodiesSize = 0;
+	size_t		curBodySize = 0;
+	std::string	data;
+
+	while (true)
+	{
+		curBodySize = GetTransferEncodingBodySize();
+		if (curBodySize == 0)
+			break ;
+
+		totalBodiesSize += curBodySize;
+
+		if (true == GetValidLocation().client_max_body_size.GetIsSet() && GetValidLocation().client_max_body_size.GetValue() < totalBodiesSize)
+			throw 413;
+		else if (getServer().getConfig().client_max_body_size.GetValue() < totalBodiesSize)
+			throw 413;
+
+		data += ReceiveTransferEncodingBody(curBodySize);
+	}
+	return (data);
+}
+
+std::string	Request::ReadLeftData()
+{
+	ssize_t		bytesToRead = 0;
+	ssize_t		bytesRead = 0;
+	std::string	data;
+
+	if (true == _reqData.transferEncoding)
+	{
+		data = ReadTransferEncodingBodies();
+		return (data);
+	}
+	if (false == _reqData.contentLength.empty())
+	{
+		std::stringstream	ss(_reqData.contentLength);
 		ss >> bytesToRead;
 	}
 
 	if (_reqData._reqSize - _reqData._reqHeaderSize == bytesToRead)
-		return ;
+		return (getData());
 
 	else if (_reqData._reqSize - _reqData._reqHeaderSize > bytesToRead)
 	{
-		std::string	dataToSave = getData().substr(_reqData._reqHeaderSize + bytesToRead + 1);
-		getClient().addData(dataToSave);
-		return ;
+		data = getData().substr(0, bytesToRead);
+
+		getClient().addData(getData().substr(bytesToRead + 1));
+		return (data);
 	}
 
+	time_t	timestamp = time(NULL);
 	while (bytesRead < bytesToRead)
 	{
+		if (time(NULL) < timestamp + 60)
+		{
+			_reqData.closeConnection = true;
+			throw 408;
+		}
 		_server->Receive(getClient());
 		_data.append(getClient().getData());
 		getClient().clearData();
 		bytesRead += getServer().getLastReceivedBytes();
 	}
+	data = getData().substr(0, bytesToRead);
+
 	if (bytesRead > bytesToRead)
-	{
-		std::string	dataToSave = getData().substr(bytesToRead + 1);
-		getClient().addData(dataToSave);
-	}
+		getClient().addData(getData().substr(bytesToRead + 1));
+
+	return (data);
 }
 
 std::string Request::GetReqAnswerContentType(const std::string &filepath)

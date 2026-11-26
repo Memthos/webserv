@@ -196,7 +196,7 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 	cgiEnvpVec.push_back("REQUEST_METHOD=" + reqType);
 	cgiEnvpVec.push_back("SCRIPT_FILENAME=" + _reqData.fullFilepath);
 	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
-	cgiEnvpVec.push_back("CONTENT_LENGTH=" + _reqData.contLen);
+	cgiEnvpVec.push_back("CONTENT_LENGTH=" + _reqData.contentLength);
 	cgiEnvpVec.push_back("CONTENT_TYPE=" + _reqData.contType);
 
 	if (false == _reqData.query.empty())
@@ -224,18 +224,19 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 void	Request::Post(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
+	std::string	reqInBody;
 
-	ReadLeftData();
+	reqInBody = ReadLeftData();
 
 	if (true == _reqData.execCGI)
-		reqAnswerBody = ExecCGI(server, getData(), "POST");
+		reqAnswerBody = ExecCGI(server, reqInBody, "POST");
 	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType, GetValidLocation()))
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType);
 		if (false == boundary.empty())
 		{
 			const std::string	&root = GetValidLocation().root.GetIsSet() ? GetValidLocation().root.GetValue() : server->getConfig().root.GetValue();
-			std::vector<std::string>	files = ExecMultipart(boundary, getData(), _reqData.fullFilepath, root.length());
+			std::vector<std::string>	files = ExecMultipart(boundary, reqInBody, _reqData.fullFilepath, root.length());
 
 			if (files.size() == 1)
 				_reqData.fullFilepath = files[0];

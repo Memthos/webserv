@@ -148,7 +148,7 @@ void	Server::update()
 		}
 		if (CLIENT_DISCONNECTED == curClient.getStatus())
 		{
-			std::cout << "Server: " << curClient << " disconnected" << std::endl;
+			// std::cout << "Server: " << curClient << " disconnected" << std::endl;
 			close(curClient.getSocket());
 			pollfdIt = _pollfds.erase(pollfdIt);
 			_clients.erase(clientIt);
@@ -170,7 +170,7 @@ void	Server::AcceptClient()
 		throw Exception("failed to accept new client");
 
 	Client newClient(socket, sin);
-	std::cout << "Server: " << newClient << " connected" << std::endl;
+	// std::cout << "Server: " << newClient << " connected" << std::endl;
 	_clients[newClient.getSocket()] = newClient;
 
 	pollfd client_pollfd;
