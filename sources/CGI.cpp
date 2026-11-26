@@ -101,7 +101,7 @@ void	CGI::sendData(const std::string &data)
 {
 	size_t	total = 0;
 
-	if (INVALID_PID == _pid || INVALID_FD == _inputfd)
+	if (INVALID_PID == _pid)
 		return ;
 	if (data.empty())
 		return ;
@@ -109,7 +109,7 @@ void	CGI::sendData(const std::string &data)
 	{
 		std::string	data_to_send = data.substr(total);
 
-		ssize_t sent = write(_inputfd, data_to_send.c_str(), data_to_send.length());
+		ssize_t sent = write(STDIN_FILENO, data_to_send.c_str(), data_to_send.length());
 		if (-1 == sent)
 			throw Exception("failed send data to CGI");
 		if (0 == sent)
