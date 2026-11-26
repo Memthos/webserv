@@ -133,7 +133,7 @@ std::string CGI::receiveData()
 			throw Exception("failed to receive data from CGI");
 		if (0 == nread)
 			break;
-		data.append(buffer);
+		data.append(buffer.substr(0, nread));
 		if (nread < BUFFER_SIZE)
 			break;
 	}
