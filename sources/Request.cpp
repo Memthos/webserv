@@ -325,7 +325,9 @@ static std::string	GetDate()
 	date.append(time.tm_mday < 10 ? "0" + to_string(time.tm_mday) : to_string(time.tm_mday) + " ");
 	date.append(months[time.tm_mon] + " ");
 	date.append(to_string(time.tm_year + 1900) + " ");
-	date.append(to_string(time.tm_hour) + ":" + to_string(time.tm_min) + ":" + to_string(time.tm_min) + " ");
+	date.append(time.tm_hour < 10 ? "0" + to_string(time.tm_hour) + ":" : to_string(time.tm_hour) + ":");
+	date.append(time.tm_min < 10 ? "0" + to_string(time.tm_min) + ":" : to_string(time.tm_min) + ":");
+	date.append(time.tm_sec < 10 ? "0" + to_string(time.tm_sec) + " " : to_string(time.tm_sec) + " ");
 	date.append("GMT");
 
 	return (date);
