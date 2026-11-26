@@ -12,6 +12,7 @@
 #include "Parser.hpp"
 #include "Request.hpp"
 #include "Server.hpp"
+#include "utils.hpp"
 
 static std::vector<char *>	VecToTab(const std::vector<std::string> &vec)
 {
@@ -196,6 +197,7 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 	cgiEnvpVec.push_back("REQUEST_METHOD=" + reqType);
 	cgiEnvpVec.push_back("SCRIPT_FILENAME=" + _reqData.fullFilepath);
 	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
+	cgiEnvpVec.push_back("CONTENT_LENGTH=" +  (_reqData.transferEncoding ? to_string(reqInBody.length()) : _reqData.contentLength));
 	cgiEnvpVec.push_back("CONTENT_LENGTH=" + _reqData.contentLength);
 	cgiEnvpVec.push_back("CONTENT_TYPE=" + _reqData.contType);
 

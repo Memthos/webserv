@@ -63,6 +63,7 @@ class	Request
 		std::string			ReadLeftData();
 		std::string			ReadTransferEncodingBodies();
 		size_t				GetTransferEncodingBodySize();
+		void				CheckCRLF();
 		std::string			ReceiveTransferEncodingBody(const size_t bytesToRead);
 		std::string			GenerateAutoindexPage();
 		void				Redirection(Client *client, Server *server);
