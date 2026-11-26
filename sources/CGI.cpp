@@ -121,14 +121,14 @@ void	CGI::sendData(const std::string &data)
 
 std::string CGI::receiveData()
 {
-	char		buffer[BUFFER_SIZE];
+	std::string	buffer(BUFFER_SIZE, '\0');
 	std::string	data;
 
 	if (INVALID_PID == _pid || INVALID_FD == _outputfd)
 		return ("");
 	while (true)
 	{
-		int nread = read(_outputfd, buffer, BUFFER_SIZE);
+		int nread = read(_outputfd, (void *)buffer.c_str(), BUFFER_SIZE);
 		if (-1 == nread)
 			throw Exception("failed to receive data from CGI");
 		if (0 == nread)
