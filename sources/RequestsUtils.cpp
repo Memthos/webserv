@@ -239,27 +239,24 @@ bool	Request::IsBodyTooLarge(const std::string &contentLength, const Server &ser
 size_t	Request::GetTransferEncodingBodySize()
 {
 	size_t	size = 0;
+	time_t	timestamp = time(NULL);
 
-	if (getData().find('\n') == std::string::npos)
+	while (getData().find('\n') == std::string::npos)
 	{
-		time_t	timestamp = time(NULL);
-		while (getData().find('\n') == std::string::npos)
+		if (time(NULL) < timestamp + 60)
 		{
-			if (time(NULL) < timestamp + 60)
-			{
-				_reqData.closeConnection = true;
-				throw 408;
-			}
-			_server->Receive(getClient());
-			_data.append(getClient().getData());
-			getClient().clearData();
+			_reqData.closeConnection = true;
+			throw 408;
 		}
+		_server->Receive(getClient());
+		_data.append(getClient().getData());
+		getClient().clearData();
 	}
 
 	std::string	line = getData().substr(0, getData().find('\n'));
 	_data.erase(0, getData().find('\n') + 1);
 
-	if (line.find_first_of("0123456789") == std::string::npos || false == std::isdigit(line[0]))
+	if (line.find_first_of("0123456789ABCDEFabcdef") != 0)
 		throw 400;
 
 	size_t	base = 1;
@@ -271,7 +268,7 @@ size_t	Request::GetTransferEncodingBodySize()
 			size += (line[i] - 'A' + 10) * base;
 		else if (line[i] >= 'a' && line[i] <= 'f')
 			size += (line[i] - 'a' + 10) * base;
-		else if (line[i] == ';')
+		else if (line[i] == ';' || (i == line.length() - 1 && line[i] == '\r'))
 			break ;
 		else
 			throw 400;
@@ -279,20 +276,43 @@ size_t	Request::GetTransferEncodingBodySize()
 		base *= 16;
 
 		if (true == GetValidLocation().client_max_body_size.GetIsSet() && GetValidLocation().client_max_body_size.GetValue() < size)
+		{
+			_reqData.closeConnection = true;
 			throw 413;
+		}
 		else if (getServer().getConfig().client_max_body_size.GetValue() < size)
+		{
+			_reqData.closeConnection = true;
 			throw 413;
+		}
 	}
 	return (size);
+}
+
+void	Request::CheckCRLF()
+{
+	if (getData().length() < 2)
+	{
+		_server->Receive(getClient());
+		_data.append(getClient().getData());
+		getClient().clearData();
+	}
+	if (0 != getData().compare(0, 2, "\r\n"))
+	{
+		_reqData.closeConnection = true;
+		throw 400;
+	}
+	_data.erase(0, getData().find('\n') + 1);
 }
 
 std::string	Request::ReceiveTransferEncodingBody(const size_t bytesToRead)
 {
 	std::string	data;
 	size_t		bytesRead = 0;
+	time_t		timestamp = time(NULL);
 
-	time_t	timestamp = time(NULL);
-	while (bytesRead < bytesToRead)
+
+	while (getData().length() < bytesToRead && bytesRead < bytesToRead)
 	{
 		if (time(NULL) < timestamp + 60)
 		{
@@ -305,9 +325,10 @@ std::string	Request::ReceiveTransferEncodingBody(const size_t bytesToRead)
 	}
 	data = getData().substr(0, bytesToRead);
 
-	if (bytesRead > bytesToRead)
-		getClient().addData(getData().substr(bytesToRead + 1));
+	if (getData().length() > bytesToRead)
+		_data.erase(0, bytesToRead);
 
+	CheckCRLF();
 	return (data);
 }
 
@@ -321,17 +342,28 @@ std::string	Request::ReadTransferEncodingBodies()
 	{
 		curBodySize = GetTransferEncodingBodySize();
 		if (curBodySize == 0)
+		{
+			CheckCRLF();
 			break ;
+		}
 
 		totalBodiesSize += curBodySize;
 
 		if (true == GetValidLocation().client_max_body_size.GetIsSet() && GetValidLocation().client_max_body_size.GetValue() < totalBodiesSize)
+		{
+			_reqData.closeConnection = true;
 			throw 413;
+		}
 		else if (getServer().getConfig().client_max_body_size.GetValue() < totalBodiesSize)
+		{
+			_reqData.closeConnection = true;
 			throw 413;
+		}
 
-		data += ReceiveTransferEncodingBody(curBodySize);
+		data.append(ReceiveTransferEncodingBody(curBodySize));
 	}
+	if (false == getData().empty())
+		getClient().addData(getData());
 	return (data);
 }
 
