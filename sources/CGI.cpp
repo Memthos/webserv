@@ -171,7 +171,7 @@ void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
 	}
 	if (0 == pid)
 	{
-		if (-1 == dup2(input_pipe[1], STDIN_FILENO))
+		if (-1 == dup2(input_pipe[0], STDIN_FILENO))
 		{
 			close(input_pipe[0]);
 			close(input_pipe[1]);
@@ -198,7 +198,7 @@ void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
 		throw Exception("could not execute CGI");
 	}
 	_pid = pid;
-	_inputfd = STDIN_FILENO;
+	_inputfd = input_pipe[1];
 	_outputfd = output_pipe[0];
 	close(input_pipe[0]);
 	close(output_pipe[1]);
