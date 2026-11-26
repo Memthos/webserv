@@ -4,8 +4,6 @@
 # include <ctime>
 # include <string>
 
-# include "types.hpp"
-
 class	Server;
 
 class	CGI
