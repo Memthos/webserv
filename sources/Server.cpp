@@ -6,6 +6,7 @@
 #include "Signal.hpp"
 #include "utils.hpp"
 #include "Exception.hpp"
+#include "Manager.hpp"
 
 Server::Server(t_config &config) : _config(config)
 {
@@ -93,6 +94,8 @@ void	Server::Stop()
 
 void	Server::update()
 {
+	if (Manager::stopRequested)
+		return ;
 	if (INVALID_SOCKET == _socket)
 		throw Exception("invalid socket");
 
