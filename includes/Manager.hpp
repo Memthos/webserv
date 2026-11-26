@@ -11,6 +11,7 @@ class Manager
 		Manager() {};
 		~Manager() {};
 	public:
+		static bool	stopRequested;
 		static void	addServer(Server &server);
 		static void	killServers();
 		static void	runServers();

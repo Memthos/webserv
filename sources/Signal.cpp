@@ -3,7 +3,7 @@
 #include <iostream>
 
 #include "Signal.hpp"
-#include "Server.hpp"
+#include "Manager.hpp"
 
 Signal::Signal()
 {
@@ -14,7 +14,7 @@ Signal::Signal()
 Signal::Signal(int sig)
 {
 	_signal = sig;
-	if (SIG_ERR == signal(_signal, SIG_DFL))
+	if (SIG_ERR == signal(_signal, &sigHandler))
 		std::cerr << "Signal: failed to set signal " << _signal << ": " << strerror(errno) << std::endl;
 	return ;
 }
@@ -46,6 +46,7 @@ void	Signal::sigHandler(int sig)
 		case SIGINT:
 		case SIGQUIT:
 		case SIGTERM:
+			Manager::stopRequested = true;
 			break;
 		case SIGPIPE:
 			break;
