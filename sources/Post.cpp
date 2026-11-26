@@ -188,6 +188,18 @@ static std::vector<std::string>	ExecMultipart(const std::string &boundary, const
 	return (files);
 }
 
+static std::string	GetScriptName(const t_reqData &reqData, const Server &server, const t_location &loc)
+{
+	std::string	name = reqData.fullFilepath;
+
+	if (name.compare(loc.root.GetValue()) == 0)
+		name.erase(0, loc.root.GetValue().length());
+	else
+		name.erase(0, server.getConfig().root.GetValue().length());
+
+	return (name);
+}
+
 std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const std::string &reqType)
 {
 	if (-1 == access(_reqData.fullFilepath.c_str(), X_OK))
@@ -195,14 +207,25 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 
 	std::vector<std::string>	cgiEnvpVec;
 	cgiEnvpVec.push_back("REQUEST_METHOD=" + reqType);
+	cgiEnvpVec.push_back("QUERY_STRING=" + _reqData.query);
+	cgiEnvpVec.push_back("SCRIPT_NAME=" + GetScriptName(_reqData, getServer(), GetValidLocation()));
 	cgiEnvpVec.push_back("SCRIPT_FILENAME=" + _reqData.fullFilepath);
-	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
+	std::string	requestUri = _reqData.wantedFile;
+	if (false == _reqData.query.empty())
+		requestUri.append("?" + _reqData.query);
+	cgiEnvpVec.push_back("REQUEST_URI=" +requestUri);
+	cgiEnvpVec.push_back("SERVER_NAME=" + iptos(getServer().getConfig().host.GetValue()));
+	cgiEnvpVec.push_back("SERVER_PORT=" + to_string(getServer().getConfig().listen.GetValue()));
+	cgiEnvpVec.push_back("SERVER_PROTOCOL=HTTP/1.1");
+	cgiEnvpVec.push_back("SERVER_SOFTWARE=webserv/1.0");
+	cgiEnvpVec.push_back("GATEWAY_INTERFACE=CGI/1.1");
+	cgiEnvpVec.push_back("REMOTE_ADDR=" + iptos(getClient().getAddress()));
+
 	cgiEnvpVec.push_back("CONTENT_LENGTH=" +  (_reqData.transferEncoding ? to_string(reqInBody.length()) : _reqData.contentLength));
-	cgiEnvpVec.push_back("CONTENT_LENGTH=" + _reqData.contentLength);
 	cgiEnvpVec.push_back("CONTENT_TYPE=" + _reqData.contType);
 
-	if (false == _reqData.query.empty())
-		cgiEnvpVec.push_back("QUERY_STRING=" + _reqData.query);
+	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
+
 
 	std::vector<std::string>	cgiArgsVec;
 	cgiArgsVec.push_back(GetValidLocation().cgi_pass.GetValue());
