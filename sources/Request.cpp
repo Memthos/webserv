@@ -20,7 +20,7 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
-	_reqData = (t_reqData){0, 0, "", "", "", "", "", "", 200, false, false, false};
+	_reqData = (t_reqData){0, 0, "", "", "", "", false, "", 200, false, false, false};
 	return ;
 }
 
@@ -233,7 +233,7 @@ static void	GetReqHeaderSize(const std::string data, t_reqData &reqData)
 	{
 		if (curLine == "\r")
 		{
-			++reqData._reqHeaderSize;
+			reqData._reqHeaderSize += 2;
 			return ;
 		}
 		if (curLine[curLine.length() - 1] != '\r')
@@ -286,7 +286,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
 
-	if (false == _reqData.contentLength.empty() && false == true == _reqData.transferEncoding)
+	if (false == _reqData.contentLength.empty() && true == _reqData.transferEncoding)
 	{
 		_reqData.closeConnection = true;
 		throw 400;
