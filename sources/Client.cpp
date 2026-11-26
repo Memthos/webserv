@@ -11,10 +11,12 @@ Client::Client()
 	_port = 0;
 	_status = CLIENT_DISCONNECTED;
 	std::memset(&_sin, 0, sizeof(sockaddr_in));
+	_startTime = time(NULL);
+	_timeout = 60;
 	return ;
 }
 
-Client::Client(int sock, sockaddr_in sin)
+Client::Client(int sock, sockaddr_in sin, time_t timeout)
 {
 	if (-1 == sock)
 	{
@@ -27,6 +29,10 @@ Client::Client(int sock, sockaddr_in sin)
 	_address = ntohl(sin.sin_addr.s_addr);
 	_port = ntohs(sin.sin_port);
 	_status = CLIENT_CONNECTED;
+	_startTime = time(NULL);
+	_timeout = timeout;
+	if (_timeout < 0)
+		_timeout = 60;
 	return ;
 }
 
@@ -40,6 +46,8 @@ Client::Client(const Client &other)
 		_sin = other.getSin();
 		_pendingData = other.getData();
 		_status = other.getStatus();
+		_startTime = other._startTime;
+		_timeout = other._timeout;
 	}
 	return ;
 }
@@ -95,6 +103,22 @@ void			Client::setStatus(client_status status)
 const std::string	&Client::getData() const
 {
 	return (_pendingData);
+}
+
+time_t	Client::getStartTime() const
+{
+	return (_startTime);
+}
+
+void		Client::resetStartTime()
+{
+	_startTime = time(NULL);
+	return ;
+}
+
+time_t	Client::getTimeout() const
+{
+	return (_timeout);
 }
 
 void	Client::clearData()
