@@ -144,6 +144,7 @@ void	Server::update()
 		{
 			Request	clientRequest(curClient, *this);
 			curClient.clearData();
+			curClient.resetStartTime();
 			clientRequest.exec();
 		}
 		if (!(pollfdIt->revents & (POLLIN | POLLOUT | POLLERR)) && time(NULL) > curClient.getStartTime() + curClient.getTimeout())
@@ -241,7 +242,6 @@ void	Server::Receive(Client &client)
 	}
 	data.resize(_lastReceivedBytes);
 	client.addData(data);
-	client.resetStartTime();
 }
 
 void	Server::Send(const Client &client, const std::string &data) const
