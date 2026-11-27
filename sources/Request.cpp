@@ -97,6 +97,7 @@ void	Request::exec()
 	if (NULL == _requestFn)
 	{
 		SendSpecialRequest(501);
+		getClient().setStatus((CLIENT_DISCONNECTED));
 		return ;
 	}
 	try
@@ -271,8 +272,16 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 			GetContentLength(curLine.substr(16));
 		else if (0 == curLine.compare("Connection: close"))
 			_reqData.closeConnection = true;
-		else if (0 == curLine.compare("Transfer-Encoding: chunked"))
-			_reqData.transferEncoding = true;
+		else if (0 == curLine.compare(0, 19, "Transfer-Encoding: "))
+		{
+			if (0 == curLine.compare(19, 7, "chunked"))
+				_reqData.transferEncoding = true;
+			else
+			{
+				_reqData.closeConnection = true;
+				throw 501;
+			}
+		}
 	}
 
 	size_t	index = 0;
