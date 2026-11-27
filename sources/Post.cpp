@@ -251,13 +251,16 @@ void	Request::Post(Client *client, Server *server)
 	std::string	reqAnswerBody;
 	std::string	reqInBody;
 
-	reqInBody = ReadLeftData();
 
 	if (true == _reqData.execCGI)
+	{
+		reqInBody = ReadLeftData();
 		reqAnswerBody = ExecCGI(server, reqInBody, "POST");
+	}
 	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType, GetValidLocation()))
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType);
+		reqInBody = ReadLeftData();
 		if (false == boundary.empty())
 		{
 			const std::string	&root = GetValidLocation().root.GetIsSet() ? GetValidLocation().root.GetValue() : server->getConfig().root.GetValue();

@@ -438,6 +438,14 @@ std::string	Request::ReadLeftData()
 	ssize_t		bytesRead = 0;
 	std::string	data;
 
+	if (false == _reqData.continueReq.empty())
+	{
+		std::stringstream	ss(_reqData.continueReq);
+		int					code;
+		ss >> code;
+		SendSpecialRequest(code);
+	}
+
 	if (true == _reqData.transferEncoding)
 	{
 		data = ReadTransferEncodingBodies();

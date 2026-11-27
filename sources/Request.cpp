@@ -20,7 +20,7 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
-	_reqData = (t_reqData){0, 0, "", "", "", "", false, "", 200, false, false, false};
+	_reqData = (t_reqData){0, 0, "", "", "", "", "", false, "", 200, false, false, false};
 	return ;
 }
 
@@ -111,6 +111,8 @@ void	Request::exec()
 	catch (const int code)
 	{
 		SendSpecialRequest(code);
+		if (false == _reqData.continueReq.empty())
+			_reqData.closeConnection = true;
 		if (false == _reqData.closeConnection)
 		{
 			try
@@ -280,6 +282,20 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 			{
 				_reqData.closeConnection = true;
 				throw 501;
+			}
+		}
+		else if (0 == curLine.compare(0, 8, "Expect: "))
+		{
+			if (curLine.length() < 11)
+			{
+				_reqData.closeConnection = true;
+				throw 400;
+			}
+			_reqData.continueReq = curLine.substr(8, 3);
+			if (_reqData.continueReq.find_first_not_of("0123456789") != std::string::npos)
+			{
+				_reqData.closeConnection = true;
+				throw 400;
 			}
 		}
 	}

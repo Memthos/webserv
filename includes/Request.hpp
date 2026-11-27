@@ -16,6 +16,7 @@ typedef struct s_reqData
 
 	std::string	wantedFile;
 	std::string	query;
+	std::string	continueReq;
 
 	std::string	contType;
 	std::string	contentLength;
