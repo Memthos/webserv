@@ -19,7 +19,10 @@ void	Request::GetReqStartLine(std::string &input)
 
 	_reqData.wantedFile = input.substr(0, input.find(' '));
 	if(_reqData.wantedFile[0] != '/' || _reqData.wantedFile.find_first_of(std::string(" \t\r\n\0", 5)) != std::string::npos)
+	{
+		_reqData.closeConnection = true;
 		throw 400;
+	}
 	input.erase(0, input.find(' ') + 1);
 
 	if (0 != input.compare(0, 5, "HTTP/"))
