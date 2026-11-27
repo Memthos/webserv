@@ -216,7 +216,7 @@ uint16	Server::updateCGIs()
 	return (timedout);
 }
 
-bool	Server::FinishedReceiveHeader(const std::string str)
+bool	Server::FinishedReceiveHeader(const std::string &str)
 {
 	std::stringstream	ss(str);
 	std::string			curLine;

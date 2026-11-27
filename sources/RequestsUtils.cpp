@@ -288,10 +288,74 @@ size_t	Request::GetTransferEncodingBodySize()
 	return (size);
 }
 
+static bool	FinishedReceiveTrailers(const std::string &str)
+{
+	std::stringstream	ss(str);
+	std::string			curLine;
+
+	while (std::getline(ss, curLine))
+	{
+		if (curLine == "\r")
+			return (true);
+	}
+	return (false);
+}
+
+void	Request::RemoveTransferEncodingTrailers()
+{
+	time_t	timestamp = time(NULL);
+
+	while (false == FinishedReceiveTrailers(getData()))
+	{
+		if (time(NULL) > timestamp + 60)
+		{
+			_reqData.closeConnection = true;
+			throw 408;
+		}
+		_server->Receive(getClient());
+		_data.append(getClient().getData());
+		getClient().clearData();
+	}
+
+	std::stringstream	ss(getData());
+	std::string			curLine;
+
+	while (std::getline(ss, curLine))
+	{
+		if (curLine.find('\r') == std::string::npos)
+		{
+			_reqData.closeConnection = true;
+			throw 400;
+		}
+		else if (0 == curLine.compare("\r"))
+			break ;
+
+		size_t	pos = curLine.find(':');
+
+		if (pos == std::string::npos)
+			continue ;
+		else if (pos == 0)
+		{
+			_reqData.closeConnection = true;
+			throw 400;
+		}
+
+		_data.erase(getData().find(curLine), curLine.length() + 1);
+	}
+}
+
 void	Request::CheckCRLF()
 {
-	if (getData().length() < 2)
+	RemoveTransferEncodingTrailers();
+
+	time_t		timestamp = time(NULL);
+	while (getData().length() < 2)
 	{
+		if (time(NULL) > timestamp + 60)
+		{
+			_reqData.closeConnection = true;
+			throw 408;
+		}
 		_server->Receive(getClient());
 		_data.append(getClient().getData());
 		getClient().clearData();
@@ -301,6 +365,7 @@ void	Request::CheckCRLF()
 		_reqData.closeConnection = true;
 		throw 400;
 	}
+
 	_data.erase(0, getData().find('\n') + 1);
 }
 
@@ -321,6 +386,7 @@ std::string	Request::ReceiveTransferEncodingBody(const size_t bytesToRead)
 		_server->Receive(getClient());
 		_data.append(getClient().getData());
 		getClient().clearData();
+		bytesRead += getServer().getLastReceivedBytes();
 	}
 	data = getData().substr(0, bytesToRead);
 

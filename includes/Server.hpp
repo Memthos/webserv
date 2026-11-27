@@ -5,7 +5,6 @@
 #include <sys/types.h>
 # include <vector>
 # include <string>
-# include <cstring>
 # include <map>
 # include <cerrno>
 
@@ -29,7 +28,7 @@ class Server : public IDevice
 
 		void		AcceptClient();
 		uint16		updateCGIs();
-		bool		FinishedReceiveHeader(const std::string str);
+		bool		FinishedReceiveHeader(const std::string &str);
 
 	public:
 		Server(t_config &config);
