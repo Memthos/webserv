@@ -111,11 +111,13 @@ void	Request::exec()
 	{
 		SendSpecialRequest(code);
 		if (false == _reqData.closeConnection)
-		try
 		{
-			ReadLeftData();
+			try
+			{
+				ReadLeftData();
+			}
+			catch (const int code) {};
 		}
-		catch (const int code) {};
 	}
 	if (true == _reqData.closeConnection)
 		getClient().setStatus((CLIENT_DISCONNECTED));
