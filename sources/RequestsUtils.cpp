@@ -242,7 +242,7 @@ size_t	Request::GetTransferEncodingBodySize()
 
 	while (getData().find('\n') == std::string::npos)
 	{
-		if (time(NULL) < timestamp + 60)
+		if (time(NULL) > timestamp + 60)
 		{
 			_reqData.closeConnection = true;
 			throw 408;
@@ -313,7 +313,7 @@ std::string	Request::ReceiveTransferEncodingBody(const size_t bytesToRead)
 
 	while (getData().length() < bytesToRead && bytesRead < bytesToRead)
 	{
-		if (time(NULL) < timestamp + 60)
+		if (time(NULL) > timestamp + 60)
 		{
 			_reqData.closeConnection = true;
 			throw 408;
@@ -397,7 +397,7 @@ std::string	Request::ReadLeftData()
 	time_t	timestamp = time(NULL);
 	while (bytesRead < bytesToRead)
 	{
-		if (time(NULL) < timestamp + 60)
+		if (time(NULL) > timestamp + 60)
 		{
 			_reqData.closeConnection = true;
 			throw 408;
