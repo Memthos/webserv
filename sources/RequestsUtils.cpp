@@ -185,9 +185,9 @@ bool	Request::IsValidLocation(const t_location &location, std::string path)
 	if (locPath[locPath.length() - 1] == '/')
 		locPath.erase(locPath.length() - 1);
 
-	if (0 == path.compare(0, locPath.length(), locPath) && (path[locPath.length()] == '/' || path[locPath.length()] == '\0'))
+	if (0 != locPath.compare("~") && 0 == path.compare(0, locPath.length(), locPath) && (path[locPath.length()] == '/' || path[locPath.length()] == '\0'))
 	{
-		if (_validLocation != NULL)
+		if (_validLocation != NULL && 0 != _validLocation->path.GetValue().compare("~"))
 		{
 			if (_validLocation->path.GetValue() > location.path.GetValue())
 				return (false);
@@ -200,14 +200,7 @@ bool	Request::IsValidLocation(const t_location &location, std::string path)
 		for (size_t i = 0; i < location.extensions.GetValue().size(); i++)
 		{
 			if (0 == ext.compare(location.extensions.GetValue().at(i)))
-			{
-				if (_validLocation != NULL)
-				{
-					if (_validLocation->path.GetValue() > location.path.GetValue())
-						return (false);
-				}
 				return (true);
-			}
 		}
 	}
 	return (false);
