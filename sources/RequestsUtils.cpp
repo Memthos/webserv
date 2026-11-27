@@ -187,9 +187,12 @@ bool	Request::IsValidLocation(const t_location &location, std::string path)
 
 	if (0 != locPath.compare("~") && 0 == path.compare(0, locPath.length(), locPath) && (path[locPath.length()] == '/' || path[locPath.length()] == '\0'))
 	{
-		if (_validLocation != NULL && 0 != _validLocation->path.GetValue().compare("~"))
+		if (_validLocation != NULL)
 		{
-			if (_validLocation->path.GetValue() > location.path.GetValue())
+			if (0 == _validLocation->path.GetValue().compare("~"))
+				return (false);
+
+			else if (_validLocation->path.GetValue() > location.path.GetValue())
 				return (false);
 		}
 		return (true);
