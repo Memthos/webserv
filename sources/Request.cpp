@@ -239,6 +239,11 @@ static void	GetReqHeaderSize(const std::string data, t_reqData &reqData)
 		if (curLine == "\r")
 		{
 			reqData._reqHeaderSize += 2;
+			if (reqData._reqHeaderSize > 32768)
+			{
+				reqData.closeConnection = true;
+				throw 431;
+			}
 			return ;
 		}
 		if (curLine[curLine.length() - 1] != '\r')

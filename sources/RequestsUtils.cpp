@@ -18,10 +18,50 @@ void	Request::GetReqStartLine(std::string &input)
 	}
 
 	_reqData.wantedFile = input.substr(0, input.find(' '));
-	if(_reqData.wantedFile[0] != '/' || _reqData.wantedFile.find_first_of(std::string(" \t\r\n\0", 5)) != std::string::npos)
+	if (_reqData.wantedFile.length() > 8192)
 	{
 		_reqData.closeConnection = true;
-		throw 400;
+		throw 414;
+	}
+	if(_reqData.wantedFile[0] != '/' || _reqData.wantedFile.find_first_of(std::string(" \t\r\n\0", 5)) != std::string::npos)
+	{
+		if (0 != _reqData.wantedFile.compare(0, 7, "http://"))
+		{
+			_reqData.closeConnection = true;
+			throw 400;
+		}
+		_reqData.wantedFile.erase(0, 7);
+		if (iptos(getServer().getAddress()) == "127.0.0.1" || iptos(getServer().getAddress()) == "localhost" || iptos(getServer().getAddress()) == "0.0.0.0")
+		{
+			if (0 != _reqData.wantedFile.compare(0, 9, "127.0.0.1") && 0 != _reqData.wantedFile.compare(0, 9, "localhost") && 0 != _reqData.wantedFile.compare(0, 7, "0.0.0.0"))
+			{
+				_reqData.closeConnection = true;
+				throw 400;
+			}
+		}
+		else if (0 != _reqData.wantedFile.compare(0, to_string(getServer().getAddress()).length(), to_string(getServer().getAddress())))
+		{
+			_reqData.closeConnection = true;
+			throw 400;
+		}
+		_reqData.wantedFile.erase(0, _reqData.wantedFile.find(':'));
+		if (true == _reqData.wantedFile.empty())
+		{
+			_reqData.closeConnection = true;
+			throw 400;
+		}
+		if (0 != _reqData.wantedFile.compare(0, 1 + to_string(getServer().getPort()).length(), ":" + to_string(getServer().getPort())))
+		{
+			_reqData.closeConnection = true;
+			throw 400;
+		}
+		_reqData.wantedFile.erase(0, 1 + to_string(getServer().getPort()).length());
+
+		if (_reqData.wantedFile[0] != '/')
+		{
+			_reqData.closeConnection = true;
+			throw 400;
+		}
 	}
 	input.erase(0, input.find(' ') + 1);
 
@@ -468,7 +508,7 @@ std::string	Request::ReadLeftData()
 	{
 		data = getData().substr(0, bodySize);
 
-		getClient().addData(getData().substr(bodySize + 1));
+		getClient().addData(getData().substr(bodySize));
 		return (data);
 	}
 
