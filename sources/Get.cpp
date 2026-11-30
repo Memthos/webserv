@@ -109,6 +109,8 @@ void	Request::Get(Client *client, Server *server)
 {
 	std::string	reqAnswerBody;
 
+	ReadLeftData();
+
 	if (-1 == access(_reqData.fullFilepath.c_str(), R_OK))
 		throw 403;
 
