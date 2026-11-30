@@ -251,7 +251,6 @@ void	Request::Post(Client *client, Server *server)
 	std::string	reqAnswerBody;
 	std::string	reqInBody;
 
-
 	if (true == _reqData.execCGI)
 	{
 		reqInBody = ReadLeftData();
