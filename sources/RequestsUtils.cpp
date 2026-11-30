@@ -238,11 +238,11 @@ bool	Request::IsBodyTooLarge(const std::string &contentLength, const Server &ser
 size_t	Request::GetTransferEncodingBodySize()
 {
 	size_t	size = 0;
-	time_t	timestamp = time(NULL);
+	time_t	timeout = time(NULL) + 3;
 
 	while (getData().find('\n') == std::string::npos)
 	{
-		if (time(NULL) > timestamp + 60)
+		if (time(NULL) > timeout)
 		{
 			_reqData.closeConnection = true;
 			throw 408;
@@ -305,11 +305,11 @@ static bool	FinishedReceiveTrailers(const std::string &str)
 
 void	Request::RemoveTransferEncodingTrailers()
 {
-	time_t	timestamp = time(NULL);
+	time_t	timeout = time(NULL) + 3;
 
 	while (false == FinishedReceiveTrailers(getData()))
 	{
-		if (time(NULL) > timestamp + 60)
+		if (time(NULL) > timeout)
 		{
 			_reqData.closeConnection = true;
 			throw 408;
@@ -350,10 +350,10 @@ void	Request::CheckCRLF()
 {
 	RemoveTransferEncodingTrailers();
 
-	time_t		timestamp = time(NULL);
+	time_t		timeout = time(NULL) + 3;
 	while (getData().length() < 2)
 	{
-		if (time(NULL) > timestamp + 60)
+		if (time(NULL) > timeout)
 		{
 			_reqData.closeConnection = true;
 			throw 408;
@@ -427,8 +427,7 @@ void	Request::ReadNBytes(const size_t wantedBodyBytes)
 
 	while (getData().length() < wantedBodyBytes)
 	{
-		time_t	curTime = time(NULL);
-		if (curTime > timeout)
+		if (time(NULL) > timeout)
 		{
 			_reqData.closeConnection = true;
 			throw 408;
