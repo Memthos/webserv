@@ -522,7 +522,12 @@ void	Request::SendSpecialRequest(const int code)
 
 	std::map<uint16, std::string>::const_iterator	it = getServer().getConfig().error_page.GetValue().find(code);
 
-	if (it != getServer().getConfig().error_page.GetValue().end())
+	if (code >= 100 && code <= 200)
+	{
+		body.clear();
+		contentType = "text/plain";
+	}
+	else if (it != getServer().getConfig().error_page.GetValue().end())
 	{
 		std::string	fullpath = getServer().getConfig().root.GetValue();
 		fullpath.insert(0, it->second);
