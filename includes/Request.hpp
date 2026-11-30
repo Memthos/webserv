@@ -11,8 +11,8 @@ class	Server;
 
 typedef struct s_reqData
 {
-	ssize_t		_reqSize;
-	ssize_t		_reqHeaderSize;
+	size_t		_reqSize;
+	size_t		_reqHeaderSize;
 
 	std::string	wantedFile;
 	std::string	query;
@@ -63,6 +63,7 @@ class	Request
 		void				RemoveTransferEncodingTrailers();
 
 		std::string			ReadLeftData();
+		void				ReadNBytes(const size_t wantedBodyBytes);
 		std::string			ReadTransferEncodingBodies();
 		size_t				GetTransferEncodingBodySize();
 		void				CheckCRLF();
