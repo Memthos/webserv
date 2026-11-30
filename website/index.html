@@ -72,14 +72,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const N='\\r\\n';
 
 /* ---------- locations only (no expectations live here) ---------- */
-const F=[['host','Host',location.hostname||'localhost'],['port','Port',location.port||'80'],
+const F=[['host','Host','127.0.0.1'],['port','Port','6969'],
 ['file','Existing static file','/index.html'],['subdir','Existing sub-directory (with /)','/upload/'],
-['upload','Upload endpoint','/upload/'],['cgi','CGI script (script.php)','/cgi/script.php'],
+['upload','Upload endpoint','/upload/'],['cgi','CGI script (script.php)','/script.php'],
 ['statics','Static files for MIME (comma)','/index.html,/favicon.ico'],['bigFile','File larger than 10 MB','/big.txt'],
-['noPerm','File with chmod 000','/noperm.txt'],['maxBody','client_max_body_size (bytes)','1000000'],['ports','Ports to probe (comma)','8000,8001']];
-const cfg=$('#cfg'),saved=JSON.parse(ls.get('webserv-cfg2')||'{}');
+['noPerm','File with chmod 000','/noperm.txt'],['maxBody','client_max_body_size (bytes)','1000000'],['ports','Ports to probe (comma)','6969']];
+const cfg=$('#cfg'),saved=JSON.parse(ls.get('webserv-cfg3')||'{}');
 F.forEach(([k,l,d])=>{const w=document.createElement('div');w.innerHTML='<label for="c_'+k+'">'+l+'</label><input id="c_'+k+'">';cfg.append(w);
- const i=w.querySelector('input');i.value=saved[k]??d;i.addEventListener('input',()=>{saved[k]=i.value;ls.set('webserv-cfg2',JSON.stringify(saved))})});
+ const i=w.querySelector('input');i.value=saved[k]??d;i.addEventListener('input',()=>{saved[k]=i.value;ls.set('webserv-cfg3',JSON.stringify(saved))})});
 const cv=k=>$('#c_'+k).value.trim(), list=k=>cv(k).split(',').map(s=>s.trim()).filter(Boolean);
 
 /* ---------- helpers ---------- */
@@ -114,8 +114,9 @@ const S=name=>{cur={name,tests:[]};secs.push(cur)};
 const T=(name,exp,run,slow)=>{const t={name,exp,run,slow};tests.push(t);cur.tests.push(t)};
 const M=(name,exp,cmd)=>{const t={name,exp,cmd};tests.push(t);cur.tests.push(t)};
 const HP=()=>cv('host')+':'+cv('port'), U=p=>'http://'+HP()+p;
-const R=(m,p,h,b='',keep)=>m+' '+p+' HTTP/1.1'+N+'Host: x'+N+(h?h+N:'')+(keep?'':'Connection: close'+N)+N+b;
-const nc=s=>"printf '"+s+"' | nc -w 2 "+cv('host')+' '+cv('port');
+const HH=()=>'Host: '+HP();
+const R=(m,p,h,b='',keep)=>m+' '+p+' HTTP/1.1'+N+HH()+N+(h?h+N:'')+(keep?'':'Connection: close'+N)+N+b;
+const nc=s=>"(printf '"+s+"'; sleep 1) | nc -w 3 "+cv('host')+' '+cv('port');
 const TE='Transfer-Encoding: chunked';
 async function burst(n,mk){let ok=0,i=0;const bad=[],t=performance.now();
  await Promise.all(Array.from({length:6},async()=>{while(i<n){const[m,p,exp]=mk(i++);const r=await req(m,p);if(!r.err&&exp.includes(r.status))ok++;else bad.push(m+' '+p+' → '+(r.err||r.status))}}));
@@ -154,15 +155,15 @@ T('Upload → GET → DELETE → GET lifecycle','201 (+Location); the file is se
   if(![200,201,204].includes(r.status))return V('fail','upload → '+r.status,r);
   const loc=r.h.location;if(!loc)return V('warn','upload answered '+r.status+' but no Location header (201 SHOULD have one), so the file cannot be located to verify GET/DELETE',r);
   const p=loc.startsWith('/')?location.origin+loc:new URL(loc,location.href).href,g=await req('GET',p);
-  if(g.status!==200||!g.text.includes(txt))return V('fail','GET '+p+' → '+g.status+(g.status===200?' with different content':''),g);
-  const d=await req('DELETE',p);if(![200,202,204].includes(d.status))return V('fail','DELETE '+p+' → '+d.status,d);
+  if(g.status!==200||!g.text.includes(txt))return V('fail','Location header was "'+loc+'", so GET '+p+' → '+g.status+(g.status===200?' with different content':''),g);
+  const d=await req('DELETE',p);if(![200,202,204].includes(d.status))return V('fail','Location header was "'+loc+'", so DELETE '+p+' → '+d.status,d);
   const g2=await req('GET',p);return g2.status===404?V(r.status===201?'pass':'warn',r.status===201?'':'created with '+r.status+' instead of 201',g2):V('fail','after DELETE, GET → '+g2.status,g2)});
 T('Upload size limit','413 above client_max_body_size (RFC 9110 15.5.14)',async()=>{const r=await req('POST',cv('upload'),{headers:{'Content-Type':'application/octet-stream'},body:new Uint8Array(+cv('maxBody')+1)});return r.err?V('warn','connection closed before the response (browser limit): check with curl',r):chk(r,[413])});
 T('Body just under the limit','Must not be 413',async()=>{const r=await req('POST',cv('upload'),{headers:{'Content-Type':'application/octet-stream'},body:new Uint8Array(Math.max(0,+cv('maxBody')-2000))});return r.err?V('err',r.err,r):V(r.status===413?'fail':'pass','got '+r.status,r)});
 M('Multipart without boundary','400 (malformed body); never 5xx',()=>nc(R('POST',cv('upload'),'Content-Type: multipart/form-data'+N+'Content-Length: 3','abc')));
 M('Multipart filename traversal','No file may appear outside the upload dir',()=>"echo hi > t.txt; curl -si -F 'file=@t.txt;filename=../evil.txt' "+U(cv('upload'))+' | head -1\nfind . -name evil.txt');
-M('Error response drains the request body','Two responses on one connection: 404 then 200 (body of the first must not be parsed as a request)',()=>nc(R('POST','/__nope__','Content-Length: 5','hello',1)+R('GET','/','')));
-M('Unread body on a rejected request','404 then 200 again, with a body larger than one read()',()=>"(printf 'POST /__nope__ HTTP/1.1"+N+"Host: x"+N+"Content-Length: 200000"+N+N+"'; head -c 200000 /dev/zero; printf 'GET / HTTP/1.1"+N+"Host: x"+N+"Connection: close"+N+N+"') | nc -w 3 "+cv('host')+' '+cv('port')+' | grep -a "^HTTP"');
+M('Error response drains the request body','Either 404 then 200, or 404 with "Connection: close" and nothing after. FAIL if a 400 follows: the leftover body was parsed as a request',()=>nc(R('POST','/__nope__','Content-Length: 5','hello',1)+R('GET','/','')));
+M('Unread body on a rejected request','Either 404 then 200, or 404 with "Connection: close" and nothing after. FAIL if a 400 follows (body larger than one read())',()=>"(printf 'POST /__nope__ HTTP/1.1"+N+HH()+N+"Content-Length: 200000"+N+N+"'; head -c 200000 /dev/zero; printf 'GET / HTTP/1.1"+N+HH()+N+"Connection: close"+N+N+"') | nc -w 3 "+cv('host')+' '+cv('port')+' | grep -a "^HTTP"');
 
 /* ===== 3. chunked ===== */
 S('Transfer-Encoding: chunked (RFC 9112 7.1, terminal)');
@@ -176,9 +177,9 @@ M('Invalid chunk size','400',()=>nc(R('POST',cgi(),TE,'zz'+N+'hello'+N+'0'+N+N))
 M('Chunk data longer than its size','400',()=>nc(R('POST',cgi(),TE,'3'+N+'hello'+N+'0'+N+N)));
 M('Chunked + Content-Length together','400, or Content-Length ignored (RFC 9112 6.1: smuggling risk)',()=>nc(R('POST',cgi(),TE+N+'Content-Length: 5','5'+N+'hello'+N+'0'+N+N)));
 M('Unsupported Transfer-Encoding','501 Not Implemented (RFC 9112 6.1)',()=>nc(R('POST',cgi(),'Transfer-Encoding: gzip','abc')));
-M('Chunked body to a non-CGI path','Any defined status, never 5xx; connection usable afterwards',()=>nc(R('POST',cv('file'),TE,'3'+N+'abc'+N+'0'+N+N,1)+R('GET','/','')));
-M('Chunked body over the limit','413',()=>'head -c '+(+cv('maxBody')+1)+" /dev/zero | curl -si -X POST -T - -H '"+TE+"' "+U(cv('upload'))+' | head -1');
-M('Large chunked body (10 MB) to CGI','body_length = 10000000; completes fast',()=>"head -c 10000000 /dev/zero | curl -s -X POST -T - -H '"+TE+"' "+U(cgi())+' | grep body_length');
+M('Chunked body to a non-CGI path','Any defined status, never 5xx. Connection kept open: next GET gets 200. Connection closed: the response says "Connection: close". FAIL if a 400 follows',()=>nc(R('POST',cv('file'),TE,'3'+N+'abc'+N+'0'+N+N,1)+R('GET','/','')));
+M('Chunked body over the limit','413 without reading the body (a valid multipart header is sent, so the size check is what answers)',()=>'head -c '+(+cv('maxBody')+1)+" /dev/zero | curl -s -o /dev/null -w '%{http_code}\\n' -X POST -T - -H '"+TE+"' -H 'Content-Type: multipart/form-data; boundary=x' "+U(cv('upload')));
+M('Large chunked body to CGI, up to the limit (max 10 MB)','body_length = min(10 MB, your size limit); completes fast. Anything over the limit is the 413 test above',()=>'head -c '+Math.min(10000000,+cv('maxBody'))+" /dev/zero | curl -s -X POST -T - -H '"+TE+"' "+U(cgi())+' | grep body_length');
 M('Expect: 100-continue','"100 Continue" then final status, or just the final status; no 1 s stall',()=>"head -c 2000000 /dev/zero | curl -si -X POST -H 'Expect: 100-continue' --data-binary @- "+U(cgi())+' | head -3');
 M('Chunked response from CGI','Content-Length XOR chunked, never both; valid framing',()=>'curl -si --raw '+U(cgi()+'?big=100000')+' | head -c 400');
 
@@ -187,21 +188,21 @@ S('HTTP/1.1 message syntax & limits (RFC 9112, terminal unless noted)');
 M('Malformed start line','400, then the connection is closed',()=>nc('GARBAGE'+N+N));
 M('HTTP/0.9 style request','400 (no "GET /" without a version)',()=>nc('GET /'+N));
 M('HTTP/1.1 without Host','400 (RFC 9112 3.2 MUST)',()=>nc('GET / HTTP/1.1'+N+N));
-M('Header without colon','400',()=>nc('GET / HTTP/1.1'+N+'Host: x'+N+'BadHeader'+N+N));
-M('Space before the colon','400 (RFC 9112 5.1 MUST)',()=>nc('GET / HTTP/1.1'+N+'Host: x'+N+'X-A : b'+N+N));
+M('Header without colon','400',()=>nc('GET / HTTP/1.1'+N+HH()+N+'BadHeader'+N+N));
+M('Space before the colon','400 (RFC 9112 5.1 MUST)',()=>nc('GET / HTTP/1.1'+N+HH()+N+'X-A : b'+N+N));
 M('Conflicting Content-Length headers','400 (RFC 9112 6.3)',()=>nc(R('POST',cgi(),'Content-Length: 3'+N+'Content-Length: 5','abc')));
 M('Non-numeric Content-Length','400',()=>nc(R('POST',cgi(),'Content-Length: abc','abc')));
 M('Negative Content-Length','400',()=>nc(R('POST',cgi(),'Content-Length: -1','abc')));
-M('Lowercase method','501 or 400 (methods are case-sensitive)',()=>nc('get / HTTP/1.1'+N+'Host: x'+N+N));
+M('Lowercase method','501 or 400 (methods are case-sensitive)',()=>nc('get / HTTP/1.1'+N+HH()+N+N));
 M('HTTP/1.0 request','Answered (as HTTP/1.0 or 1.1) and the connection closes after it',()=>nc('GET / HTTP/1.0'+N+N));
-M('HTTP/2.0 request line','505 HTTP Version Not Supported',()=>nc('GET / HTTP/2.0'+N+'Host: x'+N+N));
-M('Absolute-form request target','200 (servers MUST accept it, RFC 9112 3.2.2)',()=>nc('GET http://x'+cv('file')+' HTTP/1.1'+N+'Host: x'+N+'Connection: close'+N+N));
+M('HTTP/2.0 request line','505 HTTP Version Not Supported',()=>nc('GET / HTTP/2.0'+N+HH()+N+N));
+M('Absolute-form request target','200 (servers MUST accept it, RFC 9112 3.2.2)',()=>nc('GET http://'+HP()+cv('file')+' HTTP/1.1'+N+HH()+N+'Connection: close'+N+N));
 M('Connection: close is honoured','Server closes after the response',()=>"curl -sv -H 'Connection: close' "+U(cv('file'))+' -o /dev/null 2>&1 | grep -iE "closing connection|left intact"');
 M('Keep-alive reuse','"Re-using existing connection" appears for the second request',()=>'curl -sv '+U(cv('file'))+' '+U(cv('file'))+' -o /dev/null -o /dev/null 2>&1 | grep -iE "re-using|connection #"');
 T('Request target too long (9000 chars)','414 URI Too Long (400/431 tolerated)',async()=>chk(await req('GET','/'+'a'.repeat(9000)),[414],[400,431,404]));
 T('Header section too large (70 KB)','431 (RFC 6585) or 400/413',async()=>{const r=await req('GET','/',{headers:{'X-Big':'a'.repeat(70000)}});return r.err?V('warn','browser refused to send it, use curl',r):chk(r,[431,400,413],[414])});
 T('Server survives client abort mid-upload','GET still 200 afterwards',async()=>{const ac=new AbortController(),p=req('POST',cv('upload'),{body:new Uint8Array(30e6),signal:ac.signal,headers:{'Content-Type':'application/octet-stream'}});setTimeout(()=>ac.abort(),30);await p;await sleep(500);return chk(await req('GET',cv('file')),[200])});
-M('Slow partial request (timeout)','Connection closed after the timeout (408 or plain close), no crash',()=>"(printf 'GET / HTTP/1.1"+N+"Host: x"+N+"'; sleep 60) | nc "+cv('host')+' '+cv('port'));
+M('Slow partial request (timeout)','Connection closed after the timeout (408 or plain close), no crash',()=>"(printf 'GET / HTTP/1.1"+N+HH()+N+"'; sleep 60) | nc "+cv('host')+' '+cv('port'));
 M('Disconnect mid-headers','Server still answers afterwards',()=>"printf 'GET / HT' | nc -w 1 "+cv('host')+' '+cv('port')+'; curl -si '+U('/')+' | head -1');
 M('Pipelined requests','Two responses in order: 200 then 404',()=>nc(R('GET','/','','',1)+R('GET','/nope-pipelined','')));
 M('Unknown Host header','Served by the default server (nginx behaviour)',()=>"curl -si -H 'Host: unknown.test' "+U('/')+' | head -1');
@@ -249,7 +250,7 @@ S('Browser compatibility & non-blocking I/O');
 T('Image loads in an <img>','Image decodes',()=>new Promise(res=>{const p=list('statics').find(x=>/\.(png|jpe?g|gif|ico|svg)$/i.test(x))||'/favicon.ico',i=new Image();i.onload=()=>res(V('pass',i.naturalWidth+'×'+i.naturalHeight));i.onerror=()=>res(V('fail','failed to load '+p));i.src=p+'?'+Date.now()}));
 T('30 sequential requests (keep-alive)','All 200, fast',async()=>{const t=performance.now();for(let i=0;i<30;i++){const r=await req('GET',cv('file'));if(r.status!==200)return V('fail','request '+i+' → '+(r.err||r.status),r)}return V('pass',Math.round(performance.now()-t)+' ms total')});
 M('Open this page in Chrome, Safari and Firefox','Renders, scripts run, images load, no console errors',()=>'open '+U('/'));
-M('One stalled client must not block others','curl answers 200 immediately',()=>"(printf 'GET / HTTP/1.1"+N+"Host: x"+N+"'; sleep 30) | nc "+cv('host')+' '+cv('port')+' &\ntime curl -s -o /dev/null -w "%{http_code}\\n" '+U('/'));
+M('One stalled client must not block others','curl answers 200 immediately',()=>"(printf 'GET / HTTP/1.1"+N+HH()+N+"'; sleep 30) | nc "+cv('host')+' '+cv('port')+' &\ntime curl -s -o /dev/null -w "%{http_code}\\n" '+U('/'));
 M('200 idle connections','Server still answers, no fd exhaustion crash',()=>'for i in $(seq 200); do (sleep 20 | nc '+cv('host')+' '+cv('port')+' &) ; done\ncurl -si '+U('/')+' | head -1');
 M('Client shutdown mid-response','No crash, no SIGPIPE',()=>'curl -s --limit-rate 1k '+U(cv('bigFile'))+' -m 2 -o /dev/null; curl -si '+U('/')+' | head -1');
 
