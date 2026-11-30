@@ -255,24 +255,26 @@ size_t	Request::GetTransferEncodingBodySize()
 	std::string	line = getData().substr(0, getData().find('\n'));
 	_data.erase(0, getData().find('\n') + 1);
 
-	if (line.find_first_of("0123456789ABCDEFabcdef") != 0)
+	if (line.find_first_of("0123456789ABCDEFabcdef") != 0 || line[line.length() - 1] != '\r')
+	{
+		_reqData.closeConnection = true;
 		throw 400;
+	}
 
-	size_t	base = 1;
+	size_t	digit = 1;
 	for (size_t i = 0; i < line.length(); ++i)
 	{
 		if (line[i] >= '0' && line[i] <= '9')
-			size += (line[i] - '0') * base;
+			digit = (line[i] - '0');
 		else if (line[i] >= 'A' && line[i] <= 'F')
-			size += (line[i] - 'A' + 10) * base;
+			digit = (line[i] - 'A' + 10);
 		else if (line[i] >= 'a' && line[i] <= 'f')
-			size += (line[i] - 'a' + 10) * base;
+			digit = (line[i] - 'a' + 10);
 		else if (line[i] == ';' || (i == line.length() - 1 && line[i] == '\r'))
 			break ;
 		else
 			throw 400;
-
-		base *= 16;
+		size = size * 16 + digit;
 
 		if (true == GetValidLocation().client_max_body_size.GetIsSet() && GetValidLocation().client_max_body_size.GetValue() < size)
 		{
@@ -427,6 +429,7 @@ std::string	Request::ReadTransferEncodingBodies()
 
 		data.append(ReceiveTransferEncodingBody(curBodySize));
 	}
+
 	if (false == getData().empty())
 		getClient().addData(getData());
 	return (data);
