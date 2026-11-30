@@ -236,7 +236,7 @@ static void	CleanFilepath(std::string &path)
 		path.erase(path.find("//"), 1);
 }
 
-static void	GetReqHeaderSize(const std::string data, t_reqData &reqData)
+static void	GetReqHeaderSize(const std::string data, t_reqData &reqData, const std::string reqType)
 {
 	std::stringstream	ss(data);
 	std::string			curLine;
@@ -258,11 +258,20 @@ static void	GetReqHeaderSize(const std::string data, t_reqData &reqData)
 			reqData.closeConnection = true;
 			throw 400;
 		}
-		if (curLine.find(':') == std::string::npos || curLine.find(' ') < curLine.find(':'))
+		if (0 == curLine.compare(0, reqType.length(), reqType))
+			continue ;
+
+		if (curLine.find(':') == std::string::npos)
 		{
 			reqData.closeConnection = true;
 			throw 400;
 		}
+		if (curLine.find(' ') < curLine.find(':'))
+		{
+			reqData.closeConnection = true;
+			throw 400;
+		}
+
 		reqData._reqHeaderSize += curLine.length() + 1;
 	}
 	reqData.closeConnection = true;
@@ -275,7 +284,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	std::string			curLine;
 
 	_reqData._reqSize = data.length();
-	GetReqHeaderSize(data, _reqData);
+	GetReqHeaderSize(data, _reqData, getType());
 
 	FormateLine(ss, curLine, _reqData, _data);
 	GetReqStartLine(curLine);
