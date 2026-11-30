@@ -48,6 +48,12 @@ void	Request::GetContentLength(const std::string &str)
 {
 	std::stringstream	ss(str);
 
+	if (str.find_first_not_of("0123456789") != std::string::npos)
+	{
+		_reqData.closeConnection = true;
+		throw 400;
+	}
+
 	if (ss >> _reqData.contentLength)
 	{
 		std::string	eofLine;
@@ -60,7 +66,10 @@ void	Request::GetContentLength(const std::string &str)
 		size_t	value;
 		std::stringstream	tmp(_reqData.contentLength);
 		if (!(tmp >> value))
+		{
+			_reqData.closeConnection = true;
 			throw 400;
+		}
 	}
 	else
 	{
@@ -371,20 +380,6 @@ void	Request::CheckCRLF()
 	_data.erase(0, getData().find('\n') + 1);
 }
 
-std::string	Request::ReceiveTransferEncodingBody(const size_t bytesToRead)
-{
-	std::string	data;
-
-	ReadNBytes(bytesToRead);
-	data = getData().substr(0, bytesToRead);
-
-	if (getData().length() > bytesToRead)
-		_data.erase(0, bytesToRead);
-
-	CheckCRLF();
-	return (data);
-}
-
 std::string	Request::ReadTransferEncodingBodies()
 {
 	size_t		totalBodiesSize = 0;
@@ -413,7 +408,13 @@ std::string	Request::ReadTransferEncodingBodies()
 			throw 413;
 		}
 
-		data.append(ReceiveTransferEncodingBody(totalBodiesSize));
+		ReadNBytes(curBodySize);
+		data.append(getData().substr(0, curBodySize));
+
+		if (getData().length() > curBodySize)
+			_data.erase(0, curBodySize);
+
+		CheckCRLF();
 	}
 
 	if (false == getData().empty())

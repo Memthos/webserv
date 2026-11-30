@@ -266,16 +266,50 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	FormateLine(ss, curLine, _reqData, _data);
 	HostHeaderCheck(curLine, _reqData, server);
 
+	bool	TransEncodSet = false;
+	bool	ConnectionSet = false;
 	while (FormateLine(ss, curLine, _reqData, _data))
 	{
-		if (0 == curLine.compare(0, 14, "Content-Type: "))
-			_reqData.contType = curLine.substr(14);
-		else if (0 == curLine.compare(0, 16, "Content-Length: "))
-			GetContentLength(curLine.substr(16));
-		else if (0 == curLine.compare("Connection: close"))
+		if (curLine.find(':') == std::string::npos || curLine.find(' ') < curLine.find(':'))
+		{
 			_reqData.closeConnection = true;
+			throw 400;
+		}
+		if (0 == curLine.compare(0, 14, "Content-Type: "))
+		{
+			if (false == _reqData.contType.empty())
+			{
+				_reqData.closeConnection = true;
+				throw 400;
+			}
+			_reqData.contType = curLine.substr(14);
+		}
+		else if (0 == curLine.compare(0, 16, "Content-Length: "))
+		{
+			if (false == _reqData.contentLength.empty())
+			{
+				_reqData.closeConnection = true;
+				throw 400;
+			}
+			GetContentLength(curLine.substr(16));
+		}
+		else if (0 == curLine.compare("Connection: close"))
+		{
+			if (true == ConnectionSet)
+			{
+				_reqData.closeConnection = true;
+				throw 400;
+			}
+			_reqData.closeConnection = true;
+			ConnectionSet = true;
+		}
 		else if (0 == curLine.compare(0, 19, "Transfer-Encoding: "))
 		{
+			if (true == TransEncodSet)
+			{
+				_reqData.closeConnection = true;
+				throw 400;
+			}
 			if (0 == curLine.compare(19, 7, "chunked"))
 				_reqData.transferEncoding = true;
 			else
@@ -283,6 +317,7 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 				_reqData.closeConnection = true;
 				throw 501;
 			}
+			TransEncodSet = true;
 		}
 		else if (0 == curLine.compare(0, 8, "Expect: "))
 		{
