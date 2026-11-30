@@ -374,22 +374,8 @@ void	Request::CheckCRLF()
 std::string	Request::ReceiveTransferEncodingBody(const size_t bytesToRead)
 {
 	std::string	data;
-	size_t		bytesRead = 0;
-	time_t		timestamp = time(NULL);
 
-
-	while (getData().length() < bytesToRead && bytesRead < bytesToRead)
-	{
-		if (time(NULL) > timestamp + 60)
-		{
-			_reqData.closeConnection = true;
-			throw 408;
-		}
-		_server->Receive(getClient());
-		_data.append(getClient().getData());
-		getClient().clearData();
-		bytesRead += getServer().getLastReceivedBytes();
-	}
+	ReadNBytes(bytesToRead);
 	data = getData().substr(0, bytesToRead);
 
 	if (getData().length() > bytesToRead)
@@ -427,7 +413,7 @@ std::string	Request::ReadTransferEncodingBodies()
 			throw 413;
 		}
 
-		data.append(ReceiveTransferEncodingBody(curBodySize));
+		data.append(ReceiveTransferEncodingBody(totalBodiesSize));
 	}
 
 	if (false == getData().empty())
@@ -435,10 +421,27 @@ std::string	Request::ReadTransferEncodingBodies()
 	return (data);
 }
 
+void	Request::ReadNBytes(const size_t wantedBodyBytes)
+{
+	time_t		timeout = time(NULL) + 3;
+
+	while (getData().length() < wantedBodyBytes)
+	{
+		time_t	curTime = time(NULL);
+		if (curTime > timeout)
+		{
+			_reqData.closeConnection = true;
+			throw 408;
+		}
+		_server->Receive(getClient());
+		_data.append(getClient().getData());
+		getClient().clearData();
+	}
+}
+
 std::string	Request::ReadLeftData()
 {
-	ssize_t		bytesToRead = 0;
-	ssize_t		bytesRead = 0;
+	size_t		bodySize = 0;
 	std::string	data;
 
 	if (false == _reqData.continueReq.empty())
@@ -454,41 +457,26 @@ std::string	Request::ReadLeftData()
 		data = ReadTransferEncodingBodies();
 		return (data);
 	}
-	if (false == _reqData.contentLength.empty())
-	{
-		std::stringstream	ss(_reqData.contentLength);
-		ss >> bytesToRead;
-	}
 
-	if (_reqData._reqSize - _reqData._reqHeaderSize == bytesToRead)
+	std::stringstream	ss(_reqData.contentLength);
+	ss >> bodySize;
+
+	if (_reqData._reqSize - _reqData._reqHeaderSize == bodySize)
 		return (getData());
 
-	else if (_reqData._reqSize - _reqData._reqHeaderSize > bytesToRead)
+	else if (_reqData._reqSize - _reqData._reqHeaderSize > bodySize)
 	{
-		data = getData().substr(0, bytesToRead);
+		data = getData().substr(0, bodySize);
 
-		getClient().addData(getData().substr(bytesToRead + 1));
+		getClient().addData(getData().substr(bodySize + 1));
 		return (data);
 	}
 
-	time_t	timestamp = time(NULL);
-	while (bytesRead < bytesToRead)
-	{
-		if (time(NULL) > timestamp + 60)
-		{
-			_reqData.closeConnection = true;
-			throw 408;
-		}
-		_server->Receive(getClient());
-		_data.append(getClient().getData());
-		getClient().clearData();
-		bytesRead += getServer().getLastReceivedBytes();
-	}
-	data = getData().substr(0, bytesToRead);
+	ReadNBytes(bodySize);
+	data = getData().substr(0, bodySize);
 
-	if (bytesRead > bytesToRead)
-		getClient().addData(getData().substr(bytesToRead + 1));
-
+	if (getData().length() > bodySize)
+		getClient().addData(getData().substr(bodySize + 1));
 	return (data);
 }
 
