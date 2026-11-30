@@ -260,9 +260,9 @@ void	Request::Post(Client *client, Server *server)
 	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType, GetValidLocation()))
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType);
-		reqInBody = ReadLeftData();
 		if (false == boundary.empty())
 		{
+			reqInBody = ReadLeftData();
 			const std::string	&root = GetValidLocation().root.GetIsSet() ? GetValidLocation().root.GetValue() : server->getConfig().root.GetValue();
 			std::vector<std::string>	files = ExecMultipart(boundary, reqInBody, _reqData.fullFilepath, root.length());
 
