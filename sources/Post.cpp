@@ -221,8 +221,8 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 	cgiEnvpVec.push_back("GATEWAY_INTERFACE=CGI/1.1");
 	cgiEnvpVec.push_back("REMOTE_ADDR=" + iptos(getClient().getAddress()));
 
-	cgiEnvpVec.push_back("CONTENT_LENGTH=" +  (_reqData.transferEncoding ? to_string(reqInBody.length()) : _reqData.contentLength));
-	cgiEnvpVec.push_back("CONTENT_TYPE=" + _reqData.contType);
+	cgiEnvpVec.push_back("CONTENT_LENGTH=" +  (_reqData.transferEncoding.GetValue() ? to_string(reqInBody.length()) : _reqData.contentLength.GetValue()));
+	cgiEnvpVec.push_back("CONTENT_TYPE=" + _reqData.contType.GetValue());
 
 	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
 
@@ -256,9 +256,9 @@ void	Request::Post(Client *client, Server *server)
 		reqInBody = ReadLeftData();
 		reqAnswerBody = ExecCGI(server, reqInBody, "POST");
 	}
-	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType, GetValidLocation()))
+	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType.GetValue(), GetValidLocation()))
 	{
-		std::string	boundary = GetBoundaryName(_reqData.contType);
+		std::string	boundary = GetBoundaryName(_reqData.contType.GetValue());
 		if (false == boundary.empty())
 		{
 			reqInBody = ReadLeftData();

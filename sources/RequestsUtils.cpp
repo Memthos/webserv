@@ -87,6 +87,7 @@ void	Request::GetReqStartLine(std::string &input)
 void	Request::GetContentLength(const std::string &str)
 {
 	std::stringstream	ss(str);
+	std::string			data;
 
 	if (str.find_first_not_of("0123456789") != std::string::npos)
 	{
@@ -94,28 +95,20 @@ void	Request::GetContentLength(const std::string &str)
 		throw 400;
 	}
 
-	if (ss >> _reqData.contentLength)
-	{
-		std::string	eofLine;
-		ss >> eofLine;
-		if (eofLine != "\0" || false == ss.eof())
-		{
-			_reqData.closeConnection = true;
-			throw 400;
-		}
-		size_t	value;
-		std::stringstream	tmp(_reqData.contentLength);
-		if (!(tmp >> value))
-		{
-			_reqData.closeConnection = true;
-			throw 400;
-		}
-	}
-	else
+	if (!(ss >> data))
 	{
 		_reqData.closeConnection = true;
 		throw 400;
 	}
+	size_t	value;
+	std::stringstream	tmp(data);
+
+	if (true == data.empty() || !(tmp >> value))
+	{
+		_reqData.closeConnection = true;
+		throw 400;
+	}
+	_reqData.contentLength.SetValue(data);
 }
 
 bool	Request::ShouldExecCGI(const std::string &path, const t_location &loc)
@@ -288,6 +281,7 @@ size_t	Request::GetTransferEncodingBodySize()
 {
 	size_t	size = 0;
 	time_t	timeout = time(NULL) + 3;
+	uint32	maxSize = GetValidLocation().client_max_body_size.GetIsSet() ? GetValidLocation().client_max_body_size.GetValue() : getServer().getConfig().client_max_body_size.GetValue();
 
 	while (getData().find('\n') == std::string::npos)
 	{
@@ -301,36 +295,32 @@ size_t	Request::GetTransferEncodingBodySize()
 		getClient().clearData();
 	}
 
-	std::string	line = getData().substr(0, getData().find('\n'));
+	std::string	hexaLine = getData().substr(0, getData().find('\n'));
 	_data.erase(0, getData().find('\n') + 1);
 
-	if (line.find_first_of("0123456789ABCDEFabcdef") != 0 || line[line.length() - 1] != '\r')
+	if (hexaLine.find_first_of("0123456789ABCDEFabcdef") != 0)
 	{
 		_reqData.closeConnection = true;
 		throw 400;
 	}
 
 	size_t	digit = 1;
-	for (size_t i = 0; i < line.length(); ++i)
+	for (size_t i = 0; i < hexaLine.length(); ++i)
 	{
-		if (line[i] >= '0' && line[i] <= '9')
-			digit = (line[i] - '0');
-		else if (line[i] >= 'A' && line[i] <= 'F')
-			digit = (line[i] - 'A' + 10);
-		else if (line[i] >= 'a' && line[i] <= 'f')
-			digit = (line[i] - 'a' + 10);
-		else if (line[i] == ';' || (i == line.length() - 1 && line[i] == '\r'))
+		if (hexaLine[i] >= '0' && hexaLine[i] <= '9')
+			digit = (hexaLine[i] - '0');
+		else if (hexaLine[i] >= 'A' && hexaLine[i] <= 'F')
+			digit = (hexaLine[i] - 'A' + 10);
+		else if (hexaLine[i] >= 'a' && hexaLine[i] <= 'f')
+			digit = (hexaLine[i] - 'a' + 10);
+		else if (hexaLine[i] == ';' || hexaLine[i] == '\r')
 			break ;
 		else
 			throw 400;
+
 		size = size * 16 + digit;
 
-		if (true == GetValidLocation().client_max_body_size.GetIsSet() && GetValidLocation().client_max_body_size.GetValue() < size)
-		{
-			_reqData.closeConnection = true;
-			throw 413;
-		}
-		else if (getServer().getConfig().client_max_body_size.GetValue() < size)
+		if (maxSize < size)
 		{
 			_reqData.closeConnection = true;
 			throw 413;
@@ -339,13 +329,18 @@ size_t	Request::GetTransferEncodingBodySize()
 	return (size);
 }
 
-static bool	FinishedReceiveTrailers(const std::string &str)
+static bool	FinishedReceiveTrailers(const std::string &str, t_reqData &reqData)
 {
 	std::stringstream	ss(str);
 	std::string			curLine;
 
 	while (std::getline(ss, curLine))
 	{
+		if (curLine.find('\r') == std::string::npos || curLine.find(':') == 0)
+		{
+			reqData.closeConnection = true;
+			throw 400;
+		}
 		if (curLine == "\r")
 			return (true);
 	}
@@ -356,7 +351,7 @@ void	Request::RemoveTransferEncodingTrailers()
 {
 	time_t	timeout = time(NULL) + 3;
 
-	while (false == FinishedReceiveTrailers(getData()))
+	while (false == FinishedReceiveTrailers(getData(), _reqData))
 	{
 		if (time(NULL) > timeout)
 		{
@@ -373,44 +368,18 @@ void	Request::RemoveTransferEncodingTrailers()
 
 	while (std::getline(ss, curLine))
 	{
-		if (curLine.find('\r') == std::string::npos)
-		{
-			_reqData.closeConnection = true;
-			throw 400;
-		}
-		else if (0 == curLine.compare("\r"))
+		if (0 == curLine.compare("\r"))
 			break ;
 
-		size_t	pos = curLine.find(':');
-
-		if (pos == std::string::npos)
-			continue ;
-		else if (pos == 0)
-		{
-			_reqData.closeConnection = true;
-			throw 400;
-		}
-
-		_data.erase(getData().find(curLine), curLine.length() + 1);
+		if (curLine.find(':') != std::string::npos)
+			_data.erase(getData().find(curLine), curLine.length() + 1);
 	}
 }
 
 void	Request::CheckCRLF()
 {
 	RemoveTransferEncodingTrailers();
-
-	time_t		timeout = time(NULL) + 3;
-	while (getData().length() < 2)
-	{
-		if (time(NULL) > timeout)
-		{
-			_reqData.closeConnection = true;
-			throw 408;
-		}
-		_server->Receive(getClient());
-		_data.append(getClient().getData());
-		getClient().clearData();
-	}
+	ReadNBytes(2);
 	if (0 != getData().compare(0, 2, "\r\n"))
 	{
 		_reqData.closeConnection = true;
@@ -422,6 +391,7 @@ void	Request::CheckCRLF()
 
 std::string	Request::ReadTransferEncodingBodies()
 {
+	uint32	maxSize = GetValidLocation().client_max_body_size.GetIsSet() ? GetValidLocation().client_max_body_size.GetValue() : getServer().getConfig().client_max_body_size.GetValue();
 	size_t		totalBodiesSize = 0;
 	size_t		curBodySize = 0;
 	std::string	data;
@@ -437,12 +407,7 @@ std::string	Request::ReadTransferEncodingBodies()
 
 		totalBodiesSize += curBodySize;
 
-		if (true == GetValidLocation().client_max_body_size.GetIsSet() && GetValidLocation().client_max_body_size.GetValue() < totalBodiesSize)
-		{
-			_reqData.closeConnection = true;
-			throw 413;
-		}
-		else if (getServer().getConfig().client_max_body_size.GetValue() < totalBodiesSize)
+		if (maxSize < totalBodiesSize)
 		{
 			_reqData.closeConnection = true;
 			throw 413;
@@ -483,21 +448,22 @@ std::string	Request::ReadLeftData()
 	size_t		bodySize = 0;
 	std::string	data;
 
-	if (false == _reqData.continueReq.empty())
+	if (true == _reqData.expect.GetIsSet())
 	{
-		std::stringstream	ss(_reqData.continueReq);
+		std::stringstream	ss(_reqData.expect.GetValue());
 		int					code;
+
 		ss >> code;
 		SendSpecialRequest(code);
 	}
 
-	if (true == _reqData.transferEncoding)
+	if (true == _reqData.transferEncoding.GetValue())
 	{
 		data = ReadTransferEncodingBodies();
 		return (data);
 	}
 
-	std::stringstream	ss(_reqData.contentLength);
+	std::stringstream	ss(_reqData.contentLength.GetValue());
 	ss >> bodySize;
 
 	if (_reqData._reqSize - _reqData._reqHeaderSize == bodySize)
@@ -584,7 +550,7 @@ void	Request::AddAdditionalHeaderFlags(std::string &header, const int code, cons
 			header.append(i < GetValidLocation().allow_methods.GetValue().size() - 1 ? ", " : "\r\n");
 		}
 	}
-	if (true == _reqData.closeConnection)
+	if (true == _reqData.closeConnection.GetValue())
 		header.append("Connection: close\r\n");
 	if ((code >= 300 && code < 400) || (code == 201 && true == body.empty()))
 		header.append("Location: " + _reqData.fullFilepath + "\r\n");

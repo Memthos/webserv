@@ -11,6 +11,14 @@
 #include "Server.hpp"
 #include "utils.hpp"
 
+s_reqData::s_reqData() : contType(), contentLength(), transferEncoding(false), closeConnection(false), expect() {
+	_reqSize = 0;
+	_reqHeaderSize = 0;
+	answerCode = 200;
+	execCGI = false;
+	autoindex = false;
+}
+
 Request::Request(Client &client, Server &server)
 {
 	_client = &client;
@@ -20,7 +28,6 @@ Request::Request(Client &client, Server &server)
 		_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
 	_validLocation = NULL;
-	_reqData = (t_reqData){0, 0, "", "", "", "", "", false, "", 200, false, false, false};
 	return ;
 }
 
@@ -111,9 +118,9 @@ void	Request::exec()
 	catch (const int code)
 	{
 		SendSpecialRequest(code);
-		if (false == _reqData.continueReq.empty())
+		if (false == _reqData.expect.GetValue().empty())
 			_reqData.closeConnection = true;
-		if (false == _reqData.closeConnection)
+		if (false == _reqData.closeConnection.GetValue())
 		{
 			try
 			{
@@ -122,7 +129,7 @@ void	Request::exec()
 			catch (const int code) {};
 		}
 	}
-	if (true == _reqData.closeConnection)
+	if (true == _reqData.closeConnection.GetValue())
 		getClient().setStatus((CLIENT_DISCONNECTED));
 }
 
@@ -251,6 +258,11 @@ static void	GetReqHeaderSize(const std::string data, t_reqData &reqData)
 			reqData.closeConnection = true;
 			throw 400;
 		}
+		if (curLine.find(':') == std::string::npos || curLine.find(' ') < curLine.find(':'))
+		{
+			reqData.closeConnection = true;
+			throw 400;
+		}
 		reqData._reqHeaderSize += curLine.length() + 1;
 	}
 	reqData.closeConnection = true;
@@ -271,27 +283,20 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	FormateLine(ss, curLine, _reqData, _data);
 	HostHeaderCheck(curLine, _reqData, server);
 
-	bool	TransEncodSet = false;
-	bool	ConnectionSet = false;
 	while (FormateLine(ss, curLine, _reqData, _data))
 	{
-		if (curLine.find(':') == std::string::npos || curLine.find(' ') < curLine.find(':'))
-		{
-			_reqData.closeConnection = true;
-			throw 400;
-		}
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
 		{
-			if (false == _reqData.contType.empty())
+			if (true == _reqData.contType.GetIsSet())
 			{
 				_reqData.closeConnection = true;
 				throw 400;
 			}
-			_reqData.contType = curLine.substr(14);
+			_reqData.contType.SetValue(curLine.substr(14));
 		}
 		else if (0 == curLine.compare(0, 16, "Content-Length: "))
 		{
-			if (false == _reqData.contentLength.empty())
+			if (true == _reqData.contentLength.GetIsSet())
 			{
 				_reqData.closeConnection = true;
 				throw 400;
@@ -300,39 +305,37 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 		}
 		else if (0 == curLine.compare("Connection: close"))
 		{
-			if (true == ConnectionSet)
+			if (true == _reqData.closeConnection.GetIsSet())
 			{
 				_reqData.closeConnection = true;
 				throw 400;
 			}
-			_reqData.closeConnection = true;
-			ConnectionSet = true;
+			_reqData.closeConnection.SetValue(true);
 		}
 		else if (0 == curLine.compare(0, 19, "Transfer-Encoding: "))
 		{
-			if (true == TransEncodSet)
+			if (true == _reqData.closeConnection.GetIsSet())
 			{
 				_reqData.closeConnection = true;
 				throw 400;
 			}
 			if (0 == curLine.compare(19, 7, "chunked"))
-				_reqData.transferEncoding = true;
+				_reqData.transferEncoding.SetValue(true);
 			else
 			{
 				_reqData.closeConnection = true;
 				throw 501;
 			}
-			TransEncodSet = true;
 		}
 		else if (0 == curLine.compare(0, 8, "Expect: "))
 		{
-			if (curLine.length() < 11)
+			if (true == _reqData.expect.GetIsSet() || curLine.length() < 11)
 			{
 				_reqData.closeConnection = true;
 				throw 400;
 			}
-			_reqData.continueReq = curLine.substr(8, 3);
-			if (_reqData.continueReq.find_first_not_of("0123456789") != std::string::npos)
+			_reqData.expect.SetValue(curLine.substr(8, 3));
+			if (_reqData.expect.GetValue().find_first_not_of("0123456789") != std::string::npos)
 			{
 				_reqData.closeConnection = true;
 				throw 400;
@@ -353,18 +356,18 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
 
-	if (false == _reqData.contentLength.empty() && true == _reqData.transferEncoding)
+	if (false == _reqData.contentLength.GetIsSet() && true == _reqData.transferEncoding.GetValue())
 	{
 		_reqData.closeConnection = true;
 		throw 400;
 	}
-	else if (getType() == "POST" && true == _reqData.contentLength.empty() && false == _reqData.transferEncoding)
+	else if (getType() == "POST" && true == _reqData.contentLength.GetIsSet() && false == _reqData.transferEncoding.GetValue())
 	{
 		_reqData.closeConnection = true;
 		throw 411;
 	}
 
-	if (IsBodyTooLarge(_reqData.contentLength, server))
+	if (IsBodyTooLarge(_reqData.contentLength.GetValue(), server))
 	{
 		_reqData.closeConnection = true;
 		throw 413;

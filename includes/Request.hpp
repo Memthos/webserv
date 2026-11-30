@@ -11,23 +11,25 @@ class	Server;
 
 typedef struct s_reqData
 {
-	size_t		_reqSize;
-	size_t		_reqHeaderSize;
+	s_reqData();
 
-	std::string	wantedFile;
-	std::string	query;
-	std::string	continueReq;
+	size_t				_reqSize;
+	size_t				_reqHeaderSize;
 
-	std::string	contType;
-	std::string	contentLength;
-	bool		transferEncoding;
+	std::string			wantedFile;
+	std::string			query;
 
-	std::string	fullFilepath;
-	int			answerCode;
+	Field<std::string>	contType;
+	Field<std::string>	contentLength;
+	Field<bool>			transferEncoding;
+	Field<bool>			closeConnection;
+	Field<std::string>	expect;
 
-	bool		execCGI;
-	bool		autoindex;
-	bool		closeConnection;
+	std::string			fullFilepath;
+	int					answerCode;
+
+	bool				execCGI;
+	bool				autoindex;
 }	t_reqData;
 
 typedef void (Request::*requestFnptr)(Client*, Server*);

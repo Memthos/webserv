@@ -21,6 +21,7 @@ class	Field
 
 		bool			GetIsSet() const;
 		const T&		GetValue() const;
+		T&				GetValue();
 };
 
 # include "Parser.tpp"

@@ -24,3 +24,9 @@ const T&	Field<T>::GetValue() const
 {
 	return (_value);
 }
+
+template <typename T>
+T&	Field<T>::GetValue()
+{
+	return (_value);
+}
