@@ -80,7 +80,14 @@ void	Server::Start()
 
 void	Server::Stop()
 {
-	while (updateCGIs());
+	std::map<int, CGI>::iterator cgiIt = _cgis.begin();
+	while (cgiIt != _cgis.end())
+	{
+		const CGI		curCGI(cgiIt->second);
+		if (INVALID_PID == kill(curCGI.getPid(), SIGTERM))
+			ERROR("Failed to kill" << curCGI);
+		++cgiIt;
+	}
 	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
 	{
 		close(pollfdIt->fd);
