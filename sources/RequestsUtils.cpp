@@ -449,10 +449,9 @@ std::string	Request::ReadTransferEncodingBodies()
 		}
 
 		ReadNBytes(curBodySize);
-		data.append(getData().substr(0, curBodySize));
 
-		if (getData().length() > curBodySize)
-			_data.erase(0, curBodySize);
+		data.append(getData().substr(0, curBodySize));
+		_data.erase(0, curBodySize);
 
 		CheckCRLF();
 	}
