@@ -28,7 +28,9 @@ class	CGI
 		int				getInputfd() const;
 		int				getOutputfd() const;
 		bool			getInputAvailability() const;
+		void			setInputAvailability(bool state);
 		bool			getOutputAvailability() const;
+		void			setOutputAvailability(bool state);
 		const Server	&getServer() const;
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
