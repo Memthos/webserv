@@ -20,20 +20,6 @@ CGI::CGI()
 	return ;
 }
 
-CGI::CGI(time_t timeout)
-{
-	_pid = INVALID_PID;
-	_inputfd = -1;
-	_input_available = false;
-	_output_available = false;
-	_server = NULL;
-	_startTime = time(NULL);
-	_timeout = timeout;
-	if (_timeout < 0)
-		_timeout = 20;
-	return ;
-}
-
 CGI::CGI(Server &serv, time_t timeout)
 {
 	_pid = INVALID_PID;
@@ -53,8 +39,8 @@ CGI::CGI(const CGI &other)
 	if (this != &other)
 	{
 		_pid = other.getPid();
-		_inputfd = dup(other._inputfd);
-		_outputfd = dup(other._outputfd);
+		_inputfd = other._inputfd;
+		_outputfd = other._outputfd;
 		_input_available = other._input_available;
 		_output_available = other._output_available;
 		_server = other._server;
@@ -69,8 +55,8 @@ CGI	&CGI::operator=(const CGI &other)
 	if (this != &other)
 	{
 		_pid = other.getPid();
-		_inputfd = dup(other._inputfd);
-		_outputfd = dup(other._outputfd);
+		_inputfd = other._inputfd;
+		_outputfd = other._outputfd;
 		_input_available = other._input_available;
 		_output_available = other._output_available;
 		_server = other._server;

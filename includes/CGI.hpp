@@ -19,7 +19,6 @@ class	CGI
 		Server	*_server;
 	public:
 		CGI();
-		CGI(time_t timeout);
 		CGI(Server &serv, time_t timeout);
 		CGI(const CGI &other);
 		CGI	&operator=(const CGI &other);
