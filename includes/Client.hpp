@@ -4,6 +4,7 @@
 # include <string>
 
 # include "IDevice.hpp"
+# include "Request.hpp"
 
 typedef enum e_client_status
 {
@@ -15,6 +16,7 @@ class Client : public IDevice
 {
 	private:
 		client_status	_status;
+		Request			_request;
 		std::string		_pendingData;
 		time_t			_timeout;
 		time_t			_startTime;
@@ -35,6 +37,9 @@ class Client : public IDevice
 
 		client_status	getStatus() const;
 		void			setStatus(client_status status);
+
+		const Request	&getRequest() const;
+		void			setRequest(Request &req);
 
 		const std::string	&getData() const;
 		void				addData(const std::string &data);

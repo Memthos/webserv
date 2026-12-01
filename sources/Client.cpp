@@ -100,6 +100,17 @@ void			Client::setStatus(client_status status)
 	return ;
 }
 
+const Request	&Client::getRequest() const
+{
+	return (_request);
+}
+
+void	Client::setRequest(Request &req)
+{
+	_request = req;
+	return ;
+}
+
 const std::string	&Client::getData() const
 {
 	return (_pendingData);
