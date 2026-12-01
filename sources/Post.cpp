@@ -188,18 +188,6 @@ static std::vector<std::string>	ExecMultipart(const std::string &boundary, const
 	return (files);
 }
 
-static std::string	GetScriptName(const t_reqData &reqData, const Server &server, const t_location &loc)
-{
-	std::string	name = reqData.fullFilepath;
-
-	if (name.compare(loc.root.GetValue()) == 0)
-		name.erase(0, loc.root.GetValue().length());
-	else
-		name.erase(0, server.getConfig().root.GetValue().length());
-
-	return (name);
-}
-
 std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const std::string &reqType)
 {
 	if (-1 == access(_reqData.fullFilepath.c_str(), X_OK))
@@ -208,7 +196,7 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 	std::vector<std::string>	cgiEnvpVec;
 	cgiEnvpVec.push_back("REQUEST_METHOD=" + reqType);
 	cgiEnvpVec.push_back("QUERY_STRING=" + _reqData.query);
-	cgiEnvpVec.push_back("SCRIPT_NAME=" + GetScriptName(_reqData, getServer(), GetValidLocation()));
+	cgiEnvpVec.push_back("SCRIPT_NAME=" + _reqData.wantedFile);
 	cgiEnvpVec.push_back("SCRIPT_FILENAME=" + _reqData.fullFilepath);
 	std::string	requestUri = _reqData.wantedFile;
 	if (false == _reqData.query.empty())
@@ -225,6 +213,9 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 	cgiEnvpVec.push_back("CONTENT_TYPE=" + _reqData.contType.GetValue());
 
 	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
+
+	for (size_t i = 0; i < _reqData.headers.size(); ++i)
+		cgiEnvpVec.push_back(_reqData.headers[i]);
 
 
 	std::vector<std::string>	cgiArgsVec;
@@ -254,6 +245,8 @@ void	Request::Post(Client *client, Server *server)
 	{
 		reqInBody = ReadLeftData();
 		reqAnswerBody = ExecCGI(server, reqInBody, "POST");
+		if (true == reqAnswerBody.empty())
+			_reqData.answerCode = 502;
 	}
 	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType.GetValue(), GetValidLocation()))
 	{
@@ -279,7 +272,9 @@ void	Request::Post(Client *client, Server *server)
 	else
 		throw 403;
 
-	std::string	dataToSend = BuildRequest(reqAnswerBody, "text/plain", _reqData.answerCode);
+	_reqData.contType.SetValue("text/plain");
+	ParseAnswerBody(reqAnswerBody, _reqData);
+	std::string	dataToSend = BuildRequest(reqAnswerBody, _reqData.contType.GetValue(), _reqData.answerCode);
 
 	server->Send(*client, dataToSend);
 }

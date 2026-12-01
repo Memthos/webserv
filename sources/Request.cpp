@@ -11,7 +11,7 @@
 #include "Server.hpp"
 #include "utils.hpp"
 
-s_reqData::s_reqData() : contType(), contentLength(), transferEncoding(false), closeConnection(false), expect() {
+s_reqData::s_reqData() : contType(), contentLength(), transferEncoding(false), closeConnection(false), expect(), headers(), answerHeaders() {
 	_reqSize = 0;
 	_reqHeaderSize = 0;
 	answerCode = 200;
@@ -217,14 +217,14 @@ static bool	CheckHiddenFile(const std::string &str)
 	return (false);
 }
 
-static bool	FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData, std::string &data)
+bool	Request::FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData, std::string &data, const int code)
 {
 	data.erase(0, data.find('\n') + 1);
 
 	if (!std::getline(ss, line))
 	{
 		reqData.closeConnection = true;
-		throw 400;
+		throw code;
 	}
 
 	if (line == "\r")
@@ -239,6 +239,21 @@ static void	CleanFilepath(std::string &path)
 {
 	while (path.find("//") != std::string::npos)
 		path.erase(path.find("//"), 1);
+}
+
+static std::string	AddHeaderToReq(const std::string &line)
+{
+	std::string	data("HTTP_" + line);
+
+	for (size_t i = 0; i < data.length(); ++i)
+	{
+		if (data[i] == '-')
+			data[i] = '_';
+		else if (std::isalpha(data[i]))
+			data[i] = std::toupper(data[i]);
+	}
+	data.replace(data.find(": "), 2, "=");
+	return (data);
 }
 
 static void	GetReqHeaderSize(const std::string data, t_reqData &reqData, const std::string reqType)
@@ -291,14 +306,17 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	_reqData._reqSize = data.length();
 	GetReqHeaderSize(data, _reqData, getType());
 
-	FormateLine(ss, curLine, _reqData, _data);
+	FormateLine(ss, curLine, _reqData, _data, 400);
 	GetReqStartLine(curLine);
 
-	FormateLine(ss, curLine, _reqData, _data);
+	FormateLine(ss, curLine, _reqData, _data, 400);
+	_reqData.headers.push_back(AddHeaderToReq(curLine));
 	HostHeaderCheck(curLine, _reqData, server);
 
-	while (FormateLine(ss, curLine, _reqData, _data))
+	while (FormateLine(ss, curLine, _reqData, _data, 400))
 	{
+
+		_reqData.headers.push_back(AddHeaderToReq(curLine));
 		if (0 == curLine.compare(0, 14, "Content-Type: "))
 		{
 			if (true == _reqData.contType.GetIsSet())
@@ -370,12 +388,12 @@ void	Request::ParseRequestHeader(const std::string &data, const Server &server)
 	if (false == IsMethodAllowed(GetValidLocation(), getType()))
 		throw 405;
 
-	if (false == _reqData.contentLength.GetIsSet() && true == _reqData.transferEncoding.GetValue())
+	if (true == _reqData.contentLength.GetIsSet() && true == _reqData.transferEncoding.GetValue())
 	{
 		_reqData.closeConnection = true;
 		throw 400;
 	}
-	else if (getType() == "POST" && true == _reqData.contentLength.GetIsSet() && false == _reqData.transferEncoding.GetValue())
+	else if (getType() == "POST" && false == _reqData.contentLength.GetIsSet() && false == _reqData.transferEncoding.GetValue())
 	{
 		_reqData.closeConnection = true;
 		throw 411;

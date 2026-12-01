@@ -485,6 +485,52 @@ std::string	Request::ReadLeftData()
 	return (data);
 }
 
+void	Request::ParseAnswerBody(std::string &data, t_reqData &reqData)
+{
+	std::stringstream	ss(data);
+	std::string			curLine;
+	std::string			location;
+	std::string			status;
+
+	if (true == data.empty() || data.substr(data.find('\n')).find('\r') == std::string::npos)
+		return ;
+
+	while (FormateLine(ss, curLine, reqData, data, 502))
+	{
+		if (curLine.find(':') == std::string::npos)
+		{
+			reqData.closeConnection = true;
+			throw 502;
+		}
+		if (0 == curLine.compare(0, 14, "Content-Type: "))
+			reqData.contType.SetValue(curLine.substr(14));
+		else if (0 == curLine.compare(0, 8, "Status: "))
+			status = curLine.substr(8);
+		else if (0 == curLine.compare(0, 8, "Location"))
+			location = curLine.substr(8);
+		else
+			reqData.answerHeaders.push_back(curLine);
+	}
+	if (false == location.empty() && true == status.empty())
+	{
+		reqData.answerCode = 302;
+		reqData.fullFilepath = location;
+	}
+	else if (false == status.empty())
+	{
+		if (status.find_first_not_of("0123456789") != 3)
+		{
+			reqData.closeConnection = true;
+			throw 502;
+		}
+		std::stringstream	tmp(status.substr(0, 3));
+		int					code;
+
+		tmp >> code;
+		reqData.answerCode = code;
+	}
+}
+
 std::string Request::GetReqAnswerContentType(const std::string &filepath)
 {
 	const std::pair<std::string, std::string>	extensions[] = {
@@ -541,6 +587,8 @@ void	Request::SendSpecialRequest(const int code)
 
 void	Request::AddAdditionalHeaderFlags(std::string &header, const int code, const std::string &body)
 {
+	for (size_t i = 0; i < _reqData.answerHeaders.size(); ++i)
+		header.append(_reqData.answerHeaders[i] + "\r\n");
 	if (code == 405)
 	{
 		header.append("Allow: ");
