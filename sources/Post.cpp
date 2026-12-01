@@ -238,9 +238,9 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 	cgiEnvpTab.push_back(NULL);
 
 	CGI	cgi(*server, 60);
-	server->addCGI(cgi);
 	cgi.exec(cgiArgsTab.data(), cgiEnvpTab.data());
 	cgi.sendData(reqInBody);
+	server->addCGI(cgi);
 	std::string	reqAnswerBody = cgi.receiveData();
 	return (reqAnswerBody);
 }
