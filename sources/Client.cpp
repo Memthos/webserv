@@ -12,7 +12,7 @@ Client::Client()
 	_status = CLIENT_DISCONNECTED;
 	std::memset(&_sin, 0, sizeof(sockaddr_in));
 	_startTime = time(NULL);
-	_timeout = 60;
+	_timeout = 20;
 	return ;
 }
 
@@ -32,7 +32,7 @@ Client::Client(int sock, sockaddr_in sin, time_t timeout)
 	_startTime = time(NULL);
 	_timeout = timeout;
 	if (_timeout < 0)
-		_timeout = 60;
+		_timeout = 20;
 	return ;
 }
 

@@ -157,7 +157,9 @@ void	Server::update()
 			clientRequest.exec();
 		}
 		if (!(pollfdIt->revents & (POLLIN | POLLOUT | POLLERR)) && time(NULL) > curClient.getStartTime() + curClient.getTimeout())
+		{
 			curClient.setStatus(CLIENT_DISCONNECTED);
+		}
 		if (CLIENT_DISCONNECTED == curClient.getStatus())
 		{
 			// std::cout << "Server: " << curClient << " disconnected" << std::endl;
