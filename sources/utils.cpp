@@ -106,3 +106,9 @@ std::string	GetFileData(const std::string &filepath)
 
 	return (ss_file.str());
 }
+
+std::ostream &operator<<(std::ostream &os, const struct pollfd &fds)
+{
+	os << "(" << fds.fd << ", " << fds.events << ", " << fds.revents <<  ")";
+	return (os);
+}

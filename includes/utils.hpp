@@ -5,7 +5,7 @@
 # include <vector>
 # include <map>
 # include <iostream>
-
+# include <poll.h>
 # include "types.hpp"
 
 std::string	iptos(uint32 addr);
@@ -26,7 +26,7 @@ std::ostream &operator<<(std::ostream &os, const std::vector<T> &vec)
 	os << "[ ";
 	while (vecIt < vec.end())
 	{
-		os << vecIt->fd;
+		os << *vecIt;
 		if (vecIt + 1 < vec.end())
 			os << ", ";
 		++vecIt;
@@ -50,5 +50,7 @@ std::ostream	&operator<<(std::ostream &os, const std::map<K, V> &map)
 	os << "}";
 	return (os);
 }
+
+std::ostream &operator<<(std::ostream &os, const struct pollfd &fds);
 
 #endif
