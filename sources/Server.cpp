@@ -132,7 +132,7 @@ void	Server::update()
 
 		Client	&curClient(clientIt->second);
 
-		if (curClient.getRequest().execCGI)
+		if (curClient.getRequest().cgiPid != INVALID_PID)
 		{
 			size_t		index;
 			std::string	cgi_data;
