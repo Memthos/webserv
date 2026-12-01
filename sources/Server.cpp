@@ -140,7 +140,7 @@ void	Server::update()
 			if (getsockopt(curClient.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
 				ERROR("failed to retrieve error for " << curClient);
 			else
-				ERROR("an error occurred");
+				std::cerr << __FILE__"(l:" << __LINE__ << "): " << "client returned an error: " << strerror(err) << std::endl;
 			curClient.setStatus(CLIENT_DISCONNECTED);
 		}
 		if (pollfdIt->revents & (POLLHUP | POLLNVAL))
@@ -204,7 +204,6 @@ uint16	Server::updateCGIs()
 	{
 		const time_t	curTime = time(NULL);
 
-		std::cout << "checking timeout" << std::endl;
 		if (curTime > cgiIt->getStartTime() + cgiIt->getTimeout())
 		{
 			if (INVALID_PID == kill(cgiIt->getPid(), SIGTERM))
