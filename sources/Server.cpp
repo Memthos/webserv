@@ -158,7 +158,9 @@ void	Server::update()
 		}
 		if (time(NULL) > curClient.getStartTime() + curClient.getTimeout())
 		{
-			std::cout << "TIMEOUT" << std::endl;
+			Request	req(curClient, *this);
+			req.SetCloseConnection(true);
+			req.SendSpecialRequest(408);
 			curClient.setStatus(CLIENT_DISCONNECTED);
 		}
 		if (CLIENT_DISCONNECTED == curClient.getStatus())

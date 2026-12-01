@@ -99,6 +99,11 @@ void	Request::clearData()
 	return ;
 }
 
+void	Request::SetCloseConnection(const bool value)
+{
+	_reqData.closeConnection = value;
+}
+
 void	Request::exec()
 {
 	if (NULL == _requestFn)
@@ -401,7 +406,7 @@ static std::string	GetDate()
 	struct tm	time = *gmtime(&timestamp);
 
 	date.append(days[time.tm_wday - 1] + ", ");
-	date.append(time.tm_mday < 10 ? "0" + to_string(time.tm_mday) : to_string(time.tm_mday) + " ");
+	date.append(time.tm_mday < 10 ? "0" + to_string(time.tm_mday) + " " : to_string(time.tm_mday) + " ");
 	date.append(months[time.tm_mon] + " ");
 	date.append(to_string(time.tm_year + 1900) + " ");
 	date.append(time.tm_hour < 10 ? "0" + to_string(time.tm_hour) + ":" : to_string(time.tm_hour) + ":");
