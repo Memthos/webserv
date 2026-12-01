@@ -82,10 +82,10 @@ CGI	&CGI::operator=(const CGI &other)
 
 CGI::~CGI()
 {
-	// close(_inputfd);
-	// close(_outputfd);
-	// _inputfd = -1;
-	// _outputfd = -1;
+	close(_inputfd);
+	close(_outputfd);
+	_inputfd = -1;
+	_outputfd = -1;
 	return ;
 }
 
