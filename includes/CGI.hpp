@@ -12,6 +12,8 @@ class	CGI
 		int		_pid;
 		int		_inputfd;
 		int		_outputfd;
+		bool	_input_available;
+		bool	_output_available;
 		time_t	_timeout;
 		time_t	_startTime;
 		Server	*_server;
@@ -26,6 +28,8 @@ class	CGI
 		int				getPid() const;
 		int				getInputfd() const;
 		int				getOutputfd() const;
+		bool			getInputAvailability() const;
+		bool			getOutputAvailability() const;
 		const Server	&getServer() const;
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;

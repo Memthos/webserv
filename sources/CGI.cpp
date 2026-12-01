@@ -94,6 +94,16 @@ int	CGI::getOutputfd() const
 	return (_outputfd);
 }
 
+bool	CGI::getInputAvailability() const
+{
+	return (_input_available);
+}
+
+bool	CGI::getOutputAvailability() const
+{
+	return (_output_available);
+}
+
 const Server	&CGI::getServer() const
 {
 	return (*_server);
