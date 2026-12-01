@@ -118,8 +118,7 @@ void	Server::update()
 	updateCGIs();
 	if (_clients.empty())
 		return ;
-
-	std::vector<pollfd>::iterator pollfdIt = _pollfds.begin() + 1;
+	std::vector<pollfd>::iterator pollfdIt = _pollfds.begin() + _cgis.size() + 1;
 	while (pollfdIt < _pollfds.end())
 	{
 		const std::map<int, Client>::iterator clientIt = _clients.find(pollfdIt->fd);
@@ -311,18 +310,12 @@ const std::vector<CGI>	&Server::getCGIs() const
 
 pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 {
-	pollfd	ipfd;
-	pollfd	opfd;
-
 	_cgis.push_back(CGI(*this, timeout));
 	CGI	&cgi = _cgis.back();
 	cgi.exec(cgiArgs, cgiEnvp);
 
-	ipfd.fd = cgi.getInputfd();
-	ipfd.events = POLLOUT;
-	ipfd.fd = cgi.getOutputfd();
-	ipfd.events = POLLIN;
-
+	pollfd	ipfd = {cgi.getInputfd(), POLLOUT, 0};
+	pollfd	opfd = {cgi.getOutputfd(), POLLIN, 0};
 	std::vector<pollfd>::iterator pos = _pollfds.begin();
 	_pollfds.insert(pos, opfd);
 	_pollfds.insert(pos, ipfd);
