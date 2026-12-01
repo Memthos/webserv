@@ -11,27 +11,12 @@ class	Server;
 
 typedef struct s_reqData
 {
-	s_reqData();
-
-	size_t						_reqSize;
-	size_t						_reqHeaderSize;
-
-	std::string					wantedFile;
-	std::string					query;
-
-	Field<std::string>			contType;
-	Field<std::string>			contentLength;
-	Field<bool>					transferEncoding;
-	Field<bool>					closeConnection;
-	Field<std::string>			expect;
-
 	std::string					fullFilepath;
 	int							answerCode;
 
 	bool						execCGI;
 	bool						autoindex;
 
-	std::vector<std::string>	headers;
 	std::vector<std::string>	answerHeaders;
 }	t_reqData;
 
@@ -43,14 +28,32 @@ class	Request
 		Request();
 		Request	&operator=(const Request &other);
 
-		Server				*_server;
-		Client				*_client;
-		std::string			_data;
-		std::string			_type;
-		requestFnptr		_requestFn;
+		Server								*_server;
+		Client								*_client;
 
-		const t_location	*_validLocation;
-		t_reqData			_reqData;
+		std::string							_data;
+		std::string							_type;
+		requestFnptr						_requestFn;
+
+		const t_location					*_validRequestLocation;
+
+		bool								_closeConnection;
+		bool								_chunkedRequest;
+		bool								_expect;
+		bool								_cgi;
+		bool								_autoindex;
+		bool								_sendfile;
+
+		size_t								_requestInFullSize;
+		size_t								_requestInHeadersSize;
+		std::map<std::string, std::string>	_requestInHeaders;
+
+		std::string							_requestInFile;
+		std::string							_requestInQuery;
+
+		size_t								_requestInContentLength;
+
+		std::string							_requestInFileRealPath;
 
 		requestFnptr		getRequestFnptr(const std::string &name);
 
