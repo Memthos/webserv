@@ -80,12 +80,11 @@ void	Server::Start()
 
 void	Server::Stop()
 {
-	std::map<int, CGI>::iterator cgiIt = _cgis.begin();
+	std::vector<CGI>::iterator	cgiIt = _cgis.begin();
 	while (cgiIt != _cgis.end())
 	{
-		const CGI		curCGI(cgiIt->second);
-		if (INVALID_PID == kill(curCGI.getPid(), SIGTERM))
-			ERROR("Failed to kill" << curCGI);
+		if (INVALID_PID == kill(cgiIt->getPid(), SIGTERM))
+			ERROR("Failed to kill" << *cgiIt);
 		++cgiIt;
 	}
 	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
@@ -200,20 +199,20 @@ uint16	Server::updateCGIs()
 	if (_cgis.empty())
 		return (0);
 
-	std::map<int, CGI>::iterator cgiIt = _cgis.begin();
+	std::vector<CGI>::iterator	cgiIt = _cgis.begin();
 	while (cgiIt != _cgis.end())
 	{
 		const time_t	curTime = time(NULL);
-		const CGI		curCGI(cgiIt->second);
 
-		if (curTime > curCGI.getStartTime() + curCGI.getTimeout())
+		std::cout << "checking timeout" << std::endl;
+		if (curTime > cgiIt->getStartTime() + cgiIt->getTimeout())
 		{
-			if (INVALID_PID == kill(curCGI.getPid(), SIGTERM))
-				ERROR("Failed to kill" << curCGI);
-			std::cout << "Server: " << curCGI << " timedout" << std::endl;
+			if (INVALID_PID == kill(cgiIt->getPid(), SIGTERM))
+				ERROR("Failed to kill" << *cgiIt);
+			std::cout << "Server: " << *cgiIt << " timedout" << std::endl;
 
-			std::map<int, CGI>::iterator nextIt = ++cgiIt;
-			_cgis.erase(--cgiIt);
+			std::vector<CGI>::iterator	nextIt = cgiIt + 1;
+			_cgis.erase(cgiIt);
 			cgiIt = nextIt;
 			++timedout;
 			continue;
@@ -301,7 +300,7 @@ const std::map<int, Client>	&Server::getClients() const
 	return (_clients);
 }
 
-const std::map<int, CGI>	&Server::getCGIs() const
+const std::vector<CGI>	&Server::getCGIs() const
 {
 	return (_cgis);
 }

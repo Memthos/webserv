@@ -22,7 +22,7 @@ class Server : public IDevice
 		t_config	_config;
 
 		std::map<int, Client>	_clients;
-		std::map<int, CGI>		_cgis;
+		std::vector<CGI>		_cgis;
 		std::vector<pollfd>		_pollfds;
 		ssize_t					_lastReceivedBytes;
 
@@ -49,7 +49,7 @@ class Server : public IDevice
 		ssize_t			getLastReceivedBytes() const;
 
 		const std::map<int, Client>	&getClients() const;
-		const std::map<int, CGI>	&getCGIs() const;
+		const std::vector<CGI>		&getCGIs() const;
 		const std::vector<pollfd>	&getPollfds() const;
 };
 
