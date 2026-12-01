@@ -4,10 +4,10 @@
 class Signal
 {
 	private:
-		int				_signal;
+		int	_signal;
 	public:
 		Signal();
-		Signal(int sig);
+		Signal(int sig, sighandler_t handler);
 		Signal(const Signal &other);
 		Signal	&operator=(const Signal &other);
 		~Signal();
