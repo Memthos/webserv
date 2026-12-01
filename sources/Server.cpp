@@ -322,8 +322,10 @@ pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 	ipfd.events = POLLOUT;
 	ipfd.fd = cgi.getOutputfd();
 	ipfd.events = POLLIN;
-	_pollfds.push_back(ipfd);
-	_pollfds.push_back(opfd);
+
+	std::vector<pollfd>::iterator pos = _pollfds.begin();
+	_pollfds.insert(pos, opfd);
+	_pollfds.insert(pos, ipfd);
 	return (cgi.getPid());
 }
 
