@@ -27,7 +27,7 @@ class Server : public IDevice
 		ssize_t					_lastReceivedBytes;
 
 		void		AcceptClient();
-		uint16		updateCGIs();
+		void		updateCGIs();
 		bool		FinishedReceiveHeader(const std::string &str);
 
 	public:

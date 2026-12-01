@@ -196,13 +196,12 @@ void	Server::AcceptClient()
 	return ;
 }
 
-uint16	Server::updateCGIs()
+void	Server::updateCGIs()
 {
-	uint16	timedout = 0;
 	size_t	index = 0;
 
 	if (_cgis.empty())
-		return (0);
+		return ;
 	while (index < _cgis.size())
 	{
 		if (_pollfds[index * 2 + 1].revents & POLLOUT)
@@ -224,12 +223,11 @@ uint16	Server::updateCGIs()
 			_cgis.erase(eraseCgiIt);
 			_pollfds.erase(erasePollfdIt);
 			_pollfds.erase(erasePollfdIt + 1);
-			++timedout;
 			continue;
 		}
 		++index;
 	}
-	return (timedout);
+	return ;
 }
 
 bool	Server::FinishedReceiveHeader(const std::string &str)
