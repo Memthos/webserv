@@ -53,8 +53,8 @@ CGI::CGI(const CGI &other)
 	if (this != &other)
 	{
 		_pid = other.getPid();
-		_inputfd = other._inputfd;
-		_outputfd = other._outputfd;
+		_inputfd = dup(other._inputfd);
+		_outputfd = dup(other._outputfd);
 		_input_available = other._input_available;
 		_output_available = other._output_available;
 		_server = other._server;
@@ -69,8 +69,8 @@ CGI	&CGI::operator=(const CGI &other)
 	if (this != &other)
 	{
 		_pid = other.getPid();
-		_inputfd = other._inputfd;
-		_outputfd = other._outputfd;
+		_inputfd = dup(other._inputfd);
+		_outputfd = dup(other._outputfd);
 		_input_available = other._input_available;
 		_output_available = other._output_available;
 		_server = other._server;
