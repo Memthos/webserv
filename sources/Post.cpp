@@ -12,17 +12,6 @@
 #include "Parser.hpp"
 #include "Request.hpp"
 #include "Server.hpp"
-#include "utils.hpp"
-
-static std::vector<char *>	VecToTab(const std::vector<std::string> &vec)
-{
-	std::vector<char *>	tab;
-
-	for (size_t i = 0; i < vec.size(); i++)
-		tab.push_back(const_cast<char *>(vec.at(i).c_str()));
-
-	return (tab);
-}
 
 static bool	CheckMultipartExec(const std::string &path, std::string &contType, const t_location &loc)
 {
@@ -188,93 +177,34 @@ static std::vector<std::string>	ExecMultipart(const std::string &boundary, const
 	return (files);
 }
 
-std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const std::string &reqType)
+void	Request::RequestPOST()
 {
-	if (-1 == access(_reqData.fullFilepath.c_str(), X_OK))
-		throw 403;
-
-	std::vector<std::string>	cgiEnvpVec;
-	cgiEnvpVec.push_back("REQUEST_METHOD=" + reqType);
-	cgiEnvpVec.push_back("QUERY_STRING=" + _reqData.query);
-	cgiEnvpVec.push_back("SCRIPT_NAME=" + _reqData.wantedFile);
-	cgiEnvpVec.push_back("SCRIPT_FILENAME=" + _reqData.fullFilepath);
-	std::string	requestUri = _reqData.wantedFile;
-	if (false == _reqData.query.empty())
-		requestUri.append("?" + _reqData.query);
-	cgiEnvpVec.push_back("REQUEST_URI=" +requestUri);
-	cgiEnvpVec.push_back("SERVER_NAME=" + iptos(getServer().getConfig().host.GetValue()));
-	cgiEnvpVec.push_back("SERVER_PORT=" + to_string(getServer().getConfig().listen.GetValue()));
-	cgiEnvpVec.push_back("SERVER_PROTOCOL=HTTP/1.1");
-	cgiEnvpVec.push_back("SERVER_SOFTWARE=webserv/1.0");
-	cgiEnvpVec.push_back("GATEWAY_INTERFACE=CGI/1.1");
-	cgiEnvpVec.push_back("REMOTE_ADDR=" + iptos(getClient().getAddress()));
-
-	cgiEnvpVec.push_back("CONTENT_LENGTH=" +  (_reqData.transferEncoding.GetValue() ? to_string(reqInBody.length()) : _reqData.contentLength.GetValue()));
-	cgiEnvpVec.push_back("CONTENT_TYPE=" + _reqData.contType.GetValue());
-
-	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
-
-	for (size_t i = 0; i < _reqData.headers.size(); ++i)
-		cgiEnvpVec.push_back(_reqData.headers[i]);
-
-
-	std::vector<std::string>	cgiArgsVec;
-	cgiArgsVec.push_back(GetValidLocation().cgi_pass.GetValue());
-	cgiArgsVec.push_back(_reqData.fullFilepath);
-
-	std::vector<char *>	cgiArgsTab = VecToTab(cgiArgsVec);
-	cgiArgsTab.push_back(NULL);
-
-	std::vector<char *>	cgiEnvpTab = VecToTab(cgiEnvpVec);
-	cgiEnvpTab.push_back(NULL);
-
-	server->addCGI(60, cgiArgsTab.data(), cgiEnvpTab.data());
-	// cgi.sendData(reqInBody);
-
-	std::string	reqAnswerBody("");
-	// cgi.receiveData(reqAnswerBody);
-	return (reqAnswerBody);
-}
-
-void	Request::Post(Client *client, Server *server)
-{
-	std::string	reqAnswerBody;
-	std::string	reqInBody;
-
-	if (true == _reqData.execCGI)
+	if (true == _cgi)
 	{
-		reqInBody = ReadLeftData();
-		reqAnswerBody = ExecCGI(server, reqInBody, "POST");
-		if (true == reqAnswerBody.empty())
-			_reqData.answerCode = 502;
+		_requestInBody = GetRequestBody();
+		CreateCGI(_server);
 	}
-	else if (CheckMultipartExec(_reqData.fullFilepath, _reqData.contType.GetValue(), GetValidLocation()))
+	else if (CheckMultipartExec(_requestInFileRealPath, _reqData.contType.GetValue(), GetValidLocation()))
 	{
 		std::string	boundary = GetBoundaryName(_reqData.contType.GetValue());
 		if (false == boundary.empty())
 		{
-			reqInBody = ReadLeftData();
+			_requestInBody = GetRequestBody();
 			const std::string	&root = GetValidLocation().root.GetIsSet() ? GetValidLocation().root.GetValue() : server->getConfig().root.GetValue();
-			std::vector<std::string>	files = ExecMultipart(boundary, reqInBody, _reqData.fullFilepath, root.length());
+			std::vector<std::string>	files = ExecMultipart(boundary, _requestInBody, _requestInFileRealPath, root.length());
 
 			if (files.size() == 1)
-				_reqData.fullFilepath = files[0];
+				_requestInFileRealPath = files[0];
 			else
 			{
 				for (size_t i = 0; i < files.size(); ++i)
-					reqAnswerBody += files[i] = '\n';
+					_requestOutBody += files[i] = '\n';
 			}
-			_reqData.answerCode = 201;
+			_requestAnswerCode = 201;
 		}
 		else
 			throw 400;
 	}
 	else
 		throw 403;
-
-	_reqData.contType.SetValue("text/plain");
-	ParseAnswerBody(reqAnswerBody, _reqData);
-	std::string	dataToSend = BuildRequest(reqAnswerBody, _reqData.contType.GetValue(), _reqData.answerCode);
-
-	server->Send(*client, dataToSend);
 }

@@ -66,7 +66,7 @@ void	Request::GetRequestHeaders()
 			throw 431;
 		}
 
-		_data.erase(0, _data.find('\n'));
+		_pendingData.erase(0, _pendingData.find('\n'));
 
 		if (curLine == "\r")
 			break ;
@@ -309,12 +309,12 @@ void	Request::CheckAbilityToReadRequestBody()
 	}
 }
 
-bool	Request::IsBodyTooLarge()
+bool	Request::IsBodyTooLarge(const size_t size)
 {
 	if (true == GetValidLocation().client_max_body_size.GetIsSet())
-		return (GetValidLocation().client_max_body_size.GetValue() < _requestInContentLength);
+		return (GetValidLocation().client_max_body_size.GetValue() < size);
 
-	return (getServer().getConfig().client_max_body_size.GetValue() < _requestInContentLength);
+	return (getServer().getConfig().client_max_body_size.GetValue() < size);
 }
 
 static bool	CheckHiddenFile(const std::string &str)
@@ -430,6 +430,29 @@ void	Request::GetRequestInFileRealPath()
 		throw 403;
 }
 
+static void	CheckCleanRealPath(std::string &path)
+{
+	while (path.find("//") != std::string::npos)
+		path.erase(path.find("//", 1));
+
+	std::vector<std::string>	splittedPath = split(path, '/');
+	std::vector<std::string>	curPath;
+
+	for (size_t i = 0; i < splittedPath.size(); ++i)
+	{
+		if (true == splittedPath[i].empty() || 0 == splittedPath[i].compare("."))
+			continue ;
+		else if (0 == splittedPath[i].compare(".."))
+		{
+			if (true == curPath.empty())
+				throw 403;
+			curPath.pop_back();
+		}
+		else
+			curPath.push_back(splittedPath[i]);
+	}
+}
+
 void	Request::ParseRequest()
 {
 	GetRequestHeaders();
@@ -448,7 +471,7 @@ void	Request::ParseRequest()
 
 	CheckAbilityToReadRequestBody();
 
-	if (true == IsBodyTooLarge())
+	if (true == IsBodyTooLarge(_requestInContentLength))
 	{
 		_closeConnection = true;
 		throw 413;
@@ -458,5 +481,5 @@ void	Request::ParseRequest()
 		throw 404;
 
 	GetRequestInFileRealPath();
-	CheckCleanRealPath();
+	CheckCleanRealPath(_requestInFileRealPath);
 }

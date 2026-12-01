@@ -7,233 +7,52 @@
 #include "Server.hpp"
 #include "utils.hpp"
 
-void	Request::CheckRealPath(const std::string &str)
-{
-	std::vector<std::string>	spllitedPath = split(str, '/');
-	std::vector<std::string>	curPath;
+// static bool	FinishedReceiveTrailers(const std::string &str, t_reqData &reqData)
+// {
+// 	std::stringstream	ss(str);
+// 	std::string			curLine;
 
-	for (size_t i = 0; i < spllitedPath.size(); ++i)
-	{
-		if (true == spllitedPath.at(i).empty() || spllitedPath.at(i) == ".")
-			continue ;
-		else if (spllitedPath.at(i) == "..")
-		{
-			if (true == curPath.empty())
-				throw 403;
-			curPath.pop_back();
-		}
-		else
-			curPath.push_back(spllitedPath.at(i));
-	}
-}
+// 	while (std::getline(ss, curLine))
+// 	{
+// 		if (curLine.find('\r') == std::string::npos || curLine.find(':') == 0)
+// 		{
+// 			reqData.closeConnection = true;
+// 			throw 400;
+// 		}
+// 		if (curLine == "\r")
+// 			return (true);
+// 	}
+// 	return (false);
+// }
 
-size_t	Request::GetTransferEncodingBodySize()
-{
-	size_t	size = 0;
-	time_t	timeout = time(NULL) + 3;
-	uint32	maxSize = GetValidLocation().client_max_body_size.GetIsSet() ? GetValidLocation().client_max_body_size.GetValue() : getServer().getConfig().client_max_body_size.GetValue();
+// void	Request::RemoveTransferEncodingTrailers()
+// {
+// 	time_t	timeout = time(NULL) + 3;
 
-	while (getData().find('\n') == std::string::npos)
-	{
-		if (time(NULL) > timeout)
-		{
-			_reqData.closeConnection = true;
-			throw 408;
-		}
-		_server->Receive(getClient());
-		_data.append(getClient().getData());
-		getClient().clearData();
-	}
+// 	while (false == FinishedReceiveTrailers(getData(), _reqData))
+// 	{
+// 		if (time(NULL) > timeout)
+// 		{
+// 			_reqData.closeConnection = true;
+// 			throw 408;
+// 		}
+// 		_server->Receive(getClient());
+// 		_data.append(getClient().getData());
+// 		getClient().clearData();
+// 	}
 
-	std::string	hexaLine = getData().substr(0, getData().find('\n'));
-	_data.erase(0, getData().find('\n') + 1);
+// 	std::stringstream	ss(getData());
+// 	std::string			curLine;
 
-	if (hexaLine.find_first_of("0123456789ABCDEFabcdef") != 0)
-	{
-		_reqData.closeConnection = true;
-		throw 400;
-	}
+// 	while (std::getline(ss, curLine))
+// 	{
+// 		if (0 == curLine.compare("\r"))
+// 			break ;
 
-	size_t	digit = 1;
-	for (size_t i = 0; i < hexaLine.length(); ++i)
-	{
-		if (hexaLine[i] >= '0' && hexaLine[i] <= '9')
-			digit = (hexaLine[i] - '0');
-		else if (hexaLine[i] >= 'A' && hexaLine[i] <= 'F')
-			digit = (hexaLine[i] - 'A' + 10);
-		else if (hexaLine[i] >= 'a' && hexaLine[i] <= 'f')
-			digit = (hexaLine[i] - 'a' + 10);
-		else if (hexaLine[i] == ';' || hexaLine[i] == '\r')
-			break ;
-		else
-			throw 400;
-
-		size = size * 16 + digit;
-
-		if (maxSize < size)
-		{
-			_reqData.closeConnection = true;
-			throw 413;
-		}
-	}
-	return (size);
-}
-
-static bool	FinishedReceiveTrailers(const std::string &str, t_reqData &reqData)
-{
-	std::stringstream	ss(str);
-	std::string			curLine;
-
-	while (std::getline(ss, curLine))
-	{
-		if (curLine.find('\r') == std::string::npos || curLine.find(':') == 0)
-		{
-			reqData.closeConnection = true;
-			throw 400;
-		}
-		if (curLine == "\r")
-			return (true);
-	}
-	return (false);
-}
-
-void	Request::RemoveTransferEncodingTrailers()
-{
-	time_t	timeout = time(NULL) + 3;
-
-	while (false == FinishedReceiveTrailers(getData(), _reqData))
-	{
-		if (time(NULL) > timeout)
-		{
-			_reqData.closeConnection = true;
-			throw 408;
-		}
-		_server->Receive(getClient());
-		_data.append(getClient().getData());
-		getClient().clearData();
-	}
-
-	std::stringstream	ss(getData());
-	std::string			curLine;
-
-	while (std::getline(ss, curLine))
-	{
-		if (0 == curLine.compare("\r"))
-			break ;
-
-		if (curLine.find(':') != std::string::npos)
-			_data.erase(getData().find(curLine), curLine.length() + 1);
-	}
-}
-
-void	Request::CheckCRLF()
-{
-	RemoveTransferEncodingTrailers();
-	ReadNBytes(2);
-	if (0 != getData().compare(0, 2, "\r\n"))
-	{
-		_reqData.closeConnection = true;
-		throw 400;
-	}
-
-	_data.erase(0, getData().find('\n') + 1);
-}
-
-std::string	Request::ReadTransferEncodingBodies()
-{
-	uint32	maxSize = GetValidLocation().client_max_body_size.GetIsSet() ? GetValidLocation().client_max_body_size.GetValue() : getServer().getConfig().client_max_body_size.GetValue();
-	size_t		totalBodiesSize = 0;
-	size_t		curBodySize = 0;
-	std::string	data;
-
-	while (true)
-	{
-		curBodySize = GetTransferEncodingBodySize();
-		if (curBodySize == 0)
-		{
-			CheckCRLF();
-			break ;
-		}
-
-		totalBodiesSize += curBodySize;
-
-		if (maxSize < totalBodiesSize)
-		{
-			_reqData.closeConnection = true;
-			throw 413;
-		}
-
-		ReadNBytes(curBodySize);
-
-		data.append(getData().substr(0, curBodySize));
-		_data.erase(0, curBodySize);
-
-		CheckCRLF();
-	}
-
-	if (false == getData().empty())
-		getClient().addData(getData());
-	return (data);
-}
-
-void	Request::ReadNBytes(const size_t wantedBodyBytes)
-{
-	time_t		timeout = time(NULL) + 3;
-
-	while (getData().length() < wantedBodyBytes)
-	{
-		if (time(NULL) > timeout)
-		{
-			_reqData.closeConnection = true;
-			throw 408;
-		}
-		_server->Receive(getClient());
-		_data.append(getClient().getData());
-		getClient().clearData();
-	}
-}
-
-std::string	Request::ReadLeftData()
-{
-	size_t		bodySize = 0;
-	std::string	data;
-
-	if (true == _reqData.expect.GetIsSet())
-	{
-		std::stringstream	ss(_reqData.expect.GetValue());
-		int					code;
-
-		ss >> code;
-		SendSpecialRequest(code);
-	}
-
-	if (true == _reqData.transferEncoding.GetValue())
-	{
-		data = ReadTransferEncodingBodies();
-		return (data);
-	}
-
-	std::stringstream	ss(_reqData.contentLength.GetValue());
-	ss >> bodySize;
-
-	if (_reqData._reqSize - _reqData._reqHeaderSize == bodySize)
-		return (getData());
-
-	else if (_reqData._reqSize - _reqData._reqHeaderSize > bodySize)
-	{
-		data = getData().substr(0, bodySize);
-
-		getClient().addData(getData().substr(bodySize));
-		return (data);
-	}
-
-	ReadNBytes(bodySize);
-	data = getData().substr(0, bodySize);
-
-	if (getData().length() > bodySize)
-		getClient().addData(getData().substr(bodySize + 1));
-	return (data);
-}
+// 		if (curLine.find(':') != std::string::npos)
+// 			_data.erase(getData().find(curLine), curLine.length() + 1);
+// 	}
+// }
 
 void	Request::ParseAnswerBody(std::string &data, t_reqData &reqData)
 {
@@ -293,7 +112,7 @@ std::string Request::GetReqAnswerContentType(const std::string &filepath)
 		std::pair<std::string, std::string>("woff2", "text/woff2"),
 		std::pair<std::string, std::string>("html", "text/html")};
 
-	if (_reqData.autoindex)
+	if (_autoindex)
 		return ("text/html");
 	else if (filepath.find('.') == std::string::npos)
 		return ("text/plain");
