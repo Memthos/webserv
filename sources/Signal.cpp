@@ -4,6 +4,7 @@
 
 #include "Signal.hpp"
 #include "Manager.hpp"
+#include "Exception.hpp"
 
 Signal::Signal()
 {
@@ -15,7 +16,7 @@ Signal::Signal(int sig, sighandler_t handler)
 {
 	_signal = sig;
 	if (SIG_ERR == signal(_signal, handler))
-		std::cerr << "Signal: failed to set signal " << _signal << ": " << strerror(errno) << std::endl;
+		throw Exception("signal error");
 	return ;
 }
 
