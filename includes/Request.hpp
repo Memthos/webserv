@@ -13,23 +13,26 @@ typedef struct s_reqData
 {
 	s_reqData();
 
-	size_t				_reqSize;
-	size_t				_reqHeaderSize;
+	size_t						_reqSize;
+	size_t						_reqHeaderSize;
 
-	std::string			wantedFile;
-	std::string			query;
+	std::string					wantedFile;
+	std::string					query;
 
-	Field<std::string>	contType;
-	Field<std::string>	contentLength;
-	Field<bool>			transferEncoding;
-	Field<bool>			closeConnection;
-	Field<std::string>	expect;
+	Field<std::string>			contType;
+	Field<std::string>			contentLength;
+	Field<bool>					transferEncoding;
+	Field<bool>					closeConnection;
+	Field<std::string>			expect;
 
-	std::string			fullFilepath;
-	int					answerCode;
+	std::string					fullFilepath;
+	int							answerCode;
 
-	bool				execCGI;
-	bool				autoindex;
+	bool						execCGI;
+	bool						autoindex;
+
+	std::vector<std::string>	headers;
+	std::vector<std::string>	answerHeaders;
 }	t_reqData;
 
 typedef void (Request::*requestFnptr)(Client*, Server*);
@@ -69,6 +72,8 @@ class	Request
 		std::string			ReadTransferEncodingBodies();
 		size_t				GetTransferEncodingBodySize();
 		void				CheckCRLF();
+		bool				FormateLine(std::stringstream &ss, std::string &line, t_reqData &reqData, std::string &data, const int code);
+		void				ParseAnswerBody(std::string &data, t_reqData &reqData);
 		std::string			GenerateAutoindexPage();
 		void				Redirection(Client *client, Server *server);
 

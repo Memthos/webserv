@@ -115,13 +115,19 @@ void	Request::Get(Client *client, Server *server)
 		throw 403;
 
 	if (_reqData.execCGI)
+	{
 		reqAnswerBody = ExecCGI(server, "", "GET");
+		if (true == reqAnswerBody.empty())
+			_reqData.answerCode = 502;
+	}
 	else if (_reqData.autoindex)
 		reqAnswerBody = GenerateAutoindexPage();
 	else
 		reqAnswerBody = GetFileData(_reqData.fullFilepath);
 
-	std::string	dataToSend = BuildRequest(reqAnswerBody, GetReqAnswerContentType(_reqData.fullFilepath), _reqData.answerCode);
+	_reqData.contType.SetValue(GetReqAnswerContentType(_reqData.fullFilepath));
+	ParseAnswerBody(reqAnswerBody, _reqData);
+	std::string	dataToSend = BuildRequest(reqAnswerBody, _reqData.contType.GetValue(), _reqData.answerCode);
 
 	server->Send(*client, dataToSend);
 }
