@@ -309,10 +309,22 @@ const std::vector<CGI>	&Server::getCGIs() const
 	return (_cgis);
 }
 
-void	Server::addCGI(const CGI &cgi)
+pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 {
-	_cgis.push_back(cgi);
-	return ;
+	pollfd	ipfd;
+	pollfd	opfd;
+
+	_cgis.push_back(CGI(*this, timeout));
+	CGI	&cgi = _cgis.back();
+	cgi.exec(cgiArgs, cgiEnvp);
+
+	ipfd.fd = cgi.getInputfd();
+	ipfd.events = POLLOUT;
+	ipfd.fd = cgi.getOutputfd();
+	ipfd.events = POLLIN;
+	_pollfds.push_back(ipfd);
+	_pollfds.push_back(opfd);
+	return (cgi.getPid());
 }
 
 const std::vector<pollfd>	&Server::getPollfds() const

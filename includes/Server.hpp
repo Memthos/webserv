@@ -40,6 +40,7 @@ class Server : public IDevice
 		void	Stop();
 		void	Send(const Client &client, const std::string &data) const;
 		void	Receive(Client &client);
+		pid_t	addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp);
 
 		uint32			getAddress() const;
 		uint16			getPort() const;
@@ -50,7 +51,6 @@ class Server : public IDevice
 
 		const std::map<int, Client>	&getClients() const;
 		const std::vector<CGI>		&getCGIs() const;
-		void						addCGI(const CGI &cgi);
 		const std::vector<pollfd>	&getPollfds() const;
 };
 
