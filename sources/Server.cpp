@@ -57,10 +57,10 @@ void	Server::Start()
 	if (INVALID_SOCKET != _socket)
 		throw Exception("socket is already set");
 
-	Signal	sigInt(SIGINT);
-	Signal	sigQuit(SIGQUIT);
-	Signal	sigTerm(SIGTERM);
-	Signal	sigPipe(SIGPIPE);
+	Signal	sigInt(SIGINT, Signal::sigHandler);
+	Signal	sigQuit(SIGQUIT, Signal::sigHandler);
+	Signal	sigTerm(SIGTERM, Signal::sigHandler);
+	Signal	sigPipe(SIGPIPE, Signal::sigHandler);
 
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
