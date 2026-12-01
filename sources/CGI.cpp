@@ -119,14 +119,14 @@ time_t			CGI::getTimeout() const
 	return (_timeout);
 }
 
-void	CGI::sendData(const std::string &data)
+bool	CGI::sendData(const std::string &data)
 {
 	size_t	total = 0;
 
-	if (INVALID_PID == _pid || INVALID_FD == _inputfd)
-		return ;
+	if (INVALID_PID == _pid || INVALID_FD == _inputfd || !_input_available)
+		return (false);
 	if (data.empty())
-		return ;
+		return (true);
 	while (total < data.length())
 	{
 		std::string	data_to_send = data.substr(total);
@@ -138,16 +138,16 @@ void	CGI::sendData(const std::string &data)
 			break;
 		total += sent;
 	}
-	return ;
+	return (true);
 }
 
-std::string CGI::receiveData()
+bool	CGI::receiveData(std::string &data)
 {
 	std::string	buffer(BUFFER_SIZE, '\0');
-	std::string	data;
 
-	if (INVALID_PID == _pid || INVALID_FD == _outputfd)
-		return ("");
+	if (INVALID_PID == _pid || INVALID_FD == _outputfd || !_output_available)
+		return (false);
+	data.clear();
 	while (true)
 	{
 		int nread = read(_outputfd, (void *)buffer.c_str(), BUFFER_SIZE);
@@ -159,7 +159,7 @@ std::string CGI::receiveData()
 		if (nread < BUFFER_SIZE)
 			break;
 	}
-	return (data);
+	return (true);
 }
 
 void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
