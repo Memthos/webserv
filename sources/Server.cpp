@@ -199,28 +199,35 @@ void	Server::AcceptClient()
 uint16	Server::updateCGIs()
 {
 	uint16	timedout = 0;
+	size_t	index = 0;
 
 	if (_cgis.empty())
 		return (0);
-
-	std::vector<CGI>::iterator	cgiIt = _cgis.begin();
-	while (cgiIt != _cgis.end())
+	while (index < _cgis.size())
 	{
-		const time_t	curTime = time(NULL);
-
-		if (curTime > cgiIt->getStartTime() + cgiIt->getTimeout())
+		if (_pollfds[index * 2 + 1].revents & POLLOUT)
+			_cgis[index].setInputAvailability(true);
+		else
+			_cgis[index].setInputAvailability(false);
+		if (_pollfds[index * 2 + 2].revents & POLLIN)
+			_cgis[index].setOutputAvailability(true);
+		else
+			_cgis[index].setOutputAvailability(false);
+		if (time(NULL) > _cgis[index].getStartTime() + _cgis[index].getTimeout())
 		{
-			if (INVALID_PID == kill(cgiIt->getPid(), SIGTERM))
-				ERROR("Failed to kill" << *cgiIt);
-			std::cout << "Server: " << *cgiIt << " timedout" << std::endl;
+			if (INVALID_PID == kill(_cgis[index].getPid(), SIGTERM))
+				ERROR("Failed to kill" << _cgis[index]);
+			std::cout << "Server: " << _cgis[index] << " timedout" << std::endl;
 
-			std::vector<CGI>::iterator	nextIt = cgiIt + 1;
-			_cgis.erase(cgiIt);
-			cgiIt = nextIt;
+			std::vector<CGI>::iterator		eraseCgiIt = _cgis.begin() + index;
+			std::vector<pollfd>::iterator	erasePollfdIt = _pollfds.begin() + index * 2 + 1;
+			_cgis.erase(eraseCgiIt);
+			_pollfds.erase(erasePollfdIt);
+			_pollfds.erase(erasePollfdIt + 1);
 			++timedout;
 			continue;
 		}
-		++cgiIt;
+		++index;
 	}
 	return (timedout);
 }
