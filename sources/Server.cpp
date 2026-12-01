@@ -157,7 +157,12 @@ void	Server::update()
 			clientRequest.exec();
 		}
 		if (time(NULL) > curClient.getStartTime() + curClient.getTimeout())
+		{
+			Request	req(curClient, *this);
+			req.SetCloseConnection(true);
+			req.SendSpecialRequest(408);
 			curClient.setStatus(CLIENT_DISCONNECTED);
+		}
 		if (CLIENT_DISCONNECTED == curClient.getStatus())
 		{
 			// std::cout << "Server: " << curClient << " disconnected" << std::endl;

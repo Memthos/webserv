@@ -14,7 +14,7 @@ CGI::CGI()
 	_inputfd = -1;
 	_server = NULL;
 	_startTime = time(NULL);
-	_timeout = 60;
+	_timeout = 20;
 	return ;
 }
 
@@ -26,7 +26,7 @@ CGI::CGI(time_t timeout)
 	_startTime = time(NULL);
 	_timeout = timeout;
 	if (_timeout < 0)
-		_timeout = 60;
+		_timeout = 20;
 	return ;
 }
 
@@ -38,7 +38,7 @@ CGI::CGI(Server &serv, time_t timeout)
 	_startTime = time(NULL);
 	_timeout = timeout;
 	if (_timeout < 0)
-		_timeout = 60;
+		_timeout = 20;
 	return ;
 }
 

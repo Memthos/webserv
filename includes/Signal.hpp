@@ -1,6 +1,8 @@
 #ifndef SIGNAL_HPP
 # define SIGNAL_HPP
 
+# include <signal.h>
+
 class Signal
 {
 	private:

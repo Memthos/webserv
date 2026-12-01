@@ -73,7 +73,6 @@ class	Request
 		void				Redirection(Client *client, Server *server);
 
 		std::string			BuildRequest(const std::string &body, const std::string &contentType, const int retCode);
-		void				SendSpecialRequest(const int code);
 		void				AddAdditionalHeaderFlags(std::string &header, const int code, const std::string &body);
 		std::string			ExecCGI(Server *server, const std::string &reqInBody, const std::string &reqType);
 
@@ -88,11 +87,14 @@ class	Request
 		const std::string	&getType() const;
 		const requestFnptr	&getRequestFn() const;
 		const t_location	&GetValidLocation() const;
+		void				SetCloseConnection(const bool value);
 		void				clearData();
 
 		void	exec();
 
 		void	ParseRequestHeader(const std::string &data, const Server &server);
+
+		void	SendSpecialRequest(const int code);
 
 		void	Get(Client *client, Server *server);
 		void	Post(Client *client, Server *server);
