@@ -12,6 +12,8 @@ CGI::CGI()
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
+	_input_available = false;
+	_output_available = false;
 	_server = NULL;
 	_startTime = time(NULL);
 	_timeout = 20;
@@ -22,6 +24,8 @@ CGI::CGI(time_t timeout)
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
+	_input_available = false;
+	_output_available = false;
 	_server = NULL;
 	_startTime = time(NULL);
 	_timeout = timeout;
@@ -34,6 +38,8 @@ CGI::CGI(Server &serv, time_t timeout)
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
+	_input_available = false;
+	_output_available = false;
 	_server = &serv;
 	_startTime = time(NULL);
 	_timeout = timeout;
@@ -49,6 +55,8 @@ CGI::CGI(const CGI &other)
 		_pid = other.getPid();
 		_inputfd = other._inputfd;
 		_outputfd = other._outputfd;
+		_input_available = other._input_available;
+		_output_available = other._output_available;
 		_server = other._server;
 		_startTime = other.getStartTime();
 		_timeout = other._timeout;
@@ -63,6 +71,8 @@ CGI	&CGI::operator=(const CGI &other)
 		_pid = other.getPid();
 		_inputfd = other._inputfd;
 		_outputfd = other._outputfd;
+		_input_available = other._input_available;
+		_output_available = other._output_available;
 		_server = other._server;
 		_startTime = other._startTime;
 		_timeout = other._timeout;
