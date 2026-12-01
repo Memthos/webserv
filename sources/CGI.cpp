@@ -5,6 +5,8 @@
 #include "CGI.hpp"
 #include "Server.hpp"
 #include "Exception.hpp"
+#include "Signal.hpp"
+#include <csignal>
 
 CGI::CGI()
 {
@@ -181,6 +183,10 @@ void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
 	}
 	if (0 == pid)
 	{
+		Signal(SIGINT, SIG_DFL);
+		Signal(SIGQUIT, SIG_DFL);
+		Signal(SIGTERM, SIG_DFL);
+
 		if (-1 == dup2(input_pipe[0], STDIN_FILENO))
 		{
 			close(input_pipe[0]);
