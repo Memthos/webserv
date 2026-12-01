@@ -305,6 +305,12 @@ const std::vector<CGI>	&Server::getCGIs() const
 	return (_cgis);
 }
 
+void	Server::addCGI(const CGI &cgi)
+{
+	_cgis.push_back(cgi);
+	return ;
+}
+
 const std::vector<pollfd>	&Server::getPollfds() const
 {
 	return (_pollfds);

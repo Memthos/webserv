@@ -50,6 +50,7 @@ class Server : public IDevice
 
 		const std::map<int, Client>	&getClients() const;
 		const std::vector<CGI>		&getCGIs() const;
+		void						addCGI(const CGI &cgi);
 		const std::vector<pollfd>	&getPollfds() const;
 };
 
