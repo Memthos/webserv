@@ -228,13 +228,11 @@ std::string	Request::ExecCGI(Server *server, const std::string &reqInBody, const
 	std::vector<char *>	cgiEnvpTab = VecToTab(cgiEnvpVec);
 	cgiEnvpTab.push_back(NULL);
 
-	CGI	cgi(*server, 60);
-	cgi.exec(cgiArgsTab.data(), cgiEnvpTab.data());
-	cgi.sendData(reqInBody);
-	server->addCGI(cgi);
+	server->addCGI(60, cgiArgsTab.data(), cgiEnvpTab.data());
+	// cgi.sendData(reqInBody);
 
-	std::string	reqAnswerBody;
-	cgi.receiveData(reqAnswerBody);
+	std::string	reqAnswerBody("");
+	// cgi.receiveData(reqAnswerBody);
 	return (reqAnswerBody);
 }
 
