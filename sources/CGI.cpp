@@ -70,16 +70,26 @@ CGI	&CGI::operator=(const CGI &other)
 
 CGI::~CGI()
 {
-	close(_inputfd);
-	close(_outputfd);
-	_inputfd = -1;
-	_outputfd = -1;
+	// close(_inputfd);
+	// close(_outputfd);
+	// _inputfd = -1;
+	// _outputfd = -1;
 	return ;
 }
 
 int	CGI::getPid() const
 {
 	return (_pid);
+}
+
+int	CGI::getInputfd() const
+{
+	return (_inputfd);
+}
+
+int	CGI::getOutputfd() const
+{
+	return (_outputfd);
 }
 
 const Server	&CGI::getServer() const
@@ -207,6 +217,6 @@ void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
 
 std::ostream	&operator<<(std::ostream &os, const CGI &cgi)
 {
-	os << "CGI: { pid: " << cgi.getPid() << "}";
+	os << "CGI: { pid: " << cgi.getPid() << ", input fd: " << cgi.getInputfd() << ", output fd: " << cgi.getOutputfd() << "}";
 	return (os);
 }

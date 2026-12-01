@@ -24,6 +24,8 @@ class	CGI
 		~CGI();
 
 		int				getPid() const;
+		int				getInputfd() const;
+		int				getOutputfd() const;
 		const Server	&getServer() const;
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
