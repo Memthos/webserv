@@ -11,10 +11,10 @@ Signal::Signal()
 	return ;
 }
 
-Signal::Signal(int sig)
+Signal::Signal(int sig, sighandler_t handler)
 {
 	_signal = sig;
-	if (SIG_ERR == signal(_signal, &sigHandler))
+	if (SIG_ERR == signal(_signal, handler))
 		std::cerr << "Signal: failed to set signal " << _signal << ": " << strerror(errno) << std::endl;
 	return ;
 }
