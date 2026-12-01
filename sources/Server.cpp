@@ -156,7 +156,7 @@ void	Server::update()
 			curClient.resetStartTime();
 			clientRequest.exec();
 		}
-		if (!(pollfdIt->revents & (POLLIN | POLLOUT | POLLERR)) && time(NULL) > curClient.getStartTime() + curClient.getTimeout())
+		if (time(NULL) > curClient.getStartTime() + curClient.getTimeout())
 			curClient.setStatus(CLIENT_DISCONNECTED);
 		if (CLIENT_DISCONNECTED == curClient.getStatus())
 		{
