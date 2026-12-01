@@ -8,6 +8,7 @@
 
 class	Request;
 class	Server;
+class	Client;
 
 typedef struct s_reqData
 {
