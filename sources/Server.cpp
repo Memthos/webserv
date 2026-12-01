@@ -1,5 +1,6 @@
 #include <signal.h>
 #include <sstream>
+#include <algorithm>
 
 #include "Server.hpp"
 #include "Parser.hpp"
@@ -131,6 +132,20 @@ void	Server::update()
 
 		Client	&curClient(clientIt->second);
 
+		if (curClient.getRequest().execCGI)
+		{
+			size_t		index;
+			std::string	cgi_data;
+			for (index = 0; index < _cgis.size(); ++index)
+				if (_cgis[index].getPid() == curClient.getRequest().cgiPid)
+					break;
+			if (index < _cgis.size())
+			{
+				CGI	&cgi = _cgis[index];
+				cgi.sendData(curClient.getRequest().reqInBody);
+				cgi.receiveData(cgi_data);
+			}
+		}
 		if (pollfdIt->revents & POLLERR)
 		{
 			socklen_t	err;
