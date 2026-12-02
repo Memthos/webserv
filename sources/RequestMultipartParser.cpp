@@ -73,6 +73,7 @@ std::string	Request::ParseBoundaryHeader(std::string data)
 		RemoveBlankSpaces(data);
 	}
 
+	CheckCleanRealPath(filename);
 	return (filename);
 }
 

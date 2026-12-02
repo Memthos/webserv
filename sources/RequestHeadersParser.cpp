@@ -481,7 +481,7 @@ void	Request::GetRequestInFileRealPath()
 		throw 403;
 }
 
-static void	CheckCleanRealPath(std::string &path)
+void	Request::CheckCleanRealPath(std::string &path)
 {
 	while (path.find("//") != std::string::npos)
 		path.erase(path.find("//", 1));

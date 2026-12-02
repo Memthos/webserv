@@ -90,6 +90,7 @@ class	Request
 		bool								IsBodyTooLarge(const size_t size);
 		void								GetRequestInFileRealPath();
 		void								GetRequestInFileRealPathDirectoryParsing(const std::string dirPath);
+		void								CheckCleanRealPath(std::string &path);
 		bool								ShouldExecCGI(const std::string &path, const t_location &loc);
 
 		std::string							GetRequestBody();
