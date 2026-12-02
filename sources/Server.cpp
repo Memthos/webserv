@@ -330,7 +330,8 @@ const std::vector<CGI>	&Server::getCGIs() const
 
 pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 {
-	_cgis.push_back(CGI(*this, timeout));
+	CGI	tmp(*this, timeout);
+	_cgis.push_back(tmp);
 	CGI	&cgi = _cgis.back();
 	cgi.exec(cgiArgs, cgiEnvp);
 
