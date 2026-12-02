@@ -1,12 +1,12 @@
-#include <unistd.h>
-#include <cstring>
 #include <iostream>
-
+#include <cstring>
+#include <csignal>
+#include <wait.h>
+#include <unistd.h>
 #include "CGI.hpp"
 #include "Server.hpp"
 #include "Exception.hpp"
 #include "Signal.hpp"
-#include <csignal>
 
 CGI::CGI()
 {
@@ -242,6 +242,29 @@ void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
 	_outputfd = output_pipe[0];
 	close(input_pipe[0]);
 	close(output_pipe[1]);
+	return ;
+}
+
+void	CGI::checkProcess()
+{
+	int	exit_status;
+	int	status;
+
+	if (INVALID_PID == _pid)
+		return ;
+	status = waitpid(_pid, &exit_status, WNOHANG);
+	if (status < 0)
+	{
+		ERROR("failed to wait for process");
+		return ;
+	}
+	if (0 == status)
+		return ;
+	if (WIFEXITED(exit_status))
+		exit_status = WEXITSTATUS(exit_status);
+	else if (WIFSIGNALED(exit_status))
+		exit_status = WTERMSIG(exit_status) + 128;
+	_exit_status = exit_status;
 	return ;
 }
 
