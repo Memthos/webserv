@@ -382,10 +382,17 @@ bool	Request::CanExecMultipart()
 	if (0 != getType().compare("POST") || false == GetValidLocation().sendfile.GetValue())
 		return (false);
 
+
 	_boundary = GetHeaderValue(_requestInHeaders, "Content-Type");
-	if (true == _boundary.empty() || 0 != _boundary.compare(0, 29, "multipart/form-data;boundary="))
+	if (true == _boundary.empty() || 0 != _boundary.compare(0, 20, "multipart/form-data;"))
 		return (false);
-	_boundary.erase(0, 29);
+	_boundary.erase(0, 20);
+
+	RemoveBlankSpaces(_boundary);
+
+	if (true == _boundary.empty() || 0 != _boundary.compare(0, 9, "boundary=") || _boundary.length() < 10)
+		return (false);
+	_boundary.erase(0, 9);
 
 	if (_boundary[0] == '\"')
 	{
