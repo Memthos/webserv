@@ -98,7 +98,7 @@ static bool	IsRequestInFileValid(std::string &input, const std::string &host, co
 	if (true == input.empty())
 		return (false);
 
-	if(0 != input.compare(listen) || input[listen.length()] != '/')
+	if (0 != input.compare(listen) || input[listen.length()] != '/')
 		return (false);
 
 	input.erase(0, input.length());
@@ -402,7 +402,7 @@ void	Request::GetRequestInFileRealPathDirectoryParsing(const std::string dirPath
 {
 	if (dirPath[dirPath.length() - 1] != '/')
 	{
-		_requestInFileRealPath = dirPath + "/";
+		_requestInFileRealPath = _requestInFile + "/";
 		if (false == _requestInQuery.empty())
 			_requestInFileRealPath.append("?" + _requestInQuery);
 
