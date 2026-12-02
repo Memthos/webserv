@@ -1,13 +1,8 @@
-#include <cstring>
-#include <string>
-#include <unistd.h>
-#include <sys/stat.h>
-#include <time.h>
-
 #include "Request.hpp"
 #include "Client.hpp"
 #include "Server.hpp"
-#include "utils.hpp"
+
+Request::Request() {}
 
 Request::Request(Client &client, Server &server)
 {
@@ -16,19 +11,22 @@ Request::Request(Client &client, Server &server)
 	_server = &server;
 	_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
+	_requestOutContentType = "text/plain";
+	_closeConnection = false;
+	_chunkedRequest = false;
+	_expect = false;
+	_autoindex = false;
+	_cgi = false;
+	_requestCgiPid = -1;
+	_sendfile = false;
+	_requestInContentLength = 0;
+	_requestAnswerCode = 200;
 	return ;
 }
 
 Request::Request(const Request &other)
 {
-	if (this != &other)
-	{
-		_server = &other.getServer();
-		_client = &other.getClient();
-		_pendingData = other.getData();
-		_type = other.getType();
-		_requestFn = other.getRequestFn();
-	}
+	*this = other;
 	return ;
 }
 
@@ -41,6 +39,25 @@ Request &Request::operator=(const Request &other)
 		_pendingData = other.getData();
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
+		_requestInBody = other._requestInBody;
+		_requestOutBody = other._requestOutBody;
+		_requestOutContentType = other._requestOutContentType;
+		_closeConnection = other._closeConnection;
+		_chunkedRequest = other._chunkedRequest;
+		_expect = other._expect;
+		_autoindex = other._autoindex;
+		_cgi = other._cgi;
+		_requestCgiPid = other._requestCgiPid;
+		_sendfile = other._sendfile;
+		_boundary = other._boundary;
+		_requestInFullSize = other._requestInFullSize;
+		_requestInHeadersSize = other._requestInHeadersSize;
+		_requestInHeaders = other._requestInHeaders;
+		_requestInFile = other._requestInFile;
+		_requestInQuery = other._requestInQuery;
+		_requestInContentLength = other._requestInContentLength;
+		_requestInFileRealPath = other._requestInFileRealPath;
+		_requestAnswerCode = other._requestAnswerCode;
 	}
 	return (*this);
 }
@@ -65,6 +82,26 @@ const std::string	&Request::getData() const
 const std::string	&Request::getType() const
 {
 	return (_type);
+}
+
+bool	Request::GetCreatedCgi() const
+{
+	return (_cgi);
+}
+
+pid_t				Request::GetCgiPid() const
+{
+	return (_requestCgiPid);
+}
+
+const std::string	&Request::GetRequestInBody() const
+{
+	return (_requestInBody);
+}
+
+void	Request::SetRequestOutBody(const std::string &data)
+{
+	_requestOutBody = data;
 }
 
 const requestFnptr	&Request::getRequestFn() const
@@ -111,7 +148,8 @@ void	Request::exec()
 {
 	if (NULL == _requestFn)
 	{
-		SendSpecialRequest(501);
+		_closeConnection = true;
+		SendRequest(501);
 		getClient().setStatus((CLIENT_DISCONNECTED));
 		return ;
 	}
@@ -121,11 +159,14 @@ void	Request::exec()
 		(this->*_requestFn)();
 
 		if (false == _cgi)
-			SendRequest(_requestAnswerCode);
+		{
+			_requestOutContentType = GetFileType(_requestInFileRealPath);
+			SendRequest(_requestAnswerCode, _requestOutBody);
+		}
 	}
 	catch (const int code)
 	{
-		SendSpecialRequest(code);
+		SendRequest(code);
 		if (true == _expect)
 			_closeConnection = true;
 		if (false == _closeConnection)
@@ -142,40 +183,4 @@ void	Request::exec()
 	}
 	if (true == _closeConnection)
 		getClient().setStatus((CLIENT_DISCONNECTED));
-}
-
-static std::string	GetDate()
-{
-	std::string	date;
-
-	const std::string	days[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
-	const std::string	months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-
-	time_t	timestamp = time(NULL);
-	struct tm	time = *gmtime(&timestamp);
-
-	date.append(days[time.tm_wday - 1] + ", ");
-	date.append(time.tm_mday < 10 ? "0" + to_string(time.tm_mday) + " " : to_string(time.tm_mday) + " ");
-	date.append(months[time.tm_mon] + " ");
-	date.append(to_string(time.tm_year + 1900) + " ");
-	date.append(time.tm_hour < 10 ? "0" + to_string(time.tm_hour) + ":" : to_string(time.tm_hour) + ":");
-	date.append(time.tm_min < 10 ? "0" + to_string(time.tm_min) + ":" : to_string(time.tm_min) + ":");
-	date.append(time.tm_sec < 10 ? "0" + to_string(time.tm_sec) + " " : to_string(time.tm_sec) + " ");
-	date.append("GMT");
-
-	return (date);
-}
-
-std::string	Request::BuildRequest(const std::string &body, const std::string &contentType, const int retCode)
-{
-	std::string	header = "HTTP/1.1 " + to_string(retCode) + " \r\n";
-	header.append("Content-Type: " + contentType + "\r\n");
-	header.append("Content-Length: " + to_string(body.length()) + "\r\n");
-	header.append("Date: " + GetDate() + "\r\n");
-	AddAdditionalHeaderFlags(header, retCode, body);
-	header.append("\r\n");
-
-	header.append(body);
-
-	return (header);
 }

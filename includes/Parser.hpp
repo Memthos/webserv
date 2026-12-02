@@ -3,9 +3,8 @@
 
 # include <string>
 # include <vector>
+# include <stdint.h>
 # include <map>
-
-# include "types.hpp"
 
 template <typename T>
 class	Field

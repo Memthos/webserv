@@ -12,7 +12,6 @@
 
 #include "Parser.hpp"
 #include "Exception.hpp"
-#include "types.hpp"
 #include "utils.hpp"
 
 static std::vector<std::string>	BuildDefaultMethod()

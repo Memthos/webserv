@@ -39,6 +39,7 @@ class Client : public IDevice
 		void			setStatus(client_status status);
 
 		const Request	&getRequest() const;
+		Request			&getRequest();
 		void			setRequest(Request &req);
 
 		const std::string	&getData() const;

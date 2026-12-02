@@ -105,6 +105,11 @@ const Request	&Client::getRequest() const
 	return (_request);
 }
 
+Request	&Client::getRequest()
+{
+	return (_request);
+}
+
 void	Client::setRequest(Request &req)
 {
 	_request = req;

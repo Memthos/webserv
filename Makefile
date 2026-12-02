@@ -5,7 +5,8 @@ INCLUDES = includes/
 
 VPATH = sources
 SOURCES = main.cpp Manager.cpp Server.cpp Client.cpp Parser.cpp Exception.cpp CGI.cpp Signal.cpp utils.cpp \
-			Request.cpp RequestsUtils.cpp Get.cpp Post.cpp Delete.cpp Redirection.cpp
+			Request.cpp RequestAnswer.cpp RequestAutoindex.cpp RequestBodyParser.cpp RequestCgiExecution.cpp \
+			RequestHeadersParser.cpp RequestMultipartParser.cpp Get.cpp Post.cpp Delete.cpp
 
 OBJDIR = objs/
 OBJS = $(addprefix $(OBJDIR), $(SOURCES:.cpp=.o))

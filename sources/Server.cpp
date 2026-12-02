@@ -1,9 +1,9 @@
 #include <signal.h>
 #include <sstream>
-#include <algorithm>
 
 #include "Server.hpp"
 #include "Parser.hpp"
+#include "Request.hpp"
 #include "Signal.hpp"
 #include "utils.hpp"
 #include "Exception.hpp"
@@ -132,18 +132,20 @@ void	Server::update()
 
 		Client	&curClient(clientIt->second);
 
-		if (curClient.getRequest().cgiPid != INVALID_PID)
+		if (true == curClient.getRequest().GetCreatedCgi())
 		{
 			size_t		index;
 			std::string	cgi_data;
+
 			for (index = 0; index < _cgis.size(); ++index)
-				if (_cgis[index].getPid() == curClient.getRequest().cgiPid)
+				if (_cgis[index].getPid() == curClient.getRequest().GetCgiPid())
 					break;
 			if (index < _cgis.size())
 			{
 				CGI	&cgi = _cgis[index];
-				cgi.sendData(curClient.getRequest().reqInBody);
+				cgi.sendData(curClient.getRequest().GetRequestInBody());
 				cgi.receiveData(cgi_data);
+				curClient.getRequest().SetRequestOutBody(cgi_data);
 			}
 		}
 		if (pollfdIt->revents & POLLERR)
@@ -174,7 +176,7 @@ void	Server::update()
 		{
 			Request	req(curClient, *this);
 			req.SetCloseConnection(true);
-			req.SendSpecialRequest(408);
+			req.SendRequest(408);
 			curClient.setStatus(CLIENT_DISCONNECTED);
 		}
 		if (CLIENT_DISCONNECTED == curClient.getStatus())

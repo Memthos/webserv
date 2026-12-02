@@ -4,7 +4,6 @@
 
 #include "Manager.hpp"
 #include "Parser.hpp"
-#include "types.hpp"
 
 int	main(int ac, char **av)
 {

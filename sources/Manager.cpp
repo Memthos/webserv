@@ -1,5 +1,4 @@
 #include <iostream>
-#include <algorithm>
 #include "Manager.hpp"
 
 std::vector<Server>	Manager::_servers;

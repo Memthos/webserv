@@ -2,6 +2,7 @@
 # define REQUEST_HPP
 
 # include <string>
+# include <unistd.h>
 
 # include "Parser.hpp"
 
@@ -21,68 +22,91 @@ typedef void (Request::*requestFnptr)();
 class	Request
 {
 	private:
-		Server	*_server;
-		Client	*_client;
+		Server								*_server;
+		Client								*_client;
 
-		std::string		_pendingData;
-		std::string		_type;
-		requestFnptr	_requestFn;
+		std::string							_pendingData;
+		std::string							_type;
+		requestFnptr						_requestFn;
 
-		const t_location	*_validRequestLocation;
+		const t_location					*_validRequestLocation;
 
-		std::string	_requestInBody;
-		std::string	_requestOutBody;
+		std::string							_requestInBody;
+		std::string							_requestOutBody;
 
-		bool	_closeConnection;
-		bool	_chunkedRequest;
-		bool	_expect;
-		bool	_cgi;
-		bool	_autoindex;
-		bool	_sendfile;
+		std::string							_requestOutContentType;
+		std::map<std::string, std::string>	_requestOutSpecialHeaders;
+
+		bool								_closeConnection;
+		bool								_chunkedRequest;
+		bool								_expect;
+		bool								_autoindex;
+
+		bool								_cgi;
+		pid_t								_requestCgiPid;
+
+		bool								_sendfile;
+		std::string							_boundary;
+
 
 		size_t								_requestInFullSize;
 		size_t								_requestInHeadersSize;
 		std::map<std::string, std::string>	_requestInHeaders;
 
-		std::string	_requestInFile;
-		std::string	_requestInQuery;
+		std::string							_requestInFile;
+		std::string							_requestInQuery;
 
-		size_t		requestInContentLength;
-		std::string	_requestInFileRealPath;
-		int			_requestAnswerCode;
+		size_t								_requestInContentLength;
+		std::string							_requestInFileRealPath;
+		int									_requestAnswerCode;
 
-		requestFnptr	getRequestFnptr(const std::string &name);
+		requestFnptr						getRequestFnptr(const std::string &name);
 
-		void			RequestGET();
-		std::string		GenerateAutoindexPage();
+		void								RequestGET();
+		std::string							GenerateAutoindexPage();
 
-		void	RequestPOST();
-		void	RequestDELETE();
+		void								RequestPOST();
+		bool								CanExecMultipart();
+		std::vector<std::string>			ExecuteMultipartBody();
+		std::string							ParseBoundary(std::stringstream &ss);
+		void								CreateBoundaryFile(std::stringstream &ss, const std::string &filename);
 
-		void	ParseRequest();
-		void	GetRequestHeaders();
-		void	ParseRequestStartLine(const std::string &input);
-		void	CheckHostHeader(const std::string &input, const std::string &host, const std::string &listen);
-		void	ParseContentLength(const std::string &input);
-		void	ParseConnection(const std::string &input);
-		void	ParseTransferEncoding(const std::string &input);
-		void	ParseExpect(const std::string &input);
-		void	GetValidMethod();
-		bool	IsValidLocation(const t_location &location, std::string path);
-		void	CheckAbilityToReadRequestBody();
-		bool	IsBodyTooLarge(const size_t size);
-		void	GetRequestInFileRealPath();
-		void	GetRequestInFileRealPathDirectoryParsing(const std::string dirPath);
-		bool	ShouldExecCGI(const std::string &path, const t_location &loc);
+		void								RequestDELETE();
 
-		std::string		GetRequestBody();
-		void			ReadData(const size_t wantedBodyBytes);
-		void			ReadData(const char c);
-		std::string		GetTransferEncodingBodies();
-		size_t			GetCurrentBodySize();
-		void			CheckCRLF();
+		void								ParseRequest();
+		void								GetRequestHeaders();
+		void								ParseRequestStartLine(const std::string &input);
+		std::pair<std::string, std::string>	ParseHeaderLine(const std::string &line, const std::string &requestType);
+		void								CheckHostHeader(const std::string &input, const std::string &host, const std::string &listen);
+		void								ParseContentLength(const std::string &input);
+		void								ParseConnection(const std::string &input);
+		void								ParseTransferEncoding(const std::string &input);
+		void								ParseExpect(const std::string &input);
+		void								GetValidMethod();
+		bool								IsValidLocation(const t_location &location, std::string path);
+		void								CheckAbilityToReadRequestBody();
+		bool								IsBodyTooLarge(const size_t size);
+		void								GetRequestInFileRealPath();
+		void								GetRequestInFileRealPathDirectoryParsing(const std::string dirPath);
+		bool								ShouldExecCGI(const std::string &path, const t_location &loc);
 
-		void	CreateCGI(Server *server);
+		std::string							GetRequestBody();
+		void								ReadData(const size_t wantedBodyBytes);
+		void								ReadData(const char c);
+		void								ReadData(const std::string &input);
+		std::string							GetTransferEncodingBodies();
+		size_t								GetCurrentBodySize();
+		void								CheckCRLF();
+		void								RemoveTransferEncodingTrailers();
+
+		void								CreateCGI(Server *server);
+
+		void								SendRequest(const int code, std::string &body);
+		std::string 						GetFileType(const std::string &filepath);
+		void								GetSpecialHeaders(std::string &body);
+		void								ParseSpecialHeaders();
+		std::string							BuildRequest(const int code, const std::string &body);
+		void								BuildHeaders(const int code, std::string &request);
 
 	public:
 		Request();
@@ -95,15 +119,18 @@ class	Request
 		Client				&getClient() const;
 		const std::string	&getData() const;
 		const std::string	&getType() const;
+		bool				GetCreatedCgi() const;
+		pid_t				GetCgiPid() const;
+		const std::string	&GetRequestInBody() const;
+		void				SetRequestOutBody(const std::string &data);
 		const requestFnptr	&getRequestFn() const;
 		const t_location	&GetValidLocation() const;
 		void				SetCloseConnection(const bool value);
 		void				clearData();
 
-		void	exec();
+		void				exec();
 
-		void	SendSpecialRequest(const int code);
-
+		void				SendRequest(const int code);
 };
 
 #endif

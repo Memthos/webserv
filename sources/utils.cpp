@@ -1,5 +1,6 @@
 #include <sstream>
 #include <fstream>
+# include <stdint.h>
 
 #include "Exception.hpp"
 #include "utils.hpp"
@@ -105,6 +106,19 @@ std::string	GetFileData(const std::string &filepath)
 	ss_file << file.rdbuf();
 
 	return (ss_file.str());
+}
+
+std::string	GetHeaderValue(const std::map<std::string, std::string> &map, const std::string &key)
+{
+	std::string	data;
+
+	try
+	{
+		data = map.at(key);
+	}
+	catch (const std::exception &e) {}
+
+	return (data);
 }
 
 std::ostream &operator<<(std::ostream &os, const struct pollfd &fds)

@@ -7,7 +7,7 @@
 #include "Server.hpp"
 #include "utils.hpp"
 
-static std::pair<std::string, std::string>	ParseHeaderLine(const std::string &line, const std::string &requestType)
+std::pair<std::string, std::string>	Request::ParseHeaderLine(const std::string &line, const std::string &requestType)
 {
 	std::pair<std::string, std::string>	element;
 
@@ -30,7 +30,7 @@ static bool	FormateLine(std::stringstream &ss, std::string &line, const std::str
 	if (!std::getline(ss, line))
 		return (false);
 
-	if (line == "\r")
+	if (0 == line.compare("\r"))
 		return (true);
 
 	line.erase(line.length() - 1);
@@ -38,7 +38,7 @@ static bool	FormateLine(std::stringstream &ss, std::string &line, const std::str
 	if (0 == line.compare(0, requestType.length() + 1, requestType + " "))
 		return (true);
 
-	if (line.find(": ") == std::string::npos || line.find(": ") + 3 < line.length())
+	if (line.find(": ") == std::string::npos || line.find(": ") + 2 > line.length())
 		return (false);
 
 	return (true);
@@ -68,16 +68,14 @@ void	Request::GetRequestHeaders()
 
 		_pendingData.erase(0, _pendingData.find('\n'));
 
-		if (curLine == "\r")
-			break ;
+		if (0 == curLine.compare("\r"))
+			return ;
+
 		if (_requestInHeaders.insert(ParseHeaderLine(curLine, getType())).second == false)
 			break ;
 	}
-	if (curLine != "\r")
-	{
-		_closeConnection = true;
-		throw 400;
-	}
+	_closeConnection = true;
+	throw 400;
 }
 
 static bool	IsRequestInFileValid(std::string &input, const std::string &host, const std::string &listen)
@@ -190,6 +188,12 @@ void	Request::CheckHostHeader(const std::string &input, const std::string &host,
 
 void	Request::ParseContentLength(const std::string &input)
 {
+	if (true == input.empty())
+	{
+		_requestInContentLength = 0;
+		return ;
+	}
+
 	if(input.find_first_not_of("0123456789") != std::string::npos)
 	{
 		_closeConnection = true;
@@ -206,6 +210,9 @@ void	Request::ParseContentLength(const std::string &input)
 
 void	Request::ParseConnection(const std::string &input)
 {
+	if (true == input.empty())
+		return ;
+
 	if (0 == input.compare("close"))
 		_closeConnection = true;
 	else if (0 != input.compare("keep-alive"))
@@ -217,6 +224,9 @@ void	Request::ParseConnection(const std::string &input)
 
 void	Request::ParseTransferEncoding(const std::string &input)
 {
+	if (true == input.empty())
+		return ;
+
 	if (0 == input.compare("chunked"))
 	{
 		_chunkedRequest = true;
@@ -231,6 +241,9 @@ void	Request::ParseTransferEncoding(const std::string &input)
 
 void	Request::ParseExpect(const std::string &input)
 {
+	if (true == input.empty())
+		return ;
+
 	if (0 != input.compare("100-continue"))
 	{
 		_closeConnection = true;
@@ -364,13 +377,34 @@ bool	Request::ShouldExecCGI(const std::string &path, const t_location &loc)
 	return (true);
 }
 
+bool	Request::CanExecMultipart()
+{
+	if (0 != getType().compare("POST") || false == GetValidLocation().sendfile.GetValue())
+		return (false);
+
+	_boundary = GetHeaderValue(_requestInHeaders, "Content-Type");
+	if (true == _boundary.empty() || 0 != _boundary.compare(0, 29, "multipart/form-data;boundary="))
+		return (false);
+	_boundary.erase(0, 29);
+
+	if (_boundary[0] == '\"')
+	{
+		if (_boundary[_boundary.length() - 1] != '\"')
+			throw 400;
+
+		_boundary.erase(0, 1);
+		_boundary.erase(_boundary.length() - 1, 1);
+	}
+	return (true);
+}
+
 void	Request::GetRequestInFileRealPathDirectoryParsing(const std::string dirPath)
 {
 	if (dirPath[dirPath.length() - 1] != '/')
 	{
 		_requestInFileRealPath = dirPath + "/";
 		if (false == _requestInQuery.empty())
-			_requestInFileRealPath.append(_requestInQuery);
+			_requestInFileRealPath.append("?" + _requestInQuery);
 
 		throw 301;
 	}
@@ -389,19 +423,19 @@ void	Request::GetRequestInFileRealPathDirectoryParsing(const std::string dirPath
 				return ;
 			}
 		}
-		if (0 == getType().compare("GET") && true == GetValidLocation().autoindex.GetValue())
-		{
-			_requestInFileRealPath = dirPath;
-			_autoindex = true;
-		}
-		else if (0 == getType().compare("POST") && true == GetValidLocation().sendfile.GetValue())
-		{
-			_requestInFileRealPath = dirPath;
-			_sendfile = true;
-		}
-		else
-			throw 403;
 	}
+	if (0 == getType().compare("GET") && true == GetValidLocation().autoindex.GetValue())
+	{
+		_requestInFileRealPath = dirPath;
+		_autoindex = true;
+	}
+	else if (true == CanExecMultipart())
+	{
+		_requestInFileRealPath = dirPath;
+		_sendfile = true;
+	}
+	else
+		throw 403;
 }
 
 void	Request::GetRequestInFileRealPath()
@@ -457,15 +491,15 @@ void	Request::ParseRequest()
 {
 	GetRequestHeaders();
 
-	ParseRequestStartLine(_requestInHeaders.at(getType()));
+	ParseRequestStartLine(GetHeaderValue(_requestInHeaders, getType()));
 	_requestInHeaders.erase(getType());
 
-	CheckHostHeader(_requestInHeaders.at("Host"), iptos(getServer().getAddress()), to_string(getServer().getPort()));
+	CheckHostHeader(GetHeaderValue(_requestInHeaders, "Host"), iptos(getServer().getAddress()), to_string(getServer().getPort()));
 
-	ParseContentLength(_requestInHeaders.at("Content-Length"));
-	ParseConnection(_requestInHeaders.at("Connection"));
-	ParseTransferEncoding(_requestInHeaders.at("Transfer-Encoding"));
-	ParseExpect(_requestInHeaders.at("Expect"));
+	ParseContentLength(GetHeaderValue(_requestInHeaders, "Content-Length"));
+	ParseConnection(GetHeaderValue(_requestInHeaders, "Connection"));
+	ParseTransferEncoding(GetHeaderValue(_requestInHeaders, "Transfer-Encoding"));
+	ParseExpect(GetHeaderValue(_requestInHeaders, "Expect"));
 
 	GetValidMethod();
 

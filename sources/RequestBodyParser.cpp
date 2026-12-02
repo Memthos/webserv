@@ -1,4 +1,5 @@
 #include <string>
+#include <sstream>
 #include <ctime>
 
 #include "Request.hpp"
@@ -53,15 +54,31 @@ size_t	Request::GetCurrentBodySize()
 	return (size);
 }
 
-// void	Request::RemoveTransferEncodingTrailers()
-// {
+void	Request::RemoveTransferEncodingTrailers()
+{
+	std::stringstream	ss(getData());
+	std::string			curLine;
 
-// }
+	while (std::getline(ss, curLine))
+	{
+		if (0 == curLine.compare("\r"))
+			break ;
+		if (curLine.find(":") != std::string::npos && curLine[curLine.length() - 1] != '\r')
+		{
+			if (curLine[curLine.length() - 1] != '\r')
+			{
+				_closeConnection = true;
+				throw 400;
+			}
+			_pendingData.erase(0, getData().find('\n'));
+		}
+	}
+}
 
 void	Request::CheckCRLF()
 {
-	// RemoveTransferEncodingTrailers();
-	ReadData((size_t) 2);
+	ReadData("\r\n");
+	RemoveTransferEncodingTrailers();
 	if (0 != getData().compare(0, 2, "\r\n"))
 	{
 		_closeConnection = true;
@@ -102,6 +119,23 @@ std::string	Request::GetTransferEncodingBodies()
 		getClient().addData(getData());
 
 	return (data);
+}
+
+void	Request::ReadData(const std::string &input)
+{
+	time_t		timeout = time(NULL) + 3;
+
+	while (getData().find(input) == std::string::npos)
+	{
+		if (time(NULL) > timeout)
+		{
+			_closeConnection = true;
+			throw 408;
+		}
+		getServer().Receive(getClient());
+		_pendingData.append(getClient().getData());
+		getClient().clearData();
+	}
 }
 
 void	Request::ReadData(const char c)
@@ -152,12 +186,9 @@ std::string	Request::GetRequestBody()
 
 	if (_requestInFullSize - _requestInHeadersSize == _requestInContentLength)
 		return (getData());
-	else if (_requestInFullSize - _requestInHeadersSize > _requestInContentLength)
-	{
-		data = getData().substr(0, _requestInContentLength);
-		getClient().addData(getData().substr(_requestInContentLength));
 
-		return (data);
-	}
+	data = getData().substr(0, _requestInContentLength);
+	getClient().addData(getData().substr(_requestInContentLength));
 
+	return (data);
 }

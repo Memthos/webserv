@@ -6,7 +6,7 @@
 # include <map>
 # include <iostream>
 # include <poll.h>
-# include "types.hpp"
+# include <stdint.h>
 
 std::string	iptos(uint32_t addr);
 
@@ -18,6 +18,8 @@ std::string	to_string(size_t nb);
 std::vector<std::string>	split(const std::string &str, char delim = ' ');
 
 std::string	GetFileData(const std::string &filepath);
+
+std::string	GetHeaderValue(const std::map<std::string, std::string> &map, const std::string &key);
 
 template<typename T>
 std::ostream &operator<<(std::ostream &os, const std::vector<T> &vec)

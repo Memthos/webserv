@@ -51,11 +51,11 @@ void	Request::CreateCGI(Server *server)
 	cgiEnvpVec.push_back("REMOTE_ADDR=" + iptos(getClient().getAddress()));
 
 	cgiEnvpVec.push_back("CONTENT_LENGTH=" +  to_string(_requestInBody.length()));
-	cgiEnvpVec.push_back("CONTENT_TYPE=" + _requestInHeaders.at("Content-Type"));
+	cgiEnvpVec.push_back("CONTENT_TYPE=" + GetHeaderValue(_requestInHeaders, "Content-Type"));
 
 	cgiEnvpVec.push_back("REDIRECT_STATUS=200");
 
-	std::map<std::string, std::string>::iterator	it;
+	std::map<std::string, std::string>::const_iterator	it;
 	for (it = _requestInHeaders.begin(); it != _requestInHeaders.end(); ++it)
 		cgiEnvpVec.push_back(CreateHTTPHeader(it->first, it->second));
 
@@ -70,5 +70,5 @@ void	Request::CreateCGI(Server *server)
 	std::vector<char *>	cgiEnvpTab = VecToTab(cgiEnvpVec);
 	cgiEnvpTab.push_back(NULL);
 
-	server->addCGI(20, cgiArgsTab.data(), cgiEnvpTab.data());
+	_requestCgiPid = server->addCGI(20, cgiArgsTab.data(), cgiEnvpTab.data());
 }
