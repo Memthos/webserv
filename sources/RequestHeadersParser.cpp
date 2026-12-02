@@ -320,6 +320,12 @@ void	Request::CheckAbilityToReadRequestBody()
 		_closeConnection = true;
 		throw 411;
 	}
+
+	if (0 != _requestInContentLength &&  true == IsBodyTooLarge(_requestInContentLength))
+	{
+		_closeConnection = true;
+		throw 413;
+	}
 }
 
 bool	Request::IsBodyTooLarge(const size_t size)
@@ -384,14 +390,18 @@ bool	Request::CanExecMultipart()
 
 
 	_boundary = GetHeaderValue(_requestInHeaders, "Content-Type");
-	if (true == _boundary.empty() || 0 != _boundary.compare(0, 20, "multipart/form-data;"))
+	if (true == _boundary.empty() || 0 != _boundary.compare(0, 19, "multipart/form-data"))
 		return (false);
-	_boundary.erase(0, 20);
+	_boundary.erase(0, 19);
+
+	if (true == _boundary.empty() || _boundary[0] != ';')
+		throw 400;
+	_boundary.erase(0, 1);
 
 	RemoveBlankSpaces(_boundary);
 
 	if (true == _boundary.empty() || 0 != _boundary.compare(0, 9, "boundary=") || _boundary.length() < 10)
-		return (false);
+		throw 400;
 	_boundary.erase(0, 9);
 
 	if (_boundary[0] == '\"')
@@ -511,12 +521,6 @@ void	Request::ParseRequest()
 	GetValidMethod();
 
 	CheckAbilityToReadRequestBody();
-
-	if (true == IsBodyTooLarge(_requestInContentLength))
-	{
-		_closeConnection = true;
-		throw 413;
-	}
 
 	if (CheckHiddenFile(_requestInFile))
 		throw 404;
