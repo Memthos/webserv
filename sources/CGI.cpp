@@ -101,7 +101,7 @@ bool	CGI::getInputAvailability() const
 	return (_input_available);
 }
 
-void			CGI::setInputAvailability(bool state)
+void	CGI::setInputAvailability(bool state)
 {
 	_input_available = state;
 	return ;
@@ -112,7 +112,7 @@ bool	CGI::getOutputAvailability() const
 	return (_output_available);
 }
 
-void			CGI::setOutputAvailability(bool state)
+void	CGI::setOutputAvailability(bool state)
 {
 	_output_available = state;
 	return ;
@@ -123,12 +123,12 @@ const Server	&CGI::getServer() const
 	return (*_server);
 }
 
-time_t			CGI::getStartTime() const
+time_t	CGI::getStartTime() const
 {
 	return (_startTime);
 }
 
-time_t			CGI::getTimeout() const
+time_t	CGI::getTimeout() const
 {
 	return (_timeout);
 }

@@ -308,7 +308,7 @@ uint16	Server::getPort() const
 	return (_port);
 }
 
-int					Server::getSocket() const
+int	Server::getSocket() const
 {
 	return (_socket);
 }
@@ -353,7 +353,7 @@ const t_config	&Server::getConfig() const
 	return (_config);
 }
 
-ssize_t			Server::getLastReceivedBytes() const
+ssize_t	Server::getLastReceivedBytes() const
 {
 	return (_lastReceivedBytes);
 }

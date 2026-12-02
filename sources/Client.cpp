@@ -92,7 +92,7 @@ client_status	Client::getStatus() const
 	return (_status);
 }
 
-void			Client::setStatus(client_status status)
+void	Client::setStatus(client_status status)
 {
 	if (status < 0)
 		return ;
@@ -121,7 +121,7 @@ time_t	Client::getStartTime() const
 	return (_startTime);
 }
 
-void		Client::resetStartTime()
+void	Client::resetStartTime()
 {
 	_startTime = time(NULL);
 	return ;

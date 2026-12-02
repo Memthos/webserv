@@ -21,10 +21,8 @@ void	Manager::killServers()
 
 void	Manager::runServers()
 {
-	while (true)
+	while (!stopRequested)
 	{
-		if (stopRequested)
-			return ;
 		for (size_t index = 0; index < _servers.size(); ++index)
 		{
 			try

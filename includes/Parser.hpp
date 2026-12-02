@@ -17,11 +17,10 @@ class	Field
 		Field();
 		Field(const T &value);
 
-		void			SetValue(const T &value);
-
-		bool			GetIsSet() const;
-		const T&		GetValue() const;
-		T&				GetValue();
+		bool		GetIsSet() const;
+		const T&	GetValue() const;
+		T&			GetValue();
+		void		SetValue(const T &value);
 };
 
 # include "Parser.tpp"
@@ -30,17 +29,16 @@ typedef struct s_location
 {
 	s_location();
 
-	Field<std::string>						path;
-	Field<std::vector<std::string> >		extensions;
-	Field<std::vector<std::string> >		allow_methods;
-	Field<std::pair<int, std::string> >		redirection;
-	Field<std::string>						root;
-	Field<bool>								autoindex;
-	Field<uint32>							client_max_body_size;
-	Field<std::string>						index;
-	Field<bool>								sendfile;
-	Field<std::string>						cgi_pass;
-
+	Field<std::string>					path;
+	Field<std::vector<std::string> >	extensions;
+	Field<std::vector<std::string> >	allow_methods;
+	Field<std::pair<int, std::string> >	redirection;
+	Field<std::string>					root;
+	Field<bool>							autoindex;
+	Field<uint32>						client_max_body_size;
+	Field<std::string>					index;
+	Field<bool>							sendfile;
+	Field<std::string>					cgi_pass;
 }	t_location;
 
 typedef struct s_config
