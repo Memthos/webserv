@@ -33,7 +33,7 @@ void	Request::CreateBoundaryFile(std::stringstream &ss, const std::string &filen
 	throw 400;
 }
 
-static void	RemoveBlankSpaces(std::string &data)
+void	Request::RemoveBlankSpaces(std::string &data)
 {
 	size_t	index = 0;
 
@@ -42,7 +42,7 @@ static void	RemoveBlankSpaces(std::string &data)
 	data.erase(0, index);
 }
 
-static std::string	ParseBoundaryHeader(std::string data)
+std::string	Request::ParseBoundaryHeader(std::string data)
 {
 	std::string	filename;
 
@@ -85,7 +85,8 @@ std::string	Request::ParseBoundary(std::stringstream &ss)
 	{
 		if (0 == curLine.compare("\r"))
 		{
-			CreateBoundaryFile(ss, filename);
+			if (false == filename.empty())
+				CreateBoundaryFile(ss, filename);
 			return (filename);
 		}
 
@@ -115,7 +116,9 @@ std::vector<std::string>	Request::ExecuteMultipartBody()
 		{
 			std::string	file = ParseBoundary(ss);
 			if (false == file.empty())
-				createdFiles.push_back(file);
+			{
+				createdFiles.push_back(GetValidLocation().path.GetValue() + file);
+			}
 		}
 		else if (0 == curLine.compare("--" + _boundary + "--"))
 		{
