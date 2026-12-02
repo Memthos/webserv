@@ -21,9 +21,6 @@ typedef void (Request::*requestFnptr)();
 class	Request
 {
 	private:
-		Request();
-		Request	&operator=(const Request &other);
-
 		Server								*_server;
 		Client								*_client;
 
@@ -88,7 +85,9 @@ class	Request
 		void	CreateCGI(Server *server);
 
 	public:
+		Request();
 		Request(Client &client, Server &server);
+		Request	&operator=(const Request &other);
 		Request(const Request &other);
 		~Request();
 
