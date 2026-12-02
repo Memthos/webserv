@@ -127,23 +127,23 @@ void	Request::GetSpecialHeaders(std::string &body)
 		return ;
 
 	std::stringstream	ss(body);
-	std::string			curLine;
+	std::string			curLine = body.substr(0, body.find('\n'));
+
+	if (curLine.find('\r') == std::string::npos || curLine.find(':') == std::string::npos)
+		return ;
 
 	while (std::getline(ss, curLine))
 	{
-		if (0 == curLine.compare("\r") || curLine.find('\r') == std::string::npos)
+		if (0 == curLine.compare("\r"))
 			return ;
 
 		body.erase(0, getData().find('\n'));
 
-		if (curLine[curLine.length() - 1] == '\r')
-		{
-			if (curLine.find(": ") != std::string::npos)
-				break ;
+		if (curLine[curLine.length() - 1] != '\r' || curLine.find(": ") == std::string::npos)
+			break ;
 
-			if (_requestOutSpecialHeaders.insert(ParseHeaderLine(curLine, getType())).second == false)
-				break ;
-		}
+		if (_requestOutSpecialHeaders.insert(ParseHeaderLine(curLine, getType())).second == false)
+			break ;
 	}
 	_closeConnection = true;
 	throw 502;

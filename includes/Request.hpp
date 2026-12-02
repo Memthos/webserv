@@ -69,6 +69,8 @@ class	Request
 		bool								CanExecMultipart();
 		std::vector<std::string>			ExecuteMultipartBody();
 		std::string							ParseBoundary(std::stringstream &ss);
+		std::string							ParseBoundaryHeader(std::string data);
+		void								RemoveBlankSpaces(std::string &data);
 		void								CreateBoundaryFile(std::stringstream &ss, const std::string &filename);
 
 		void								RequestDELETE();
