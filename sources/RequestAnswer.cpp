@@ -53,10 +53,10 @@ static std::string	GetDate()
 	return (date);
 }
 
-void	Request::BuildHeaders(const int code, std::string &request)
+void	Request::BuildHeaders(const int code, std::string &request, const std::string &body)
 {
 	request.append("Content-Type: " + _requestOutContentType + "\r\n");
-	request.append("Content-Length: " + to_string(_requestOutBody.length()) + "\r\n");
+	request.append("Content-Length: " + to_string(body.length()) + "\r\n");
 	request.append("Date: " + GetDate() + "\r\n");
 
 	if (code == 405)
@@ -72,7 +72,7 @@ void	Request::BuildHeaders(const int code, std::string &request)
 	if (true == _closeConnection)
 		request.append("Connection: close\r\n");
 
-	if ((code >= 300 && code < 400) || (code == 201 && true == _requestOutBody.empty()))
+	if ((code >= 300 && code < 400) || (code == 201 && true == body.empty()))
 		request.append("Location: " + _requestInFileRealPath + "\r\n");
 
 	std::map<std::string, std::string>::const_iterator	it;
@@ -86,7 +86,7 @@ std::string	Request::BuildRequest(const int code, const std::string &body)
 {
 	std::string	request = "HTTP/1.1 " + to_string(code) + " \r\n";
 
-	BuildHeaders(code, request);
+	BuildHeaders(code, request, body);
 	request.append(body);
 
 	return (request);
@@ -131,10 +131,10 @@ void	Request::GetSpecialHeaders(std::string &body)
 
 	while (std::getline(ss, curLine))
 	{
-		body.erase(0, getData().find('\n'));
-
 		if (0 == curLine.compare("\r") || curLine.find('\r') == std::string::npos)
 			return ;
+
+		body.erase(0, getData().find('\n'));
 
 		if (curLine[curLine.length() - 1] == '\r')
 		{

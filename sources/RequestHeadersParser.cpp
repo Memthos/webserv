@@ -66,7 +66,7 @@ void	Request::GetRequestHeaders()
 			throw 431;
 		}
 
-		_pendingData.erase(0, _pendingData.find('\n'));
+		_pendingData.erase(0, _pendingData.find('\n') + 1);
 
 		if (0 == curLine.compare("\r"))
 			return ;

@@ -106,7 +106,7 @@ class	Request
 		void								GetSpecialHeaders(std::string &body);
 		void								ParseSpecialHeaders();
 		std::string							BuildRequest(const int code, const std::string &body);
-		void								BuildHeaders(const int code, std::string &request);
+		void								BuildHeaders(const int code, std::string &request, const std::string &body);
 
 	public:
 		Request();
