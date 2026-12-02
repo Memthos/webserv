@@ -10,6 +10,7 @@ class	CGI
 {
 	private:
 		int		_pid;
+		int		_exit_status;
 		int		_inputfd;
 		int		_outputfd;
 		bool	_input_available;
@@ -25,6 +26,7 @@ class	CGI
 		~CGI();
 
 		int				getPid() const;
+		int				getExitStatus() const;
 		int				getInputfd() const;
 		int				getOutputfd() const;
 		bool			getInputAvailability() const;
@@ -38,6 +40,7 @@ class	CGI
 		bool	receiveData(std::string &data);
 		bool	sendData(const std::string &data);
 		void	exec(char * const *cgiArgs, char * const *cgiEnvp);
+		void	checkProcess();
 };
 
 std::ostream	&operator<<(std::ostream &os, const CGI &cgi);

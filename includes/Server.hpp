@@ -14,8 +14,6 @@
 # include "Request.hpp"
 # include "CGI.hpp"
 
-# define ERROR(msg) (std::cerr << __FILE__"(l:" << __LINE__ << "): " << msg << ": " << strerror(errno) << std::endl)
-
 class Server : public IDevice
 {
 	private:

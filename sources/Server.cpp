@@ -221,6 +221,7 @@ void	Server::updateCGIs()
 		return ;
 	while (index < _cgis.size())
 	{
+		_cgis[index].checkProcess();
 		if (_pollfds[index * 2 + 1].revents & POLLOUT)
 			_cgis[index].setInputAvailability(true);
 		else

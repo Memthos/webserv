@@ -6,6 +6,8 @@
 # include <cstring>
 # include <cerrno>
 
+# define ERROR(msg) (std::cerr << __FILE__"(l:" << __LINE__ << "): " << msg << ": " << strerror(errno) << std::endl)
+
 # define Exception(msg) (__Exception(std::string(__FILE__": ") + msg + ": " + strerror(errno)))
 
 class __Exception : public std::exception

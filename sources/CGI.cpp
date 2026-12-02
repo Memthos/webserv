@@ -1,17 +1,18 @@
-#include <unistd.h>
-#include <cstring>
 #include <iostream>
-
+#include <cstring>
+#include <csignal>
+#include <wait.h>
+#include <unistd.h>
 #include "CGI.hpp"
 #include "Server.hpp"
 #include "Exception.hpp"
 #include "Signal.hpp"
-#include <csignal>
 
 CGI::CGI()
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
+	_exit_status = -1;
 	_input_available = false;
 	_output_available = false;
 	_server = NULL;
@@ -23,6 +24,7 @@ CGI::CGI()
 CGI::CGI(Server &serv, time_t timeout)
 {
 	_pid = INVALID_PID;
+	_exit_status = -1;
 	_inputfd = -1;
 	_input_available = false;
 	_output_available = false;
@@ -39,6 +41,7 @@ CGI::CGI(const CGI &other)
 	if (this != &other)
 	{
 		_pid = other.getPid();
+		_exit_status = other._exit_status;
 		_inputfd = dup(other._inputfd);
 		_outputfd = dup(other._outputfd);
 		if (INVALID_FD == _inputfd || INVALID_FD == _outputfd)
@@ -57,6 +60,7 @@ CGI	&CGI::operator=(const CGI &other)
 	if (this != &other)
 	{
 		_pid = other.getPid();
+		_exit_status = other._exit_status;
 		_inputfd = dup(other._inputfd);
 		_outputfd = dup(other._outputfd);
 		if (INVALID_FD == _inputfd || INVALID_FD == _outputfd)
@@ -242,6 +246,29 @@ void	CGI::exec(char * const *cgiArgs, char * const *cgiEnvp)
 	_outputfd = output_pipe[0];
 	close(input_pipe[0]);
 	close(output_pipe[1]);
+	return ;
+}
+
+void	CGI::checkProcess()
+{
+	int	exit_status;
+	int	status;
+
+	if (INVALID_PID == _pid)
+		return ;
+	status = waitpid(_pid, &exit_status, WNOHANG);
+	if (status < 0)
+	{
+		ERROR("failed to wait for process");
+		return ;
+	}
+	if (0 == status)
+		return ;
+	if (WIFEXITED(exit_status))
+		exit_status = WEXITSTATUS(exit_status);
+	else if (WIFSIGNALED(exit_status))
+		exit_status = WTERMSIG(exit_status) + 128;
+	_exit_status = exit_status;
 	return ;
 }
 
