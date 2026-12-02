@@ -4,13 +4,13 @@
 #include "Exception.hpp"
 #include "utils.hpp"
 
-std::string	iptos(uint32	addr)
+std::string	iptos(uint32_t	addr)
 {
-	const uint32		ip_size = 4;
+	const uint32_t		ip_size = 4;
 	std::string			ip;
 	std::stringstream	ss(ip);
 
-	for (uint32 i = 0; i < ip_size; ++i)
+	for (uint32_t i = 0; i < ip_size; ++i)
 	{
 		ss << ((addr >> (24 - 8 * i)) & 0xFF);
 		if (i < ip_size - 1)
@@ -20,14 +20,14 @@ std::string	iptos(uint32	addr)
 	return (ip);
 }
 
-uint32		stoip(std::string addr)
+uint32_t		stoip(std::string addr)
 {
 	std::stringstream	ss(addr);
-	uint32	ip = 0;
-	uint8	a;
-	uint8	b;
-	uint8	c;
-	uint8	d;
+	uint32_t	ip = 0;
+	uint8_t	a;
+	uint8_t	b;
+	uint8_t	c;
+	uint8_t	d;
 	char	delim;
 
 	if (true == addr.empty() || addr.find_first_not_of("0123456789.") != std::string::npos)
@@ -40,14 +40,14 @@ uint32		stoip(std::string addr)
 	return (0);
 }
 
-uint32		stoip(std::string addr, const size_t &line_nb)
+uint32_t		stoip(std::string addr, const size_t &line_nb)
 {
 	std::stringstream	ss(addr);
-	uint32	ip = 0;
-	uint16	a;
-	uint16	b;
-	uint16	c;
-	uint16	d;
+	uint32_t	ip = 0;
+	uint16_t	a;
+	uint16_t	b;
+	uint16_t	c;
+	uint16_t	d;
 	char	delim;
 
 	if (true == addr.empty() || addr.find_first_not_of("0123456789.") != std::string::npos)

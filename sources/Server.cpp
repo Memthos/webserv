@@ -149,7 +149,7 @@ void	Server::update()
 		if (pollfdIt->revents & POLLERR)
 		{
 			socklen_t	err;
-			uint32		errsize = sizeof(err);
+			uint32_t		errsize = sizeof(err);
 
 			if (getsockopt(curClient.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
 				ERROR("failed to retrieve error for " << curClient);
@@ -194,7 +194,7 @@ void	Server::AcceptClient()
 {
 	int			socket;
 	sockaddr_in	sin;
-	uint32		size = sizeof(sin);
+	uint32_t		size = sizeof(sin);
 
 	socket = accept(_socket, (sockaddr *)&sin, &size);
 	if (INVALID_SOCKET == socket)
@@ -298,12 +298,12 @@ void	Server::Send(const Client &client, const std::string &data) const
 	return ;
 }
 
-uint32	Server::getAddress() const
+uint32_t	Server::getAddress() const
 {
 	return (_address);
 }
 
-uint16	Server::getPort() const
+uint16_t	Server::getPort() const
 {
 	return (_port);
 }

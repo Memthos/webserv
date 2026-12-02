@@ -8,10 +8,10 @@
 # include <poll.h>
 # include "types.hpp"
 
-std::string	iptos(uint32 addr);
+std::string	iptos(uint32_t addr);
 
-uint32		stoip(std::string addr, const size_t &line_nb);
-uint32		stoip(std::string addr);
+uint32_t		stoip(std::string addr, const size_t &line_nb);
+uint32_t		stoip(std::string addr);
 
 std::string	to_string(size_t nb);
 

@@ -163,7 +163,7 @@ static void	LocationClientMaxBodySizeHandler(t_location &location, const std::ve
 	if (location.client_max_body_size.GetIsSet())
 		throw Exception("Duplicate parameter for client_max_body_size at line: " + to_string(line_nb));
 
-	uint32	size = ParseNumber<uint32>(formattedLine.at(1), line_nb);
+	uint32_t	size = ParseNumber<uint32_t>(formattedLine.at(1), line_nb);
 	location.client_max_body_size.SetValue(size);
 }
 
@@ -205,7 +205,7 @@ static void	ListenHandler(t_config &config, const std::vector<std::string> &form
 	if (config.listen.GetIsSet())
 		throw Exception("Duplicate parameter for listen at line: " + to_string(line_nb));
 
-	uint16	port = ParseNumber<uint16>(formattedLine.at(1), line_nb);
+	uint16_t	port = ParseNumber<uint16_t>(formattedLine.at(1), line_nb);
 	config.listen.SetValue(port);
 }
 
@@ -214,7 +214,7 @@ static void	HostHandler(t_config &config, const std::vector<std::string> &format
 	if (config.host.GetIsSet())
 		throw Exception("Duplicate parameter for host at line: " + to_string(line_nb));
 
-	uint32	ip = stoip(formattedLine.at(1), line_nb);
+	uint32_t	ip = stoip(formattedLine.at(1), line_nb);
 	config.host.SetValue(ip);
 }
 
@@ -223,11 +223,11 @@ static void	ErrorPageHandler(t_config &config, const std::vector<std::string> &f
 	if (config.error_page.GetIsSet())
 		throw Exception("Duplicate parameter for error_page at line: " + to_string(line_nb));
 
-	std::map<uint16, std::string>	data;
+	std::map<uint16_t, std::string>	data;
 
 	for (size_t i = 1; i < formattedLine.size() - 1; i += 2)
 	{
-		uint16	code = ParseNumber<uint16>(formattedLine.at(i), line_nb);
+		uint16_t	code = ParseNumber<uint16_t>(formattedLine.at(i), line_nb);
 		data.insert(std::make_pair(code, formattedLine.at(i + 1)));
 	}
 
@@ -239,7 +239,7 @@ static void	ServerClientMaxBodySizeHandler(t_config &config, const std::vector<s
 	if (config.client_max_body_size.GetIsSet())
 		throw Exception("Duplicate parameter for client_max_body_size at line: " + to_string(line_nb));
 
-	uint32	size = ParseNumber<uint32>(formattedLine.at(1), line_nb);
+	uint32_t	size = ParseNumber<uint32_t>(formattedLine.at(1), line_nb);
 	config.client_max_body_size.SetValue(size);
 }
 

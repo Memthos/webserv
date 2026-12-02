@@ -42,8 +42,8 @@ class Server : public IDevice
 		void	Receive(Client &client);
 		pid_t	addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp);
 
-		uint32			getAddress() const;
-		uint16			getPort() const;
+		uint32_t			getAddress() const;
+		uint16_t			getPort() const;
 		int				getSocket() const;
 		sockaddr_in		getSin() const;
 		const t_config	&getConfig() const;

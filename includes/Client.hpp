@@ -27,8 +27,8 @@ class Client : public IDevice
 		Client	&operator=(const Client &other);
 		~Client();
 
-		uint32		getAddress() const;
-		uint16		getPort() const;
+		uint32_t		getAddress() const;
+		uint16_t		getPort() const;
 		int			getSocket() const;
 		sockaddr_in	getSin() const;
 		time_t		getStartTime() const;

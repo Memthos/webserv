@@ -35,7 +35,7 @@ typedef struct s_location
 	Field<std::pair<int, std::string> >	redirection;
 	Field<std::string>					root;
 	Field<bool>							autoindex;
-	Field<uint32>						client_max_body_size;
+	Field<uint32_t>						client_max_body_size;
 	Field<std::string>					index;
 	Field<bool>							sendfile;
 	Field<std::string>					cgi_pass;
@@ -45,11 +45,11 @@ typedef struct s_config
 {
 	s_config();
 
-	Field<uint32>							host;
-	Field<uint16>							listen;
+	Field<uint32_t>							host;
+	Field<uint16_t>							listen;
 	Field<std::string>						index;
-	Field<uint32>							client_max_body_size;
-	Field<std::map<uint16, std::string> >	error_page;
+	Field<uint32_t>							client_max_body_size;
+	Field<std::map<uint16_t, std::string> >	error_page;
 	Field<std::string>						root;
 	std::vector<t_location>					locations;
 

@@ -131,7 +131,7 @@ void	Request::SendSpecialRequest(const int code)
 	std::string	body = "<!DOCTYPE html>\n<html>\n<body>\n\n<h1>" + to_string(code) + "</h1>\n\n</body>\n</html>";
 	std::string	contentType = "text/html";
 
-	std::map<uint16, std::string>::const_iterator	it = getServer().getConfig().error_page.GetValue().find(code);
+	std::map<uint16_t, std::string>::const_iterator	it = getServer().getConfig().error_page.GetValue().find(code);
 
 	if (code >= 100 && code <= 200)
 	{
