@@ -84,14 +84,14 @@ void	Server::Stop()
 	std::vector<CGI>::iterator	cgiIt = _cgis.begin();
 	while (cgiIt != _cgis.end())
 	{
-		if (INVALID_PID == kill(cgiIt->getPid(), SIGTERM))
-			ERROR("Failed to kill" << *cgiIt);
+		// if (INVALID_PID == kill(cgiIt->getPid(), SIGTERM))
+		// 	ERROR("Failed to kill" << *cgiIt);
 		++cgiIt;
 	}
 	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
 	{
-		if (pollfdIt->fd != -1)
-			close(pollfdIt->fd);
+		// if (pollfdIt->fd != -1)
+		// 	close(pollfdIt->fd);
 		pollfdIt->fd = INVALID_SOCKET;
 	}
 	_pollfds.clear();
@@ -352,6 +352,7 @@ pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 	pollfd	opfd = {cgi.getOutputfd(), POLLIN, 0};
 	std::vector<pollfd>::iterator pos = _pollfds.begin() + _cgis.size();
 	_pollfds.insert(pos, opfd);
+	pos = _pollfds.begin() + _cgis.size();
 	_pollfds.insert(pos, ipfd);
 	return (cgi.getPid());
 }
