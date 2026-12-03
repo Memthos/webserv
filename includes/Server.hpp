@@ -21,14 +21,22 @@ class Server : public IDevice
 
 		std::map<int, Client>	_clients;
 		std::vector<CGI>		_cgis;
-		std::vector<pollfd>		_pollfds_client;
-		std::vector<pollfd>		_pollfds_cgi;
+		std::vector<pollfd>		_pfds;
+		std::vector<size_t>		_pfds_erase_queue;
+		std::vector<pollfd>		_pfds_client_queue;
+		std::vector<pollfd>		_pfds_cgi_queue;
+		size_t					_pfds_cgi_count;
+		size_t					_pfds_cgi_erase_count;
 		ssize_t					_lastReceivedBytes;
 
 		void	AcceptClient();
 		void	updateCGIs();
 		void	updateClients();
+		void	loadQueues();
+		void	eraseQueues();
 		bool	FinishedReceiveHeader(const std::string &str);
+		
+		std::vector<pollfd>::iterator	getCgiPollfd(const CGI &cgi);
 
 	public:
 		Server(t_config &config);
@@ -46,8 +54,7 @@ class Server : public IDevice
 		uint16_t					getPort() const;
 		int							getSocket() const;
 		sockaddr_in					getSin() const;
-		const std::vector<pollfd>	&getPollfdClient() const;
-		const std::vector<pollfd>	&getPollfdCGI() const;
+		const std::vector<pollfd>	&getPollfds() const;
 		const t_config				&getConfig() const;
 		ssize_t						getLastReceivedBytes() const;
 
