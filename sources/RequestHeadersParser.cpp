@@ -66,7 +66,7 @@ void	Request::GetRequestHeaders()
 			throw 431;
 		}
 
-		_pendingData.erase(0, _pendingData.find('\n'));
+		_pendingData.erase(0, _pendingData.find('\n') + 1);
 
 		if (0 == curLine.compare("\r"))
 			return ;
@@ -98,7 +98,7 @@ static bool	IsRequestInFileValid(std::string &input, const std::string &host, co
 	if (true == input.empty())
 		return (false);
 
-	if(0 != input.compare(listen) || input[listen.length()] != '/')
+	if (0 != input.compare(listen) || input[listen.length()] != '/')
 		return (false);
 
 	input.erase(0, input.length());
@@ -320,6 +320,12 @@ void	Request::CheckAbilityToReadRequestBody()
 		_closeConnection = true;
 		throw 411;
 	}
+
+	if (0 != _requestInContentLength &&  true == IsBodyTooLarge(_requestInContentLength))
+	{
+		_closeConnection = true;
+		throw 413;
+	}
 }
 
 bool	Request::IsBodyTooLarge(const size_t size)
@@ -364,7 +370,7 @@ bool	Request::ShouldExecCGI(const std::string &path, const t_location &loc)
 		return (false);
 
 	std::string	ext =  path.substr(path.find_last_of('/') + 1);
-	ext.erase(ext.find_last_of('.') + 1);
+	ext.erase(0, ext.find_last_of('.') + 1);
 
 	if (true == ext.empty() || 0 != ext.compare("php"))
 		return (false);
@@ -382,10 +388,21 @@ bool	Request::CanExecMultipart()
 	if (0 != getType().compare("POST") || false == GetValidLocation().sendfile.GetValue())
 		return (false);
 
+
 	_boundary = GetHeaderValue(_requestInHeaders, "Content-Type");
-	if (true == _boundary.empty() || 0 != _boundary.compare(0, 29, "multipart/form-data;boundary="))
+	if (true == _boundary.empty() || 0 != _boundary.compare(0, 19, "multipart/form-data"))
 		return (false);
-	_boundary.erase(0, 29);
+	_boundary.erase(0, 19);
+
+	if (true == _boundary.empty() || _boundary[0] != ';')
+		throw 400;
+	_boundary.erase(0, 1);
+
+	RemoveBlankSpaces(_boundary);
+
+	if (true == _boundary.empty() || 0 != _boundary.compare(0, 9, "boundary=") || _boundary.length() < 10)
+		throw 400;
+	_boundary.erase(0, 9);
 
 	if (_boundary[0] == '\"')
 	{
@@ -402,7 +419,7 @@ void	Request::GetRequestInFileRealPathDirectoryParsing(const std::string dirPath
 {
 	if (dirPath[dirPath.length() - 1] != '/')
 	{
-		_requestInFileRealPath = dirPath + "/";
+		_requestInFileRealPath = _requestInFile + "/";
 		if (false == _requestInQuery.empty())
 			_requestInFileRealPath.append("?" + _requestInQuery);
 
@@ -464,7 +481,7 @@ void	Request::GetRequestInFileRealPath()
 		throw 403;
 }
 
-static void	CheckCleanRealPath(std::string &path)
+void	Request::CheckCleanRealPath(std::string &path)
 {
 	while (path.find("//") != std::string::npos)
 		path.erase(path.find("//", 1));
@@ -504,12 +521,6 @@ void	Request::ParseRequest()
 	GetValidMethod();
 
 	CheckAbilityToReadRequestBody();
-
-	if (true == IsBodyTooLarge(_requestInContentLength))
-	{
-		_closeConnection = true;
-		throw 413;
-	}
 
 	if (CheckHiddenFile(_requestInFile))
 		throw 404;

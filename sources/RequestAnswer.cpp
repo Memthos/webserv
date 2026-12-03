@@ -53,10 +53,10 @@ static std::string	GetDate()
 	return (date);
 }
 
-void	Request::BuildHeaders(const int code, std::string &request)
+void	Request::BuildHeaders(const int code, std::string &request, const std::string &body)
 {
 	request.append("Content-Type: " + _requestOutContentType + "\r\n");
-	request.append("Content-Length: " + to_string(_requestOutBody.length()) + "\r\n");
+	request.append("Content-Length: " + to_string(body.length()) + "\r\n");
 	request.append("Date: " + GetDate() + "\r\n");
 
 	if (code == 405)
@@ -72,7 +72,7 @@ void	Request::BuildHeaders(const int code, std::string &request)
 	if (true == _closeConnection)
 		request.append("Connection: close\r\n");
 
-	if ((code >= 300 && code < 400) || (code == 201 && true == _requestOutBody.empty()))
+	if ((code >= 300 && code < 400) || (code == 201 && true == body.empty()))
 		request.append("Location: " + _requestInFileRealPath + "\r\n");
 
 	std::map<std::string, std::string>::const_iterator	it;
@@ -86,7 +86,7 @@ std::string	Request::BuildRequest(const int code, const std::string &body)
 {
 	std::string	request = "HTTP/1.1 " + to_string(code) + " \r\n";
 
-	BuildHeaders(code, request);
+	BuildHeaders(code, request, body);
 	request.append(body);
 
 	return (request);
@@ -127,23 +127,23 @@ void	Request::GetSpecialHeaders(std::string &body)
 		return ;
 
 	std::stringstream	ss(body);
-	std::string			curLine;
+	std::string			curLine = body.substr(0, body.find('\n'));
+
+	if (curLine.find('\r') == std::string::npos || curLine.find(':') == std::string::npos)
+		return ;
 
 	while (std::getline(ss, curLine))
 	{
-		body.erase(0, getData().find('\n'));
-
-		if (0 == curLine.compare("\r") || curLine.find('\r') == std::string::npos)
+		if (0 == curLine.compare("\r"))
 			return ;
 
-		if (curLine[curLine.length() - 1] == '\r')
-		{
-			if (curLine.find(": ") != std::string::npos)
-				break ;
+		body.erase(0, getData().find('\n'));
 
-			if (_requestOutSpecialHeaders.insert(ParseHeaderLine(curLine, getType())).second == false)
-				break ;
-		}
+		if (curLine[curLine.length() - 1] != '\r' || curLine.find(": ") == std::string::npos)
+			break ;
+
+		if (_requestOutSpecialHeaders.insert(ParseHeaderLine(curLine, getType())).second == false)
+			break ;
 	}
 	_closeConnection = true;
 	throw 502;

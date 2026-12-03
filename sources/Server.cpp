@@ -168,6 +168,8 @@ void	Server::update()
 		if (pollfdIt->revents & POLLOUT && FinishedReceiveHeader(curClient.getData()))
 		{
 			Request	clientRequest(curClient, *this);
+			curClient.setRequest(clientRequest);
+
 			curClient.clearData();
 			curClient.resetStartTime();
 			clientRequest.exec();

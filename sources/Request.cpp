@@ -2,7 +2,21 @@
 #include "Client.hpp"
 #include "Server.hpp"
 
-Request::Request() {}
+Request::Request() {
+	_requestFn = NULL;
+	_validRequestLocation = NULL;
+	_closeConnection = false;
+	_chunkedRequest = false;
+	_expect = false;
+	_autoindex = false;
+	_cgi = false;
+	_requestCgiPid = -1;
+	_sendfile = false;
+	_requestInFullSize = 0;
+	_requestInHeadersSize = 0;
+	_requestInContentLength = 0;
+	_requestAnswerCode = 200;
+}
 
 Request::Request(Client &client, Server &server)
 {
@@ -11,6 +25,7 @@ Request::Request(Client &client, Server &server)
 	_server = &server;
 	_type = getData().substr(0, getData().find_first_of(' '));
 	_requestFn = getRequestFnptr(_type);
+	_validRequestLocation = NULL;
 	_requestOutContentType = "text/plain";
 	_closeConnection = false;
 	_chunkedRequest = false;
@@ -19,6 +34,8 @@ Request::Request(Client &client, Server &server)
 	_cgi = false;
 	_requestCgiPid = -1;
 	_sendfile = false;
+	_requestInFullSize = 0;
+	_requestInHeadersSize = 0;
 	_requestInContentLength = 0;
 	_requestAnswerCode = 200;
 	return ;
@@ -39,9 +56,11 @@ Request &Request::operator=(const Request &other)
 		_pendingData = other.getData();
 		_type = other.getType();
 		_requestFn = other.getRequestFn();
+		_validRequestLocation = other._validRequestLocation;
 		_requestInBody = other._requestInBody;
 		_requestOutBody = other._requestOutBody;
 		_requestOutContentType = other._requestOutContentType;
+		_requestOutSpecialHeaders = other._requestOutSpecialHeaders;
 		_closeConnection = other._closeConnection;
 		_chunkedRequest = other._chunkedRequest;
 		_expect = other._expect;

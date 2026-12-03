@@ -69,6 +69,8 @@ class	Request
 		bool								CanExecMultipart();
 		std::vector<std::string>			ExecuteMultipartBody();
 		std::string							ParseBoundary(std::stringstream &ss);
+		std::string							ParseBoundaryHeader(std::string data);
+		void								RemoveBlankSpaces(std::string &data);
 		void								CreateBoundaryFile(std::stringstream &ss, const std::string &filename);
 
 		void								RequestDELETE();
@@ -88,6 +90,7 @@ class	Request
 		bool								IsBodyTooLarge(const size_t size);
 		void								GetRequestInFileRealPath();
 		void								GetRequestInFileRealPathDirectoryParsing(const std::string dirPath);
+		void								CheckCleanRealPath(std::string &path);
 		bool								ShouldExecCGI(const std::string &path, const t_location &loc);
 
 		std::string							GetRequestBody();
@@ -106,7 +109,7 @@ class	Request
 		void								GetSpecialHeaders(std::string &body);
 		void								ParseSpecialHeaders();
 		std::string							BuildRequest(const int code, const std::string &body);
-		void								BuildHeaders(const int code, std::string &request);
+		void								BuildHeaders(const int code, std::string &request, const std::string &body);
 
 	public:
 		Request();
