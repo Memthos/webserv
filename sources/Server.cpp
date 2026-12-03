@@ -90,7 +90,8 @@ void	Server::Stop()
 	}
 	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
 	{
-		close(pollfdIt->fd);
+		if (pollfdIt->fd != -1)
+			close(pollfdIt->fd);
 		pollfdIt->fd = INVALID_SOCKET;
 	}
 	_pollfds.clear();
