@@ -123,6 +123,6 @@ std::string	GetHeaderValue(const std::map<std::string, std::string> &map, const 
 
 std::ostream &operator<<(std::ostream &os, const struct pollfd &fds)
 {
-	os << "(" << fds.fd << ", " << fds.events << ", " << fds.revents <<  ")";
+	os << fds.fd;
 	return (os);
 }
