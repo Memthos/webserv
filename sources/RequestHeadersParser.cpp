@@ -370,7 +370,7 @@ bool	Request::ShouldExecCGI(const std::string &path, const t_location &loc)
 		return (false);
 
 	std::string	ext =  path.substr(path.find_last_of('/') + 1);
-	ext.erase(ext.find_last_of('.') + 1);
+	ext.erase(0, ext.find_last_of('.') + 1);
 
 	if (true == ext.empty() || 0 != ext.compare("php"))
 		return (false);
