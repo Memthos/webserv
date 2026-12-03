@@ -29,15 +29,13 @@ class Client : public IDevice
 
 		uint32_t		getAddress() const;
 		uint16_t		getPort() const;
-		int			getSocket() const;
-		sockaddr_in	getSin() const;
-		time_t		getStartTime() const;
-		void		resetStartTime();
-		time_t		getTimeout() const;
-
+		int				getSocket() const;
+		sockaddr_in		getSin() const;
+		time_t			getStartTime() const;
+		void			resetStartTime();
+		time_t			getTimeout() const;
 		client_status	getStatus() const;
 		void			setStatus(client_status status);
-
 		const Request	&getRequest() const;
 		Request			&getRequest();
 		void			setRequest(Request &req);
