@@ -12,6 +12,7 @@ CGI::CGI()
 {
 	_pid = INVALID_PID;
 	_inputfd = -1;
+	_outputfd = -1;
 	_exit_status = -1;
 	_input_available = false;
 	_output_available = false;
@@ -26,6 +27,7 @@ CGI::CGI(Server &serv, time_t timeout)
 	_pid = INVALID_PID;
 	_exit_status = -1;
 	_inputfd = -1;
+	_outputfd = -1;
 	_input_available = false;
 	_output_available = false;
 	_server = &serv;
@@ -42,9 +44,13 @@ CGI::CGI(const CGI &other)
 	{
 		_pid = other.getPid();
 		_exit_status = other._exit_status;
-		_inputfd = dup(other._inputfd);
-		_outputfd = dup(other._outputfd);
-		if (INVALID_FD == _inputfd || INVALID_FD == _outputfd)
+		_inputfd = -1;
+		if (other._inputfd != -1)
+			_inputfd = dup(other._inputfd);
+		_outputfd = -1;
+		if (_outputfd != -1)
+			_outputfd = dup(other._outputfd);
+		if ((INVALID_FD == _inputfd && -1 != other._inputfd) || (INVALID_FD == _outputfd && -1 != other._outputfd))
 			throw Exception("failed to dup cgi fds");
 		_input_available = other._input_available;
 		_output_available = other._output_available;
@@ -135,6 +141,11 @@ time_t	CGI::getStartTime() const
 time_t	CGI::getTimeout() const
 {
 	return (_timeout);
+}
+
+int				CGI::getExitStatus() const
+{
+	return (_exit_status);
 }
 
 bool	CGI::sendData(const std::string &data)
