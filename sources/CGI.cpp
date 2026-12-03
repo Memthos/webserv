@@ -50,7 +50,7 @@ CGI::CGI(const CGI &other)
 		_outputfd = -1;
 		if (_outputfd != -1)
 			_outputfd = dup(other._outputfd);
-		if ((INVALID_FD == _inputfd && -1 != other._inputfd) || (INVALID_FD == _outputfd && -1 != other._outputfd))
+		if ((INVALID_FD == _inputfd && INVALID_FD != other._inputfd) || (INVALID_FD == _outputfd && INVALID_FD != other._outputfd))
 			throw Exception("failed to dup cgi fds");
 		_input_available = other._input_available;
 		_output_available = other._output_available;
@@ -67,9 +67,13 @@ CGI	&CGI::operator=(const CGI &other)
 	{
 		_pid = other.getPid();
 		_exit_status = other._exit_status;
-		_inputfd = dup(other._inputfd);
-		_outputfd = dup(other._outputfd);
-		if (INVALID_FD == _inputfd || INVALID_FD == _outputfd)
+		_inputfd = -1;
+		if (other._inputfd != -1)
+			_inputfd = dup(other._inputfd);
+		_outputfd = -1;
+		if (_outputfd != -1)
+			_outputfd = dup(other._outputfd);
+		if ((INVALID_FD == _inputfd && INVALID_FD != other._inputfd) || (INVALID_FD == _outputfd && INVALID_FD != other._outputfd))
 			throw Exception("failed to dup cgi fds");
 		_input_available = other._input_available;
 		_output_available = other._output_available;
