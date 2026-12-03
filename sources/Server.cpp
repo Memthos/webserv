@@ -184,10 +184,11 @@ void	Server::update()
 		}
 		if (CLIENT_DISCONNECTED == curClient.getStatus())
 		{
-			// std::cout << "Server: " << curClient << " disconnected" << std::endl;
+			std::cout << "Server: " << curClient << " disconnected" << std::endl;
 			close(curClient.getSocket());
 			pollfdIt = _pollfds.erase(pollfdIt);
 			_clients.erase(clientIt);
+			std::cout << *this << std::endl;
 			continue;
 		}
 		++pollfdIt;
@@ -206,13 +207,12 @@ void	Server::AcceptClient()
 		throw Exception("failed to accept new client");
 
 	Client newClient(socket, sin);
-	// std::cout << "Server: " << newClient << " connected" << std::endl;
+	std::cout << "Server: " << newClient << " connected" << std::endl;
 	_clients[newClient.getSocket()] = newClient;
 
-	pollfd client_pollfd;
-	client_pollfd.fd = newClient.getSocket();
-	client_pollfd.events = POLLIN | POLLOUT;
+	pollfd	client_pollfd = {newClient.getSocket(), POLLIN | POLLOUT, 0};
 	_pollfds.push_back(client_pollfd);
+	std::cout << *this << std::endl;
 	return ;
 }
 
@@ -332,6 +332,7 @@ pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 	_pollfds.insert(pos, opfd);
 	pos = _pollfds.begin() + _cgis.size();
 	_pollfds.insert(pos, ipfd);
+	std::cout << "CGI added" << std::endl;
 	return (cgi.getPid());
 }
 

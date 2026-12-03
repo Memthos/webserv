@@ -330,6 +330,7 @@ void	CGI::checkProcess()
 		exit_status = WTERMSIG(exit_status) + 128;
 	_exit_status = exit_status;
 	_exited = true;
+	std::cout << "CGI exited" << std::endl;
 	return ;
 }
 
