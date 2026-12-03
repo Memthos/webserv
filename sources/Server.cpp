@@ -43,7 +43,8 @@ Server::Server(const Server &other)
 		_sin = other.getSin();
 		_clients = other._clients;
 		_cgis = other._cgis;
-		_pollfds = other._pollfds;
+		_pollfds_client = other._pollfds_client;
+		_pollfds_cgi = other._pollfds_cgi;
 		_lastReceivedBytes = other._lastReceivedBytes;
 	}
 	return ;
@@ -64,7 +65,6 @@ void	Server::Start()
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
 		throw Exception("failed to generate socket");
-	_pollfds.push_back((pollfd){_socket, POLLIN, 0});
 
 	int	enable = 1;
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
@@ -75,6 +75,7 @@ void	Server::Start()
 
 	if (0 != listen(_socket, 1))
 		throw Exception("failed to listen");
+	return ;
 }
 
 void	Server::Stop()
@@ -82,17 +83,28 @@ void	Server::Stop()
 	std::vector<CGI>::iterator	cgiIt = _cgis.begin();
 	while (cgiIt != _cgis.end())
 	{
-		// if (INVALID_PID == kill(cgiIt->getPid(), SIGTERM))
-		// 	ERROR("Failed to kill" << *cgiIt);
+		if (INVALID_PID != cgiIt->getPid())
+			if (INVALID_PID == kill(cgiIt->getPid(), SIGTERM))
+				ERROR("Failed to kill" << *cgiIt);
 		++cgiIt;
 	}
-	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
+	std::vector<pollfd>::iterator	pollfdIt = _pollfds_client.begin();
+	for (; pollfdIt != _pollfds_client.end(); ++pollfdIt)
 	{
-		if (pollfdIt->fd != -1)
+		if (pollfdIt->fd != INVALID_FD)
 			close(pollfdIt->fd);
-		pollfdIt->fd = INVALID_SOCKET;
+		pollfdIt->fd = INVALID_FD;
 	}
-	_pollfds.clear();
+	for (pollfdIt = _pollfds_cgi.begin(); pollfdIt != _pollfds_cgi.end(); ++pollfdIt)
+	{
+		if (pollfdIt->fd != INVALID_FD)
+			close(pollfdIt->fd);
+		pollfdIt->fd = INVALID_FD;
+	}
+	if (INVALID_SOCKET != _socket)
+		close(_socket);
+	_pollfds_client.clear();
+	_pollfds_cgi.clear();
 	_clients.clear();
 	_cgis.clear();
 	return ;
@@ -105,12 +117,23 @@ void	Server::update()
 	if (INVALID_SOCKET == _socket)
 		throw Exception("invalid socket");
 
-	int	polled = poll(_pollfds.data(), _pollfds.size(), 10);
+	std::vector<pollfd>	pollfds;
+	pollfds.push_back((pollfd){_socket, POLLIN, 0});
+	pollfds.insert(pollfds.end(), _pollfds_cgi.begin(), _pollfds_cgi.end());
+	pollfds.insert(pollfds.end(), _pollfds_client.begin(), _pollfds_client.end());
+
+	int	polled = poll(pollfds.data(), pollfds.size(), 0);
 	if (polled < 0)
 		throw Exception("failed to poll clients");
 	if (0 == polled)
 		return ;
-	if (_pollfds[0].revents & POLLIN)
+
+	size_t	cgi_old_size = _pollfds_cgi.size();
+	_pollfds_cgi.clear();
+	_pollfds_cgi.insert(_pollfds_cgi.begin(), pollfds.begin() + 1, pollfds.begin() + cgi_old_size + 1);
+	_pollfds_client.clear();
+	_pollfds_client.insert(_pollfds_client.begin(), pollfds.begin() + cgi_old_size + 1, pollfds.end());
+	if (pollfds[0].revents & POLLIN)
 	{
 		AcceptClient();
 		return ;
@@ -129,10 +152,10 @@ void	Server::updateCGIs()
 	while (index < _cgis.size())
 	{
 		_cgis[index].setInputAvailability(false);
-		if (_pollfds[index * 2 + 1].revents & POLLOUT)
+		if (_pollfds_cgi[index * 2].revents & POLLOUT)
 			_cgis[index].setInputAvailability(true);
 		_cgis[index].setOutputAvailability(false);
-		if (_pollfds[index * 2 + 2].revents & POLLIN)
+		if (_pollfds_cgi[index * 2 + 1].revents & POLLIN)
 			_cgis[index].setOutputAvailability(true);
 		_cgis[index].update();
 		++index;
@@ -145,13 +168,13 @@ void	Server::updateClients()
 	if (_clients.empty())
 		return ;
 
-	std::vector<pollfd>::iterator	pollfdIt = _pollfds.begin() + _cgis.size() + 1;
-	while (pollfdIt < _pollfds.end())
+	std::vector<pollfd>::iterator	client_pfd_it = _pollfds_client.begin();
+	while (client_pfd_it < _pollfds_client.end())
 	{
-		const std::map<int, Client>::iterator	clientIt = _clients.find(pollfdIt->fd);
+		const std::map<int, Client>::iterator	clientIt = _clients.find(client_pfd_it->fd);
 		if (clientIt == _clients.end())
 		{
-			pollfdIt = _pollfds.erase(pollfdIt);
+			client_pfd_it = _pollfds_client.erase(client_pfd_it);
 			continue;
 		}
 
@@ -172,7 +195,7 @@ void	Server::updateClients()
 				client.getRequest().SetRequestOutBody(cgi_data);
 			}
 		}
-		if (pollfdIt->revents & POLLERR)
+		if (client_pfd_it->revents & POLLERR)
 		{
 			socklen_t	err;
 			uint32_t	errsize = sizeof(err);
@@ -183,13 +206,13 @@ void	Server::updateClients()
 				std::cerr << __FILE__"(l:" << __LINE__ << "): " << "client returned an error: " << strerror(err) << std::endl;
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (pollfdIt->revents & (POLLHUP | POLLNVAL))
+		if (client_pfd_it->revents & (POLLHUP | POLLNVAL))
 		{
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (pollfdIt->revents & POLLIN)
+		if (client_pfd_it->revents & POLLIN)
 			Receive(client);
-		if (pollfdIt->revents & POLLOUT && FinishedReceiveHeader(client.getData()))
+		if (client_pfd_it->revents & POLLOUT && FinishedReceiveHeader(client.getData()))
 		{
 			Request	clientRequest(client, *this);
 			client.setRequest(clientRequest);
@@ -209,12 +232,12 @@ void	Server::updateClients()
 		{
 			std::cout << "Server: " << client << " disconnected" << std::endl;
 			close(client.getSocket());
-			pollfdIt = _pollfds.erase(pollfdIt);
+			client_pfd_it = _pollfds_client.erase(client_pfd_it);
 			_clients.erase(clientIt);
 			std::cout << *this << std::endl;
 			continue;
 		}
-		++pollfdIt;
+		++client_pfd_it;
 	}
 	return ;
 }
@@ -233,10 +256,26 @@ void	Server::AcceptClient()
 	std::cout << "Server: " << newClient << " connected" << std::endl;
 	_clients[newClient.getSocket()] = newClient;
 
-	pollfd	client_pollfd = {newClient.getSocket(), POLLIN | POLLOUT, 0};
-	_pollfds.push_back(client_pollfd);
+	pollfd	cpfd = {newClient.getSocket(), POLLIN | POLLOUT, 0};
+	_pollfds_client.push_back(cpfd);
 	std::cout << *this << std::endl;
 	return ;
+}
+
+pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
+{
+	CGI	tmp(*this, timeout);
+	_cgis.push_back(tmp);
+	CGI	&cgi = _cgis.back();
+	cgi.exec(cgiArgs, cgiEnvp);
+
+	pollfd	ipfd = {cgi.getInputfd(), POLLOUT, 0};
+	pollfd	opfd = {cgi.getOutputfd(), POLLIN, 0};
+	_pollfds_cgi.push_back(ipfd);
+	_pollfds_cgi.push_back(opfd);
+	std::cout << "CGI added" << std::endl;
+	std::cout << *this << std::endl;
+	return (cgi.getPid());
 }
 
 bool	Server::FinishedReceiveHeader(const std::string &str)
@@ -322,26 +361,14 @@ const std::vector<CGI>	&Server::getCGIs() const
 	return (_cgis);
 }
 
-pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
+const std::vector<pollfd>	&Server::getPollfdClient() const
 {
-	CGI	tmp(*this, timeout);
-	_cgis.push_back(tmp);
-	CGI	&cgi = _cgis.back();
-	cgi.exec(cgiArgs, cgiEnvp);
-
-	pollfd	ipfd = {cgi.getInputfd(), POLLOUT, 0};
-	pollfd	opfd = {cgi.getOutputfd(), POLLIN, 0};
-	std::vector<pollfd>::iterator pos = _pollfds.begin() + _cgis.size();
-	_pollfds.insert(pos, opfd);
-	pos = _pollfds.begin() + _cgis.size();
-	_pollfds.insert(pos, ipfd);
-	std::cout << "CGI added" << std::endl;
-	return (cgi.getPid());
+	return (_pollfds_client);
 }
 
-const std::vector<pollfd>	&Server::getPollfds() const
+const std::vector<pollfd>	&Server::getPollfdCGI() const
 {
-	return (_pollfds);
+	return (_pollfds_cgi);
 }
 
 const t_config	&Server::getConfig() const
@@ -356,11 +383,12 @@ ssize_t	Server::getLastReceivedBytes() const
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv)
 {
-	os << "Server Status:\n{\nsocket: " << serv.getSocket()
+	os << "\nServer Status:\n{\nsocket: " << serv.getSocket()
 	<< "\naddress: " << iptos(serv.getAddress())
 	<< "\nport: " << serv.getPort()
 	<< "\nclients:\n" << serv.getClients()
 	<< "\ncgis:\n" << serv.getCGIs()
-	<< "\npollfds: " << serv.getPollfds() << "\n};";
+	<< "\nclients fds:\n" << serv.getPollfdClient()
+	<< "\nCGIs fds:\n" << serv.getPollfdCGI() << "\n}\n";
 	return (os);
 }

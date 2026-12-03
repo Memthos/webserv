@@ -21,7 +21,8 @@ class Server : public IDevice
 
 		std::map<int, Client>	_clients;
 		std::vector<CGI>		_cgis;
-		std::vector<pollfd>		_pollfds;
+		std::vector<pollfd>		_pollfds_client;
+		std::vector<pollfd>		_pollfds_cgi;
 		ssize_t					_lastReceivedBytes;
 
 		void	AcceptClient();
@@ -41,16 +42,17 @@ class Server : public IDevice
 		void	Receive(Client &client);
 		pid_t	addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp);
 
-		uint32_t			getAddress() const;
-		uint16_t			getPort() const;
-		int				getSocket() const;
-		sockaddr_in		getSin() const;
-		const t_config	&getConfig() const;
-		ssize_t			getLastReceivedBytes() const;
+		uint32_t					getAddress() const;
+		uint16_t					getPort() const;
+		int							getSocket() const;
+		sockaddr_in					getSin() const;
+		const std::vector<pollfd>	&getPollfdClient() const;
+		const std::vector<pollfd>	&getPollfdCGI() const;
+		const t_config				&getConfig() const;
+		ssize_t						getLastReceivedBytes() const;
 
 		const std::map<int, Client>	&getClients() const;
 		const std::vector<CGI>		&getCGIs() const;
-		const std::vector<pollfd>	&getPollfds() const;
 };
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv);
