@@ -17,7 +17,7 @@ CGI::CGI()
 	_input_available = false;
 	_output_available = false;
 	_exited = false;
-	_killed = false;
+	_timed_out = false;
 	_server = NULL;
 	_startTime = time(NULL);
 	_timeout = 20;
@@ -33,7 +33,7 @@ CGI::CGI(Server &serv, time_t timeout)
 	_input_available = false;
 	_output_available = false;
 	_exited = false;
-	_killed = false;
+	_timed_out = false;
 	_server = &serv;
 	_startTime = time(NULL);
 	_timeout = timeout;
@@ -59,7 +59,7 @@ CGI::CGI(const CGI &other)
 		_input_available = other._input_available;
 		_output_available = other._output_available;
 		_exited = other._exited;
-		_killed = other._killed;
+		_timed_out = other._timed_out;
 		_server = other._server;
 		_startTime = other.getStartTime();
 		_timeout = other._timeout;
@@ -84,7 +84,7 @@ CGI	&CGI::operator=(const CGI &other)
 		_input_available = other._input_available;
 		_output_available = other._output_available;
 		_exited = other._exited;
-		_killed = other._killed;
+		_timed_out = other._timed_out;
 		_server = other._server;
 		_startTime = other._startTime;
 		_timeout = other._timeout;
@@ -171,14 +171,14 @@ void	CGI::setStateExited(bool state)
 	return ;
 }
 
-bool	CGI::getStateKilled() const
+bool	CGI::getStateTimedOut() const
 {
-	return (_killed);
+	return (_timed_out);
 }
 
-void	CGI::setStateKilled(bool state)
+void	CGI::setStateTimedOut(bool state)
 {
-	_killed = state;
+	_timed_out = state;
 	return ;
 }
 
@@ -192,7 +192,7 @@ void	CGI::update()
 		if (INVALID_PID == kill(getPid(), SIGTERM))
 			ERROR("Failed to kill" << *this);
 		std::cout << "Server: " << *this << " timedout" << std::endl;
-		_killed = true;
+		_timed_out = true;
 	}
 	return ;
 }
