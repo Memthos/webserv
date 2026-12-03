@@ -15,6 +15,8 @@ class	CGI
 		int		_outputfd;
 		bool	_input_available;
 		bool	_output_available;
+		bool	_exited;
+		bool	_killed;
 		time_t	_timeout;
 		time_t	_startTime;
 		Server	*_server;
@@ -33,6 +35,10 @@ class	CGI
 		void			setInputAvailability(bool state);
 		bool			getOutputAvailability() const;
 		void			setOutputAvailability(bool state);
+		bool			getStateExited() const;
+		void			setStateExited(bool state);
+		bool			getStateKilled() const;
+		void			setStateKilled(bool state);
 		const Server	&getServer() const;
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;

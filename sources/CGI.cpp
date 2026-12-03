@@ -16,6 +16,8 @@ CGI::CGI()
 	_exit_status = -1;
 	_input_available = false;
 	_output_available = false;
+	_exited = false;
+	_killed = false;
 	_server = NULL;
 	_startTime = time(NULL);
 	_timeout = 20;
@@ -30,6 +32,8 @@ CGI::CGI(Server &serv, time_t timeout)
 	_outputfd = -1;
 	_input_available = false;
 	_output_available = false;
+	_exited = false;
+	_killed = false;
 	_server = &serv;
 	_startTime = time(NULL);
 	_timeout = timeout;
@@ -54,6 +58,8 @@ CGI::CGI(const CGI &other)
 			throw Exception("failed to dup cgi fds");
 		_input_available = other._input_available;
 		_output_available = other._output_available;
+		_exited = other._exited;
+		_killed = other._killed;
 		_server = other._server;
 		_startTime = other.getStartTime();
 		_timeout = other._timeout;
@@ -77,6 +83,8 @@ CGI	&CGI::operator=(const CGI &other)
 			throw Exception("failed to dup cgi fds");
 		_input_available = other._input_available;
 		_output_available = other._output_available;
+		_exited = other._exited;
+		_killed = other._killed;
 		_server = other._server;
 		_startTime = other._startTime;
 		_timeout = other._timeout;
@@ -147,9 +155,31 @@ time_t	CGI::getTimeout() const
 	return (_timeout);
 }
 
-int				CGI::getExitStatus() const
+int	CGI::getExitStatus() const
 {
 	return (_exit_status);
+}
+
+bool	CGI::getStateExited() const
+{
+	return (_exited);
+}
+
+void	CGI::setStateExited(bool state)
+{
+	_exited = state;
+	return ;
+}
+
+bool	CGI::getStateKilled() const
+{
+	return (_killed);
+}
+
+void	CGI::setStateKilled(bool state)
+{
+	_killed = state;
+	return ;
 }
 
 bool	CGI::sendData(const std::string &data)
