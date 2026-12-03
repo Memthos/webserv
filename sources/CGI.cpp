@@ -191,7 +191,7 @@ void	CGI::update()
 	{
 		if (INVALID_PID == kill(getPid(), SIGTERM))
 			ERROR("Failed to kill" << *this);
-		std::cout << "Server: " << *this << " timedout" << std::endl;
+		std::cout << *this << " timed out" << std::endl;
 		_timed_out = true;
 	}
 	return ;
