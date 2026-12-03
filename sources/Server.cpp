@@ -224,35 +224,13 @@ void	Server::updateCGIs()
 		return ;
 	while (index < _cgis.size())
 	{
-		std::vector<pollfd>::iterator	erasePollfdIt = _pollfds.begin() + index * 2 + 1;
-
-		_cgis[index].checkProcess();
+		_cgis[index].setInputAvailability(false);
 		if (_pollfds[index * 2 + 1].revents & POLLOUT)
 			_cgis[index].setInputAvailability(true);
-		else
-			_cgis[index].setInputAvailability(false);
+		_cgis[index].setOutputAvailability(false);
 		if (_pollfds[index * 2 + 2].revents & POLLIN)
 			_cgis[index].setOutputAvailability(true);
-		else
-			_cgis[index].setOutputAvailability(false);
-
-		if (time(NULL) > _cgis[index].getStartTime() + _cgis[index].getTimeout())
-		{
-			if (INVALID_PID == kill(_cgis[index].getPid(), SIGTERM))
-				ERROR("Failed to kill" << _cgis[index]);
-			std::cout << "Server: " << _cgis[index] << " timedout" << std::endl;
-
-			std::vector<CGI>::iterator		eraseCgiIt = _cgis.begin() + index;
-			_cgis.erase(eraseCgiIt);
-			_pollfds.erase(erasePollfdIt);
-			_pollfds.erase(erasePollfdIt + 1);
-			continue;
-		}
-		if (_cgis[index].getExitStatus() >= 0)
-		{
-			_pollfds.erase(erasePollfdIt);
-			_pollfds.erase(erasePollfdIt + 1);
-		}
+		_cgis[index].update();
 		++index;
 	}
 	return ;
