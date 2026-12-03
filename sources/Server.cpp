@@ -90,8 +90,8 @@ void	Server::Stop()
 	}
 	for (std::vector<pollfd>::iterator pollfdIt = _pollfds.begin(); pollfdIt != _pollfds.end(); ++pollfdIt)
 	{
-		// if (pollfdIt->fd != -1)
-		// 	close(pollfdIt->fd);
+		if (pollfdIt->fd != -1)
+			close(pollfdIt->fd);
 		pollfdIt->fd = INVALID_SOCKET;
 	}
 	_pollfds.clear();
@@ -118,74 +118,99 @@ void	Server::update()
 		return ;
 	}
 	updateCGIs();
+	updateClients();
+	return ;
+}
+
+void	Server::updateCGIs()
+{
+	size_t	index = 0;
+
+	if (_cgis.empty())
+		return ;
+	while (index < _cgis.size())
+	{
+		_cgis[index].setInputAvailability(false);
+		if (_pollfds[index * 2 + 1].revents & POLLOUT)
+			_cgis[index].setInputAvailability(true);
+		_cgis[index].setOutputAvailability(false);
+		if (_pollfds[index * 2 + 2].revents & POLLIN)
+			_cgis[index].setOutputAvailability(true);
+		_cgis[index].update();
+		++index;
+	}
+	return ;
+}
+
+void	Server::updateClients()
+{
 	if (_clients.empty())
 		return ;
-	std::vector<pollfd>::iterator pollfdIt = _pollfds.begin() + _cgis.size() + 1;
+
+	std::vector<pollfd>::iterator	pollfdIt = _pollfds.begin() + _cgis.size() + 1;
 	while (pollfdIt < _pollfds.end())
 	{
-		const std::map<int, Client>::iterator clientIt = _clients.find(pollfdIt->fd);
-
+		const std::map<int, Client>::iterator	clientIt = _clients.find(pollfdIt->fd);
 		if (clientIt == _clients.end())
 		{
 			pollfdIt = _pollfds.erase(pollfdIt);
 			continue;
 		}
 
-		Client	&curClient(clientIt->second);
-
-		if (true == curClient.getRequest().GetCreatedCgi())
+		Client	&client(clientIt->second);
+		if (true == client.getRequest().GetCreatedCgi())
 		{
 			size_t		index;
 			std::string	cgi_data;
 
 			for (index = 0; index < _cgis.size(); ++index)
-				if (_cgis[index].getPid() == curClient.getRequest().GetCgiPid())
+				if (_cgis[index].getPid() == client.getRequest().GetCgiPid())
 					break;
 			if (index < _cgis.size())
 			{
 				CGI	&cgi = _cgis[index];
-				cgi.sendData(curClient.getRequest().GetRequestInBody());
+				cgi.sendData(client.getRequest().GetRequestInBody());
 				cgi.receiveData(cgi_data);
-				curClient.getRequest().SetRequestOutBody(cgi_data);
+				client.getRequest().SetRequestOutBody(cgi_data);
 			}
 		}
 		if (pollfdIt->revents & POLLERR)
 		{
 			socklen_t	err;
-			uint32_t		errsize = sizeof(err);
+			uint32_t	errsize = sizeof(err);
 
-			if (getsockopt(curClient.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
-				ERROR("failed to retrieve error for " << curClient);
+			if (getsockopt(client.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
+				ERROR("failed to retrieve error for " << client);
 			else
 				std::cerr << __FILE__"(l:" << __LINE__ << "): " << "client returned an error: " << strerror(err) << std::endl;
-			curClient.setStatus(CLIENT_DISCONNECTED);
+			client.setStatus(CLIENT_DISCONNECTED);
 		}
 		if (pollfdIt->revents & (POLLHUP | POLLNVAL))
 		{
-			curClient.setStatus(CLIENT_DISCONNECTED);
+			client.setStatus(CLIENT_DISCONNECTED);
 		}
 		if (pollfdIt->revents & POLLIN)
-			Receive(curClient);
-		if (pollfdIt->revents & POLLOUT && FinishedReceiveHeader(curClient.getData()))
+			Receive(client);
+		if (pollfdIt->revents & POLLOUT && FinishedReceiveHeader(client.getData()))
 		{
-			Request	clientRequest(curClient, *this);
-			curClient.setRequest(clientRequest);
+			Request	clientRequest(client, *this);
+			client.setRequest(clientRequest);
 
-			curClient.clearData();
-			curClient.resetStartTime();
+			client.clearData();
+			client.resetStartTime();
 			clientRequest.exec();
 		}
-		if (time(NULL) > curClient.getStartTime() + curClient.getTimeout())
+		if (time(NULL) > client.getStartTime() + client.getTimeout())
 		{
-			Request	req(curClient, *this);
+			Request	req(client, *this);
 			req.SetCloseConnection(true);
 			req.SendRequest(408);
-			curClient.setStatus(CLIENT_DISCONNECTED);
+			client.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (CLIENT_DISCONNECTED == curClient.getStatus())
+		if (CLIENT_DISCONNECTED == client.getStatus())
 		{
-			std::cout << "Server: " << curClient << " disconnected" << std::endl;
-			close(curClient.getSocket());
+			std::cout << "Server: " << client << " disconnected" << std::endl;
+			close(client.getSocket());
 			pollfdIt = _pollfds.erase(pollfdIt);
 			_clients.erase(clientIt);
 			std::cout << *this << std::endl;
@@ -213,26 +238,6 @@ void	Server::AcceptClient()
 	pollfd	client_pollfd = {newClient.getSocket(), POLLIN | POLLOUT, 0};
 	_pollfds.push_back(client_pollfd);
 	std::cout << *this << std::endl;
-	return ;
-}
-
-void	Server::updateCGIs()
-{
-	size_t	index = 0;
-
-	if (_cgis.empty())
-		return ;
-	while (index < _cgis.size())
-	{
-		_cgis[index].setInputAvailability(false);
-		if (_pollfds[index * 2 + 1].revents & POLLOUT)
-			_cgis[index].setInputAvailability(true);
-		_cgis[index].setOutputAvailability(false);
-		if (_pollfds[index * 2 + 2].revents & POLLIN)
-			_cgis[index].setOutputAvailability(true);
-		_cgis[index].update();
-		++index;
-	}
 	return ;
 }
 

@@ -26,6 +26,7 @@ class Server : public IDevice
 
 		void	AcceptClient();
 		void	updateCGIs();
+		void	updateClients();
 		bool	FinishedReceiveHeader(const std::string &str);
 
 	public:
