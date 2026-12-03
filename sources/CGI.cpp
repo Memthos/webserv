@@ -182,6 +182,21 @@ void	CGI::setStateKilled(bool state)
 	return ;
 }
 
+void	CGI::update()
+{
+	if (INVALID_PID == _pid)
+		return ;
+	checkProcess();
+	if (time(NULL) > getStartTime() + getTimeout())
+	{
+		if (INVALID_PID == kill(getPid(), SIGTERM))
+			ERROR("Failed to kill" << *this);
+		std::cout << "Server: " << *this << " timedout" << std::endl;
+		_killed = true;
+	}
+	return ;
+}
+
 bool	CGI::sendData(const std::string &data)
 {
 	size_t	total = 0;
@@ -314,6 +329,7 @@ void	CGI::checkProcess()
 	else if (WIFSIGNALED(exit_status))
 		exit_status = WTERMSIG(exit_status) + 128;
 	_exit_status = exit_status;
+	_exited = true;
 	return ;
 }
 

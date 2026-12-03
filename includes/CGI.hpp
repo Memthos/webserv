@@ -43,6 +43,7 @@ class	CGI
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
 
+		void	update();
 		bool	receiveData(std::string &data);
 		bool	sendData(const std::string &data);
 		void	exec(char * const *cgiArgs, char * const *cgiEnvp);
