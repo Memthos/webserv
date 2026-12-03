@@ -1,6 +1,4 @@
-#include <signal.h>
 #include <sstream>
-
 #include "Server.hpp"
 #include "Parser.hpp"
 #include "Request.hpp"
