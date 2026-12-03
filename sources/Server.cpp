@@ -145,7 +145,8 @@ void	Server::update()
 
 void	Server::updateCGIs()
 {
-	size_t	index = 0;
+	size_t				index = 0;
+	std::vector<size_t>	erase_needed;
 
 	if (_cgis.empty())
 		return ;
@@ -158,8 +159,17 @@ void	Server::updateCGIs()
 		if (_pollfds_cgi[index * 2 + 1].revents & POLLIN)
 			_cgis[index].setOutputAvailability(true);
 		_cgis[index].update();
+		if (_cgis[index].getStateExited() || _cgis[index].getStateTimedOut())
+		{
+			erase_needed.push_back(index * 2);
+			erase_needed.push_back(index * 2 + 1);
+		}
 		++index;
 	}
+	for (size_t index = 0; index < erase_needed.size(); ++index)
+		_pollfds_cgi.erase(_pollfds_cgi.begin() + erase_needed[index] - index);
+	if (erase_needed.size())
+		std::cout << *this << std::endl;
 	return ;
 }
 
