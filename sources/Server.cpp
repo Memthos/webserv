@@ -150,8 +150,8 @@ for (size_t index = 0; index < _cgis.size(); ++ index)
 		_cgis[index].update();
 		if (_cgis[index].getStateExited() || _cgis[index].getStateTimedOut())
 		{
-			_pfds_erase_queue.push_back(it - _pfds.begin() - 1);
-			_pfds_erase_queue.push_back((it + 1) - _pfds.begin() - 1);
+			_pfds_erase_queue.push_back(it - _pfds.begin());
+			_pfds_erase_queue.push_back((it + 1) - _pfds.begin());
 			++_pfds_cgi_erase_count;
 		}
 	}
