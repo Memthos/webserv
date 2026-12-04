@@ -19,7 +19,7 @@ static std::string	CreateHTTPHeader(const std::string &type, const std::string &
 {
 	std::string	data = "HTTP_" + type + "=" + value;
 
-	for (size_t i = 5; i < data.length(); ++i)
+	for (size_t i = 5; i < data.length() && data[i] != '='; ++i)
 	{
 		if (data[i] == '-')
 			data[i] = '_';

@@ -134,10 +134,10 @@ void	Request::GetSpecialHeaders(std::string &body)
 
 	while (std::getline(ss, curLine))
 	{
+		body.erase(0, body.find('\n') + 1);
+
 		if (0 == curLine.compare("\r"))
 			return ;
-
-		body.erase(0, getData().find('\n'));
 
 		if (curLine[curLine.length() - 1] != '\r' || curLine.find(": ") == std::string::npos)
 			break ;
@@ -172,8 +172,10 @@ void	Request::SendRequest(const int code)
 
 void	Request::SendRequest(const int code, std::string &body)
 {
+	_requestAnswerCode = code;
+
 	GetSpecialHeaders(body);
 	ParseSpecialHeaders();
-	std::string	request = BuildRequest(code, body);
+	std::string	request = BuildRequest(_requestAnswerCode, body);
 	getServer().Send(getClient(), request);
 }
