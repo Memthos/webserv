@@ -121,10 +121,7 @@ void	Server::update()
 	if (0 == polled)
 		return ;
 	if (_pfds[0].revents & POLLIN)
-	{
 		AcceptClient();
-		return ;
-	}
 	updateCGIs();
 	updateClients();
 	eraseQueues();
