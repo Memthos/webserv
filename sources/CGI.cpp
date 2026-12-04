@@ -34,6 +34,8 @@ CGI::CGI(Server &serv, time_t timeout)
 	_output_available = false;
 	_exited = false;
 	_timed_out = false;
+	_isExecuting = false;
+	_finishedRequest = false;
 	_server = &serv;
 	_startTime = time(NULL);
 	_timeout = timeout;
@@ -59,6 +61,8 @@ CGI::CGI(const CGI &other)
 		_input_available = other._input_available;
 		_output_available = other._output_available;
 		_exited = other._exited;
+		_isExecuting = other._isExecuting;
+		_finishedRequest = other._finishedRequest;
 		_timed_out = other._timed_out;
 		_server = other._server;
 		_startTime = other.getStartTime();
@@ -84,6 +88,8 @@ CGI	&CGI::operator=(const CGI &other)
 		_input_available = other._input_available;
 		_output_available = other._output_available;
 		_exited = other._exited;
+		_isExecuting = other._isExecuting;
+		_finishedRequest = other._finishedRequest;
 		_timed_out = other._timed_out;
 		_server = other._server;
 		_startTime = other._startTime;
@@ -182,6 +188,23 @@ void	CGI::setStateTimedOut(bool state)
 	return ;
 }
 
+bool			CGI::getFinishedRequest() const
+{
+	return (_finishedRequest);
+}
+void			CGI::setFinishedRequest(bool state)
+{
+	_finishedRequest = state;
+}
+bool			CGI::getIsExecuting() const
+{
+	return (_isExecuting);
+}
+void			CGI::setIsExecuting(bool state)
+{
+	_isExecuting = state;
+}
+
 void	CGI::update()
 {
 	if (INVALID_PID == _pid)
@@ -191,7 +214,7 @@ void	CGI::update()
 	{
 		if (INVALID_PID == kill(getPid(), SIGTERM))
 			ERROR("Failed to kill" << *this);
-		std::cout << *this << " timed out" << std::endl;
+		// std::cout << *this << " timed out" << std::endl;
 		_timed_out = true;
 	}
 	return ;
