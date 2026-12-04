@@ -59,7 +59,6 @@ void	Request::CreateCGI(Server *server)
 	for (it = _requestInHeaders.begin(); it != _requestInHeaders.end(); ++it)
 		cgiEnvpVec.push_back(CreateHTTPHeader(it->first, it->second));
 
-
 	std::vector<std::string>	cgiArgsVec;
 	cgiArgsVec.push_back(GetValidLocation().cgi_pass.GetValue());
 	cgiArgsVec.push_back(_requestInFileRealPath);

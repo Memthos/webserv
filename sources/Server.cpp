@@ -239,8 +239,8 @@ void	Server::updateClients()
 			client.setRequest(clientRequest);
 
 			client.clearData();
-			client.resetStartTime();
 			client.getRequest().exec();
+			client.resetStartTime();
 		}
 		if (time(NULL) > client.getStartTime() + client.getTimeout())
 		{
@@ -252,7 +252,7 @@ void	Server::updateClients()
 			}
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (CLIENT_DISCONNECTED == client.getStatus())
+		if (CLIENT_DISCONNECTED == client.getStatus() && false == client.getRequest().GetCreatedCgi())
 		{
 			_pfds_erase_queue.push_back(index);
 			close(client.getSocket());
