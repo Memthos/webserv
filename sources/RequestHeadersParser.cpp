@@ -33,12 +33,17 @@ static bool	FormateLine(std::stringstream &ss, std::string &line, const std::str
 	if (0 == line.compare("\r"))
 		return (true);
 
+	if (line[line.length() - 1] != '\r')
+		return (false);
 	line.erase(line.length() - 1);
 
 	if (0 == line.compare(0, requestType.length() + 1, requestType + " "))
 		return (true);
 
 	if (line.find(": ") == std::string::npos || line.find(": ") + 2 > line.length())
+		return (false);
+
+	if (line.find(" ") < line.find(":"))
 		return (false);
 
 	return (true);
