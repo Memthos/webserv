@@ -257,7 +257,7 @@ void	Server::updateClients()
 			_pfds_erase_queue.push_back(index);
 			close(client.getSocket());
 			_clients.erase(clientIt);
-			// std::cout << *this << std::endl;
+			std::cout << *this << std::endl;
 		}
 		++index;
 	}
