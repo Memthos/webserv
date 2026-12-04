@@ -53,7 +53,7 @@ CGI::CGI(const CGI &other)
 		if (other._inputfd != -1)
 			_inputfd = dup(other._inputfd);
 		_outputfd = -1;
-		if (_outputfd != -1)
+		if (other._outputfd != -1)
 			_outputfd = dup(other._outputfd);
 		if ((INVALID_FD == _inputfd && INVALID_FD != other._inputfd) || (INVALID_FD == _outputfd && INVALID_FD != other._outputfd))
 			throw Exception("failed to dup cgi fds");
@@ -79,7 +79,7 @@ CGI	&CGI::operator=(const CGI &other)
 		if (other._inputfd != -1)
 			_inputfd = dup(other._inputfd);
 		_outputfd = -1;
-		if (_outputfd != -1)
+		if (other._outputfd != -1)
 			_outputfd = dup(other._outputfd);
 		if ((INVALID_FD == _inputfd && INVALID_FD != other._inputfd) || (INVALID_FD == _outputfd && INVALID_FD != other._outputfd))
 			throw Exception("failed to dup cgi fds");
