@@ -103,10 +103,10 @@ static bool	IsRequestInFileValid(std::string &input, const std::string &host, co
 	if (true == input.empty())
 		return (false);
 
-	if (0 != input.compare(listen) || input[listen.length()] != '/')
+	if (0 != input.compare(0, listen.length(), listen) || input[listen.length()] != '/')
 		return (false);
 
-	input.erase(0, input.length());
+	input.erase(0, listen.length());
 
 	return (true);
 }
