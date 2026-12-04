@@ -20,7 +20,7 @@ CGI::CGI()
 	_timed_out = false;
 	_server = NULL;
 	_startTime = time(NULL);
-	_timeout = 20;
+	_timeout = 15;
 	return ;
 }
 
@@ -39,7 +39,7 @@ CGI::CGI(Server &serv, time_t timeout)
 	_startTime = time(NULL);
 	_timeout = timeout;
 	if (_timeout < 0)
-		_timeout = 20;
+		_timeout = 15;
 	return ;
 }
 

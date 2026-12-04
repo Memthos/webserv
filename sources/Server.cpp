@@ -155,6 +155,32 @@ for (size_t index = 0; index < _cgis.size(); ++ index)
 	return ;
 }
 
+static bool	IsCgiBodyEmpty(const std::string &body)
+{
+	std::string	data(body);
+
+	if (true == data.empty())
+		return (true);
+
+	std::stringstream	ss(data);
+	std::string			curLine = data.substr(0, data.find('\n'));
+
+	if (curLine.find('\r') == std::string::npos || curLine.find(": ") == std::string::npos)
+		return (false);
+
+	while (std::getline(ss, curLine))
+	{
+		data.erase(0, data.find('\n') + 1);
+
+		if (0 == curLine.compare("\r"))
+			break ;
+
+		if (curLine[curLine.length() - 1] != '\r' || curLine.find(": ") == std::string::npos || curLine.find(" ") < curLine.find(":"))
+			break ;
+	}
+	return (data.empty());
+}
+
 void	Server::updateClients()
 {
 	if (_clients.empty())
@@ -194,18 +220,18 @@ void	Server::updateClients()
 					client.getRequest().SetCreatedCgi(false);
 					_cgis.erase(_cgis.begin() + index);
 				}
-				else if (true == cgi.getStateExited())
+				else if (true == cgi.getStateExited() || true == cgi.getStateTimedOut())
 				{
 					std::string	cgi_data;
 
 					if (true == cgi.receiveData(cgi_data))
 					{
-						int	code = cgi.getExitStatus();
-						if (true == cgi_data.empty())
-							code = 502;
-						else if (code == 0)
-							code = 200;
-						client.getRequest().SendRequest(code, cgi_data);
+						if (true == IsCgiBodyEmpty(cgi_data))
+							client.getRequest().SendRequest(502);
+						else if (cgi.getExitStatus() != 0)
+							client.getRequest().SendRequest(500);
+						else
+							client.getRequest().SendRequest(200, cgi_data);
 
 						client.getRequest().SetCreatedCgi(false);
 						_cgis.erase(_cgis.begin() + index);

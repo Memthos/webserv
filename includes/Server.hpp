@@ -6,7 +6,6 @@
 # include <vector>
 # include <string>
 # include <map>
-# include <cerrno>
 
 # include "IDevice.hpp"
 # include "Parser.hpp"
@@ -35,7 +34,7 @@ class Server : public IDevice
 		void	loadQueues();
 		void	eraseQueues();
 		bool	FinishedReceiveHeader(const std::string &str);
-		
+
 		std::vector<pollfd>::iterator	getCgiPollfd(const CGI &cgi);
 
 	public:

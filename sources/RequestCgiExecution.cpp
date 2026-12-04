@@ -69,6 +69,6 @@ void	Request::CreateCGI(Server *server)
 	std::vector<char *>	cgiEnvpTab = VecToTab(cgiEnvpVec);
 	cgiEnvpTab.push_back(NULL);
 
-	_requestCgiPid = server->addCGI(20, cgiArgsTab.data(), cgiEnvpTab.data());
+	_requestCgiPid = server->addCGI(15, cgiArgsTab.data(), cgiEnvpTab.data());
 	_cgi = true;
 }

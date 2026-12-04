@@ -2,6 +2,7 @@
 #include <sstream>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <cerrno>
 
 #include "Request.hpp"
 #include "Server.hpp"

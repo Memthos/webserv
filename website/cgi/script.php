@@ -24,8 +24,6 @@ if (isset($q['fail'])) {
 }
 
 if (isset($q['empty'])) {          // no output at all: the server should answer 502/500
-    if (function_exists('posix_kill'))
-        posix_kill(posix_getpid(), 9);
     exit(0);
 }
 
