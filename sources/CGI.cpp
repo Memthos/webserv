@@ -337,7 +337,7 @@ void	CGI::checkProcess()
 	int	exit_status;
 	int	status;
 
-	if (INVALID_PID == _pid)
+	if (INVALID_PID == _pid || _exited || _timed_out)
 		return ;
 	status = waitpid(_pid, &exit_status, WNOHANG);
 	if (status < 0)
