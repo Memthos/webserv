@@ -179,17 +179,35 @@ void	Server::updateClients()
 		if (true == client.getRequest().GetCreatedCgi())
 		{
 			size_t		index;
-			std::string	cgi_data;
 
 			for (index = 0; index < _cgis.size(); ++index)
 				if (_cgis[index].getPid() == client.getRequest().GetCgiPid())
 					break;
-			if (index < _cgis.size())
+			if (index < _cgis.size() && false == _cgis[index].getFinishedRequest())
 			{
 				CGI	&cgi = _cgis[index];
-				cgi.sendData(client.getRequest().GetRequestInBody());
-				cgi.receiveData(cgi_data);
-				client.getRequest().SetRequestOutBody(cgi_data);
+
+				if (false == cgi.getIsExecuting())
+				{
+					cgi.sendData(client.getRequest().GetRequestInBody());
+					cgi.setIsExecuting(true);
+				}
+				if (true == cgi.getStateTimedOut())
+				{
+					client.getRequest().SendRequest(504);
+					cgi.setFinishedRequest(true);
+				}
+				else if (true == cgi.getStateExited())
+				{
+					std::string	cgi_data;
+					int			code = 200;
+
+					cgi.receiveData(cgi_data);
+					if (true == cgi_data.empty())
+						code = 502;
+					client.getRequest().SendRequest(code, cgi_data);
+					cgi.setFinishedRequest(true);
+				}
 			}
 		}
 		if (_pfds[index].revents & POLLERR)

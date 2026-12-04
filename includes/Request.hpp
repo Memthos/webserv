@@ -104,7 +104,6 @@ class	Request
 
 		void								CreateCGI(Server *server);
 
-		void								SendRequest(const int code, std::string &body);
 		std::string 						GetFileType(const std::string &filepath);
 		void								GetSpecialHeaders(std::string &body);
 		void								ParseSpecialHeaders();
@@ -133,6 +132,7 @@ class	Request
 
 		void				exec();
 
+		void				SendRequest(const int code, std::string &body);
 		void				SendRequest(const int code);
 };
 
