@@ -190,10 +190,10 @@ void	Request::exec()
 	}
 	catch (const int code)
 	{
-		SendRequest(code);
 		_cgi = false;
 		if (true == _expect)
 			_closeConnection = true;
+		SendRequest(code);
 		if (false == _closeConnection)
 		{
 			try
