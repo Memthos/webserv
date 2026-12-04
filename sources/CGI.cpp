@@ -195,10 +195,21 @@ void			CGI::setIsExecuting(bool state)
 	_isExecuting = state;
 }
 
+const std::string	&CGI::getPendingData() const
+{
+	return (_pendingData);
+}
+
 void	CGI::update()
 {
+	std::string	tmp;
+
 	if (INVALID_PID == _pid)
 		return ;
+
+	if (true == receiveData(tmp))
+		_pendingData.append(tmp);
+
 	checkProcess();
 	if (time(NULL) > getStartTime() + getTimeout())
 	{

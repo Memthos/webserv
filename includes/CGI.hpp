@@ -9,18 +9,19 @@ class	Server;
 class	CGI
 {
 	private:
-		int		_pid;
-		int		_exit_status;
-		int		_inputfd;
-		int		_outputfd;
-		bool	_input_available;
-		bool	_output_available;
-		bool	_exited;
-		bool	_timed_out;
-		bool	_isExecuting;
-		time_t	_timeout;
-		time_t	_startTime;
-		Server	*_server;
+		std::string	_pendingData;
+		int			_pid;
+		int			_exit_status;
+		int			_inputfd;
+		int			_outputfd;
+		bool		_input_available;
+		bool		_output_available;
+		bool		_exited;
+		bool		_timed_out;
+		bool		_isExecuting;
+		time_t		_timeout;
+		time_t		_startTime;
+		Server		*_server;
 	public:
 		CGI();
 		CGI(Server &serv, time_t timeout);
@@ -48,6 +49,7 @@ class	CGI
 
 		void	update();
 		bool	receiveData(std::string &data);
+		const std::string	&getPendingData() const;
 		bool	sendData(const std::string &data);
 		void	exec(char * const *cgiArgs, char * const *cgiEnvp);
 		void	checkProcess();

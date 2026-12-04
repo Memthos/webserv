@@ -220,22 +220,19 @@ void	Server::updateClients()
 					client.getRequest().SetCreatedCgi(false);
 					_cgis.erase(_cgis.begin() + index);
 				}
-				else if (true == cgi.getStateExited() || true == cgi.getStateTimedOut())
+				else if (true == cgi.getStateExited())
 				{
-					std::string	cgi_data;
+					std::string	cgi_data = cgi.getPendingData();
 
-					if (true == cgi.receiveData(cgi_data))
-					{
-						if (true == IsCgiBodyEmpty(cgi_data))
-							client.getRequest().SendRequest(502);
-						else if (cgi.getExitStatus() != 0)
-							client.getRequest().SendRequest(500);
-						else
-							client.getRequest().SendRequest(200, cgi_data);
+					if (true == IsCgiBodyEmpty(cgi_data))
+						client.getRequest().SendRequest(502);
+					else if (cgi.getExitStatus() != 0)
+						client.getRequest().SendRequest(500);
+					else
+						client.getRequest().SendRequest(200, cgi_data);
 
-						client.getRequest().SetCreatedCgi(false);
-						_cgis.erase(_cgis.begin() + index);
-					}
+					client.getRequest().SetCreatedCgi(false);
+					_cgis.erase(_cgis.begin() + index);
 				}
 			}
 		}
