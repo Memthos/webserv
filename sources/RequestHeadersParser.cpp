@@ -310,18 +310,18 @@ void	Request::GetValidMethod()
 
 void	Request::CheckAbilityToReadRequestBody()
 {
-	if (true == _requestInContentLength && true == _chunkedRequest)
+	if (false == GetHeaderValue(_requestInHeaders, "Content-Length").empty() && true == _chunkedRequest)
 	{
 		_closeConnection = true;
 		throw 400;
 	}
-	else if (0 == getType().compare("POST") && false == _requestInContentLength && false == _chunkedRequest)
+	else if (0 == getType().compare("POST") && true == GetHeaderValue(_requestInHeaders, "Content-Length").empty() && false == _chunkedRequest)
 	{
 		_closeConnection = true;
 		throw 411;
 	}
 
-	if (0 != _requestInContentLength &&  true == IsBodyTooLarge(_requestInContentLength))
+	if (false == GetHeaderValue(_requestInHeaders, "Content-Length").empty() && true == IsBodyTooLarge(_requestInContentLength))
 	{
 		_closeConnection = true;
 		throw 413;
