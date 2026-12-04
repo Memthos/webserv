@@ -257,7 +257,7 @@ void	Server::updateClients()
 			_pfds_erase_queue.push_back(index);
 			close(client.getSocket());
 			_clients.erase(clientIt);
-			std::cout << *this << std::endl;
+			// std::cout << *this << std::endl;
 		}
 		++index;
 	}
@@ -305,8 +305,8 @@ void	Server::loadQueues()
 		_pfds.insert(_pfds.end(), _pfds_client_queue.begin(), _pfds_client_queue.end());
 	if (!_pfds_cgi_queue.empty())
 		_pfds.insert(_pfds.begin() + 1, _pfds_cgi_queue.begin(), _pfds_cgi_queue.end());
-	if (_pfds_client_queue.size() || _pfds_cgi_queue.size())
-		std::cout << *this << std::endl;
+	// if (_pfds_client_queue.size() || _pfds_cgi_queue.size())
+	// 	std::cout << *this << std::endl;
 	_pfds_client_queue.clear();
 	_pfds_cgi_queue.clear();
 	return ;
@@ -322,8 +322,8 @@ void	Server::eraseQueues()
 		std::vector<pollfd>::iterator it = _pfds.begin() + _pfds_erase_queue[index] - index;
 		_pfds.erase(it);
 	}
-	if (_pfds_erase_queue.size())
-		std::cout << *this << std::endl;
+	// if (_pfds_erase_queue.size())
+	// 	std::cout << *this << std::endl;
 	_pfds_cgi_count -= _pfds_cgi_erase_count;
 	_pfds_cgi_erase_count = 0;
 	_pfds_erase_queue.clear();
