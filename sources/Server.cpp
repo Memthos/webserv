@@ -237,9 +237,12 @@ void	Server::updateClients()
 		}
 		if (time(NULL) > client.getStartTime() + client.getTimeout())
 		{
-			Request	req(client, *this);
-			req.SetCloseConnection(true);
-			req.SendRequest(408);
+			if (false == client.getData().empty())
+			{
+				Request	req(client, *this);
+				req.SetCloseConnection(true);
+				req.SendRequest(408);
+			}
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
 		if (CLIENT_DISCONNECTED == client.getStatus())
