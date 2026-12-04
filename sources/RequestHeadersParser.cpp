@@ -90,7 +90,7 @@ static bool	IsRequestInFileValid(std::string &input, const std::string &host, co
 
 	if (input[0] == '/')
 		return (true);
-	else if (0 != input.compare("http://") || input.find(':', 7) == std::string::npos)
+	else if (0 != input.compare(0, 7, "http://") || input.find(':', 8) == std::string::npos)
 		return (false);
 
 	if (0 == input.compare(7, host.length(), host) || 0 == host.compare("0.0.0.0")
