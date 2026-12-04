@@ -20,7 +20,7 @@ size_t	Request::GetCurrentBodySize()
 	}
 
 	if (hexaLine.find(';') != std::string::npos)
-		hexaLine.erase(0, hexaLine.find(';') + 1);
+		hexaLine.erase(hexaLine.find(';'));
 	else
 	 	hexaLine.erase(hexaLine.length() - 1);
 
