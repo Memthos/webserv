@@ -8,6 +8,8 @@ void	Request::RequestGET()
 	if (-1 == access(_requestInFileRealPath.c_str(), R_OK))
 		throw 403;
 
+	GetRequestBody();
+
 	if (true == _cgi)
 		CreateCGI(_server);
 	else if (true == _autoindex)
