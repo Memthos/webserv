@@ -58,7 +58,7 @@ void	Request::GetRequestHeaders()
 
 	while (FormateLine(ss, curLine, getType()))
 	{
-		if (curLine.length() + 1 > 8192)
+		if (0 == curLine.compare(0, getType().length() + 1, getType() + " ") && curLine.length() + 1 > 8192)
 		{
 			_closeConnection = true;
 			throw 414;
