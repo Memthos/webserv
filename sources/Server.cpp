@@ -134,9 +134,9 @@ void	Server::update()
 void	Server::updateCGIs()
 {
 	if (_cgis.empty())
-		return ;
-	for (size_t index = 0; index < _cgis.size(); ++ index)
-	{
+	return ;
+for (size_t index = 0; index < _cgis.size(); ++ index)
+{
 		std::vector<pollfd>::iterator	it = getCgiPollfd(_cgis[index]);
 
 		if (_pfds.end() == it)
@@ -182,30 +182,33 @@ void	Server::updateClients()
 			for (index = 0; index < _cgis.size(); ++index)
 				if (_cgis[index].getPid() == client.getRequest().GetCgiPid())
 					break;
-			if (index < _cgis.size() && false == _cgis[index].getFinishedRequest())
+			if (index < _cgis.size())
 			{
 				CGI	&cgi = _cgis[index];
 
 				if (false == cgi.getIsExecuting())
 				{
-					cgi.sendData(client.getRequest().GetRequestInBody());
-					cgi.setIsExecuting(true);
+					if (true == cgi.sendData(client.getRequest().GetRequestInBody()))
+						cgi.setIsExecuting(true);
 				}
 				if (true == cgi.getStateTimedOut())
 				{
 					client.getRequest().SendRequest(504);
-					cgi.setFinishedRequest(true);
+					client.getRequest().SetCreatedCgi(false);
 				}
 				else if (true == cgi.getStateExited())
 				{
 					std::string	cgi_data;
-					int			code = 200;
 
-					cgi.receiveData(cgi_data);
-					if (true == cgi_data.empty())
-						code = 502;
-					client.getRequest().SendRequest(code, cgi_data);
-					cgi.setFinishedRequest(true);
+					if (true == cgi.receiveData(cgi_data))
+					{
+						int	code = 200;
+						if (true == cgi_data.empty())
+							code = 502;
+						client.getRequest().SendRequest(code, cgi_data);
+
+						client.getRequest().SetCreatedCgi(false);
+					}
 				}
 			}
 		}
@@ -233,7 +236,7 @@ void	Server::updateClients()
 
 			client.clearData();
 			client.resetStartTime();
-			clientRequest.exec();
+			client.getRequest().exec();
 		}
 		if (time(NULL) > client.getStartTime() + client.getTimeout())
 		{
@@ -250,7 +253,7 @@ void	Server::updateClients()
 			_pfds_erase_queue.push_back(index);
 			close(client.getSocket());
 			_clients.erase(clientIt);
-			std::cout << *this << std::endl;
+			// std::cout << *this << std::endl;
 		}
 		++index;
 	}
@@ -288,7 +291,7 @@ pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 	_pfds_cgi_queue.push_back(ipfd);
 	_pfds_cgi_queue.push_back(opfd);
 	++_pfds_cgi_count;
-	std::cout << "Server: " << cgi << " added" << std::endl;
+	// std::cout << "Server: " << cgi << " added" << std::endl;
 	return (cgi.getPid());
 }
 
@@ -296,8 +299,8 @@ void	Server::loadQueues()
 {
 	_pfds.insert(_pfds.end(), _pfds_client_queue.begin(), _pfds_client_queue.end());
 	_pfds.insert(_pfds.begin() + 1, _pfds_cgi_queue.begin(), _pfds_cgi_queue.end());
-	if (_pfds_client_queue.size() || _pfds_cgi_queue.size())
-		std::cout << *this << std::endl;
+	// if (_pfds_client_queue.size() || _pfds_cgi_queue.size())
+	// 	std::cout << *this << std::endl;
 	_pfds_client_queue.clear();
 	_pfds_cgi_queue.clear();
 	return ;
@@ -307,12 +310,12 @@ void	Server::eraseQueues()
 {
 	for (size_t index = 0; index < _pfds_erase_queue.size(); ++index)
 	{
-		std::cout << index << ": " << _pfds_erase_queue[index] << std::endl;
+		// std::cout << index << ": " << _pfds_erase_queue[index] << std::endl;
 		std::vector<pollfd>::iterator it = _pfds.begin() + _pfds_erase_queue[index] - index;
 		_pfds.erase(it);
 	}
-	if (_pfds_erase_queue.size())
-		std::cout << *this << std::endl;
+	// if (_pfds_erase_queue.size())
+	// 	std::cout << *this << std::endl;
 	_pfds_cgi_count -= _pfds_cgi_erase_count;
 	_pfds_cgi_erase_count = 0;
 	_pfds_erase_queue.clear();

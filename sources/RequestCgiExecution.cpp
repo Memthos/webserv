@@ -71,4 +71,5 @@ void	Request::CreateCGI(Server *server)
 	cgiEnvpTab.push_back(NULL);
 
 	_requestCgiPid = server->addCGI(20, cgiArgsTab.data(), cgiEnvpTab.data());
+	_cgi = true;
 }

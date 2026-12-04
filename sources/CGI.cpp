@@ -35,7 +35,6 @@ CGI::CGI(Server &serv, time_t timeout)
 	_exited = false;
 	_timed_out = false;
 	_isExecuting = false;
-	_finishedRequest = false;
 	_server = &serv;
 	_startTime = time(NULL);
 	_timeout = timeout;
@@ -62,7 +61,6 @@ CGI::CGI(const CGI &other)
 		_output_available = other._output_available;
 		_exited = other._exited;
 		_isExecuting = other._isExecuting;
-		_finishedRequest = other._finishedRequest;
 		_timed_out = other._timed_out;
 		_server = other._server;
 		_startTime = other.getStartTime();
@@ -89,7 +87,6 @@ CGI	&CGI::operator=(const CGI &other)
 		_output_available = other._output_available;
 		_exited = other._exited;
 		_isExecuting = other._isExecuting;
-		_finishedRequest = other._finishedRequest;
 		_timed_out = other._timed_out;
 		_server = other._server;
 		_startTime = other._startTime;
@@ -188,18 +185,11 @@ void	CGI::setStateTimedOut(bool state)
 	return ;
 }
 
-bool			CGI::getFinishedRequest() const
-{
-	return (_finishedRequest);
-}
-void			CGI::setFinishedRequest(bool state)
-{
-	_finishedRequest = state;
-}
 bool			CGI::getIsExecuting() const
 {
 	return (_isExecuting);
 }
+
 void			CGI::setIsExecuting(bool state)
 {
 	_isExecuting = state;
@@ -353,7 +343,7 @@ void	CGI::checkProcess()
 		exit_status = WTERMSIG(exit_status) + 128;
 	_exit_status = exit_status;
 	_exited = true;
-	std::cout << "CGI exited" << std::endl;
+	// std::cout << "CGI exited" << std::endl;
 	return ;
 }
 
