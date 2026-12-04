@@ -122,6 +122,7 @@ class	Request
 		const std::string	&getData() const;
 		const std::string	&getType() const;
 		bool				GetCreatedCgi() const;
+		void				SetCreatedCgi(const bool value);
 		pid_t				GetCgiPid() const;
 		const std::string	&GetRequestInBody() const;
 		void				SetRequestOutBody(const std::string &data);

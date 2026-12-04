@@ -18,7 +18,6 @@ class	CGI
 		bool	_exited;
 		bool	_timed_out;
 		bool	_isExecuting;
-		bool	_finishedRequest;
 		time_t	_timeout;
 		time_t	_startTime;
 		Server	*_server;
@@ -41,8 +40,6 @@ class	CGI
 		void			setStateExited(bool state);
 		bool			getStateTimedOut() const;
 		void			setStateTimedOut(bool state);
-		bool			getFinishedRequest() const;
-		void			setFinishedRequest(bool state);
 		bool			getIsExecuting() const;
 		void			setIsExecuting(bool state);
 		const Server	&getServer() const;

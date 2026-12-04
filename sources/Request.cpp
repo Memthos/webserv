@@ -108,6 +108,11 @@ bool	Request::GetCreatedCgi() const
 	return (_cgi);
 }
 
+void	Request::SetCreatedCgi(const bool value)
+{
+	_cgi = value;
+}
+
 pid_t				Request::GetCgiPid() const
 {
 	return (_requestCgiPid);
