@@ -94,14 +94,15 @@ std::string	Request::BuildRequest(const int code, const std::string &body)
 
 void	Request::ParseSpecialHeaders()
 {
-	std::string	status = GetHeaderValue(_requestOutSpecialHeaders, "Status");
 	std::string	location = GetHeaderValue(_requestOutSpecialHeaders, "Location");
+	std::string	status = GetHeaderValue(_requestOutSpecialHeaders, "Status");
 	std::string	contentType = GetHeaderValue(_requestOutSpecialHeaders, "Content-Type");
 
 	if (false == location.empty())
 	{
 		_requestInFileRealPath = location;
 		_requestAnswerCode = 302;
+		_requestOutSpecialHeaders.erase("Location");
 	}
 	if (false == status.empty())
 	{
@@ -115,10 +116,14 @@ void	Request::ParseSpecialHeaders()
 
 		ss >> code;
 		_requestAnswerCode = code;
+		_requestOutSpecialHeaders.erase("Status");
 
 	}
 	if (false == contentType.empty())
+	{
 		_requestOutContentType = contentType;
+		_requestOutSpecialHeaders.erase("Content-Type");
+	}
 }
 
 void	Request::GetSpecialHeaders(std::string &body)
@@ -177,5 +182,6 @@ void	Request::SendRequest(const int code, std::string &body)
 	GetSpecialHeaders(body);
 	ParseSpecialHeaders();
 	std::string	request = BuildRequest(_requestAnswerCode, body);
+	std::cout << request << std::endl;
 	getServer().Send(getClient(), request);
 }
