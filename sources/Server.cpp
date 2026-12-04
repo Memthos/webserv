@@ -294,8 +294,10 @@ pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 
 void	Server::loadQueues()
 {
-	_pfds.insert(_pfds.end(), _pfds_client_queue.begin(), _pfds_client_queue.end());
-	_pfds.insert(_pfds.begin() + 1, _pfds_cgi_queue.begin(), _pfds_cgi_queue.end());
+	if (!_pfds_client_queue.empty())
+		_pfds.insert(_pfds.end(), _pfds_client_queue.begin(), _pfds_client_queue.end());
+	if (!_pfds_cgi_queue.empty())
+		_pfds.insert(_pfds.begin() + 1, _pfds_cgi_queue.begin(), _pfds_cgi_queue.end());
 	if (_pfds_client_queue.size() || _pfds_cgi_queue.size())
 		std::cout << *this << std::endl;
 	_pfds_client_queue.clear();
@@ -305,6 +307,8 @@ void	Server::loadQueues()
 
 void	Server::eraseQueues()
 {
+	if (_pfds_erase_queue.empty())
+		return ;
 	for (size_t index = 0; index < _pfds_erase_queue.size(); ++index)
 	{
 		std::cout << index << ": " << _pfds_erase_queue[index] << std::endl;
