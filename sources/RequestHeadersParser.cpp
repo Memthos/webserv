@@ -439,7 +439,8 @@ void	Request::GetRequestInFileRealPathDirectoryParsing(const std::string dirPath
 		struct stat	st;
 		if (stat(indexPath.c_str(), &st) == 0 && S_ISREG(st.st_mode))
 		{
-			if (0 == getType().compare("GET") || ShouldExecCGI(indexPath, GetValidLocation()))
+			bool	execCGI = ShouldExecCGI(indexPath, GetValidLocation());
+			if (0 == getType().compare("GET") || true == execCGI)
 			{
 				_requestInFileRealPath = indexPath;
 				return ;
@@ -475,7 +476,8 @@ void	Request::GetRequestInFileRealPath()
 	GetPathType(fullpath, &st);
 	if (S_ISREG(st.st_mode))
 	{
-		if (0 != getType().compare("POST") || true == ShouldExecCGI(fullpath, GetValidLocation()))
+		bool	execCGI = ShouldExecCGI(fullpath, GetValidLocation());
+		if (0 != getType().compare("POST") || true == execCGI)
 			_requestInFileRealPath = fullpath;
 		else
 			throw 403;
