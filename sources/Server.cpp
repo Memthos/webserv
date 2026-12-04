@@ -195,6 +195,7 @@ void	Server::updateClients()
 				{
 					client.getRequest().SendRequest(504);
 					client.getRequest().SetCreatedCgi(false);
+					_cgis.erase(_cgis.begin() + index);
 				}
 				else if (true == cgi.getStateExited())
 				{
@@ -210,6 +211,7 @@ void	Server::updateClients()
 						client.getRequest().SendRequest(code, cgi_data);
 
 						client.getRequest().SetCreatedCgi(false);
+						_cgis.erase(_cgis.begin() + index);
 					}
 				}
 			}
