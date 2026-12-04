@@ -133,14 +133,14 @@ void	Server::update()
 
 void	Server::updateCGIs()
 {
-	size_t	index = 0;
-
 	if (_cgis.empty())
 		return ;
-	while (index < _cgis.size())
+	for (size_t index = 0; index < _cgis.size(); ++ index)
 	{
 		std::vector<pollfd>::iterator	it = getCgiPollfd(_cgis[index]);
 
+		if (_pfds.end() == it)
+			continue;
 		_cgis[index].setInputAvailability(false);
 		if (it->revents & POLLOUT)
 			_cgis[index].setInputAvailability(true);
@@ -154,7 +154,6 @@ void	Server::updateCGIs()
 			_pfds_erase_queue.push_back(it - _pfds.begin());
 			++_pfds_cgi_erase_count;
 		}
-		++index;
 	}
 	return ;
 }
