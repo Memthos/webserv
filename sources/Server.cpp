@@ -163,7 +163,7 @@ void	Server::updateClients()
 	if (_clients.empty())
 		return ;
 
-	size_t	index = _pfds_cgi_count + 1;
+	size_t	index = (_pfds_cgi_count * 2) + 1;
 	while (_pfds.begin() + index < _pfds.end())
 	{
 		const std::map<int, Client>::iterator	clientIt = _clients.find((_pfds.begin() + index)->fd);
