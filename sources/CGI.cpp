@@ -106,6 +106,9 @@ void	CGI::update()
 	{
 		if (INVALID_PID == kill(getPid(), SIGTERM))
 			ERROR("Failed to kill" << *this);
+		close(_inputfd);
+		close(_outputfd);
+		std::cout << "CGI KILLED: " << *this << std::endl;
 		_timed_out = true;
 	}
 	return ;
@@ -132,6 +135,9 @@ void	CGI::checkProcess()
 		exit_status = WTERMSIG(exit_status) + 128;
 	_exit_status = exit_status;
 	_exited = true;
+	close(_inputfd);
+	close(_outputfd);
+	std::cout << "CGI EXITED: " << *this << std::endl;
 	return ;
 }
 
