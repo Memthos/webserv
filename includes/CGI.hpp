@@ -3,6 +3,7 @@
 
 # include <ctime>
 # include <string>
+# include <vector>
 
 class	Server;
 
@@ -21,15 +22,15 @@ class	CGI
 		bool		_isExecuting;
 		time_t		_timeout;
 		time_t		_startTime;
-		char *const	*_args;
-		char *const	*_envp;
+		std::vector<char *>	_args;
+		std::vector<char *>	_envp;
 		Server		*_server;
 
 		void	exec();
 
 	public:
 		CGI();
-		CGI(Server &serv, time_t timeout, char *const *cgiArgs, char *const *cgiEnvp);
+		CGI(Server &serv, time_t timeout, std::vector<char *> &cgiArgs, std::vector<char *> &cgiEnvp);
 		CGI(const CGI &other);
 		CGI	&operator=(const CGI &other);
 		~CGI();

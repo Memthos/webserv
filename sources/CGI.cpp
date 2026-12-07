@@ -18,14 +18,12 @@ CGI::CGI()
 	_exited = false;
 	_timed_out = false;
 	_server = NULL;
-	_args = NULL;
-	_envp = NULL;
 	_startTime = time(NULL);
 	_timeout = 15;
 	return ;
 }
 
-CGI::CGI(Server &serv, time_t timeout, char *const *args, char *const *envp)
+CGI::CGI(Server &serv, time_t timeout, std::vector<char *> &args, std::vector<char *> &envp) : _args(args), _envp(envp)
 {
 	_pid = INVALID_PID;
 	_exit_status = -1;
@@ -37,8 +35,6 @@ CGI::CGI(Server &serv, time_t timeout, char *const *args, char *const *envp)
 	_timed_out = false;
 	_isExecuting = false;
 	_server = &serv;
-	_args = args;
-	_envp = envp;
 	_startTime = time(NULL);
 	_timeout = timeout;
 	if (_timeout < 0)
@@ -189,7 +185,7 @@ void	CGI::exec()
 	int		input_pipe[2];
 	int		output_pipe[2];
 
-	if (!_args || !_args[0])
+	if (_args.empty())
 		return ;
 	if (0 != access(_args[0], F_OK))
 		throw Exception("CGI executable file not found");
@@ -225,7 +221,8 @@ void	CGI::exec()
 			close(input_pipe[1]);
 			close(output_pipe[0]);
 			close(output_pipe[1]);
-			_server->Stop();
+			_server->closefds();
+			_server->clear();
 			throw Exception("failed stdin dup2");
 		}
 		close(input_pipe[0]);
@@ -236,13 +233,15 @@ void	CGI::exec()
 			close(input_pipe[1]);
 			close(output_pipe[0]);
 			close(output_pipe[1]);
-			_server->Stop();
+			_server->closefds();
+			_server->clear();
 			throw Exception("failed stdout dup2");
 		}
 		close(output_pipe[0]);
 		close(output_pipe[1]);
-		_server->Stop();
-		execve(_args[0], _args, _envp);
+		_server->closefds();
+		_server->clear();
+		execve(_args[0], _args.data(), _envp.data());
 		throw Exception("could not execute CGI");
 	}
 	_pid = pid;
