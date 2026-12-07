@@ -21,10 +21,15 @@ class	CGI
 		bool		_isExecuting;
 		time_t		_timeout;
 		time_t		_startTime;
+		char *const	*_args;
+		char *const	*_envp;
 		Server		*_server;
+
+		void	exec();
+
 	public:
 		CGI();
-		CGI(Server &serv, time_t timeout);
+		CGI(Server &serv, time_t timeout, char *const *cgiArgs, char *const *cgiEnvp);
 		CGI(const CGI &other);
 		CGI	&operator=(const CGI &other);
 		~CGI();
@@ -46,13 +51,12 @@ class	CGI
 		const Server	&getServer() const;
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;
-
-		void	update();
-		bool	receiveData(std::string &data);
 		const std::string	&getPendingData() const;
-		bool	sendData(const std::string &data);
-		void	exec(char * const *cgiArgs, char * const *cgiEnvp);
-		void	checkProcess();
+
+		void				update();
+		void				checkProcess();
+		bool				receiveData(std::string &data);
+		bool				sendData(const std::string &data);
 };
 
 std::ostream	&operator<<(std::ostream &os, const CGI &cgi);
