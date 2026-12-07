@@ -59,6 +59,8 @@ CGI::CGI(const CGI &other)
 	_isExecuting = other._isExecuting;
 	_timed_out = other._timed_out;
 	_server = other._server;
+	_args = other._args;
+	_envp = other._envp;
 	_startTime = other.getStartTime();
 	_timeout = other._timeout;
 	exec();
@@ -79,6 +81,8 @@ CGI	&CGI::operator=(const CGI &other)
 		_isExecuting = other._isExecuting;
 		_timed_out = other._timed_out;
 		_server = other._server;
+		_args = other._args;
+		_envp = other._envp;
 		_startTime = other._startTime;
 		_timeout = other._timeout;
 	}
