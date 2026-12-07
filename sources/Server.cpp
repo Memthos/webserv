@@ -246,7 +246,6 @@ void	Server::updateClients(const std::vector<pollfd> &pfds)
 				else if (true == cgi.getStateExited())
 				{
 					std::string	cgi_data = cgi.getPendingData();
-					std::cout << cgi_data << std::endl;
 
 					if (true == IsCgiBodyEmpty(cgi_data))
 						client.getRequest().SendRequest(502);
@@ -256,9 +255,8 @@ void	Server::updateClients(const std::vector<pollfd> &pfds)
 						client.getRequest().SendRequest(200, cgi_data);
 
 					client.getRequest().SetCreatedCgi(false);
-					std::cout << "CGI REMOVED: " << cgi << std::endl;
 					_cgis.erase(cgi.getPid());
-					std::cout << *this << std::endl;
+					// std::cout << *this << std::endl;
 				}
 			}
 		}
@@ -301,9 +299,8 @@ void	Server::updateClients(const std::vector<pollfd> &pfds)
 		if (CLIENT_DISCONNECTED == client.getStatus() && false == client.getRequest().GetCreatedCgi())
 		{
 			close(client.getSocket());
-			std::cout << "CLIENT DISCONNECTED: " << client << std::endl;
 			_clients.erase(clientIt);
-			std::cout << *this << std::endl;
+			// std::cout << *this << std::endl;
 		}
 		++index;
 	}
@@ -322,8 +319,7 @@ void	Server::AcceptClient()
 
 	Client	new_client(socket, sin);
 	_clients[new_client.getSocket()] = new_client;
-	std::cout << "NEW CLIENT ACCEPTED: " << new_client << std::endl;
-	std::cout << *this << std::endl;
+	// std::cout << *this << std::endl;
 	return ;
 }
 
@@ -331,8 +327,7 @@ pid_t	Server::addCGI(time_t timeout, std::vector<char *> &cgiArgs, std::vector<c
 {
 	CGI	cgi(*this, timeout, cgiArgs, cgiEnvp);
 	_cgis[cgi.getPid()] = cgi;
-	std::cout << "CGI ADDED: " << cgi << std::endl;
-	std::cout << *this << std::endl;
+	// std::cout << *this << std::endl;
 	return (cgi.getPid());
 }
 

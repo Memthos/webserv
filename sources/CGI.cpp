@@ -104,7 +104,6 @@ void	CGI::update()
 			ERROR("Failed to kill" << *this);
 		close(_inputfd);
 		close(_outputfd);
-		std::cout << "CGI KILLED: " << *this << std::endl;
 		_timed_out = true;
 	}
 	return ;
@@ -133,7 +132,6 @@ void	CGI::checkProcess()
 	_exited = true;
 	close(_inputfd);
 	close(_outputfd);
-	std::cout << "CGI EXITED: " << *this << std::endl;
 	return ;
 }
 
