@@ -1,12 +1,11 @@
 #ifndef SERVER_HPP
 # define SERVER_HPP
 
-# include <poll.h>
-#include <sys/types.h>
-# include <vector>
 # include <string>
+# include <vector>
 # include <map>
-
+# include <sys/types.h>
+# include <poll.h>
 # include "IDevice.hpp"
 # include "Parser.hpp"
 # include "Client.hpp"
@@ -19,23 +18,13 @@ class Server : public IDevice
 		t_config	_config;
 
 		std::map<int, Client>	_clients;
-		std::vector<CGI>		_cgis;
-		std::vector<pollfd>		_pfds;
-		std::vector<size_t>		_pfds_erase_queue;
-		std::vector<pollfd>		_pfds_client_queue;
-		std::vector<pollfd>		_pfds_cgi_queue;
-		size_t					_pfds_cgi_count;
-		size_t					_pfds_cgi_erase_count;
+		std::map<pid_t, CGI>	_cgis;
 		ssize_t					_lastReceivedBytes;
 
 		void	AcceptClient();
-		void	updateCGIs();
-		void	updateClients();
-		void	loadQueues();
-		void	eraseQueues();
+		void	updateCGIs(const std::vector<pollfd> &pfds);
+		void	updateClients(const std::vector<pollfd> &pfds);
 		bool	FinishedReceiveHeader(const std::string &str);
-
-		std::vector<pollfd>::iterator	getCgiPollfd(const CGI &cgi);
 
 	public:
 		Server(t_config &config);
@@ -53,12 +42,12 @@ class Server : public IDevice
 		uint16_t					getPort() const;
 		int							getSocket() const;
 		sockaddr_in					getSin() const;
-		const std::vector<pollfd>	&getPollfds() const;
 		const t_config				&getConfig() const;
 		ssize_t						getLastReceivedBytes() const;
 
-		const std::map<int, Client>	&getClients() const;
-		const std::vector<CGI>		&getCGIs() const;
+		const std::map<int, Client>				&getClients() const;
+		const std::map<pid_t, CGI>				&getCGIs() const;
+		std::map<pid_t, CGI>::iterator			getCGI(pid_t pid);
 };
 
 std::ostream	&operator<<(std::ostream &os, const Server &serv);

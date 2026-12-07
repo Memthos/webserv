@@ -1,4 +1,5 @@
 #include <sstream>
+#include <vector>
 #include "Server.hpp"
 #include "Parser.hpp"
 #include "Request.hpp"
@@ -20,8 +21,6 @@ Server::Server(t_config &config) : _config(config)
 		.sin_zero = {0}
 	};
 	_lastReceivedBytes = 0;
-	_pfds_cgi_count = 0;
-	_pfds_cgi_erase_count = 0;
 	try
 	{
 		Start();
@@ -45,12 +44,6 @@ Server::Server(const Server &other)
 		_sin = other.getSin();
 		_clients = other._clients;
 		_cgis = other._cgis;
-		_pfds = other._pfds;
-		_pfds_erase_queue = other._pfds_erase_queue;
-		_pfds_client_queue = other._pfds_client_queue;
-		_pfds_cgi_queue = other._pfds_cgi_queue;
-		_pfds_cgi_count = other._pfds_cgi_count;
-		_pfds_cgi_erase_count = other._pfds_cgi_erase_count;
 		_lastReceivedBytes = other._lastReceivedBytes;
 	}
 	return ;
@@ -71,7 +64,6 @@ void	Server::Start()
 	_socket = socket(AF_INET, SOCK_STREAM, 0);
 	if (INVALID_SOCKET == _socket)
 		throw Exception("failed to generate socket");
-	_pfds.push_back((pollfd){_socket, POLLIN, 0});
 
 	int	enable = 1;
 	if (0 != setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)))
@@ -87,21 +79,26 @@ void	Server::Start()
 
 void	Server::Stop()
 {
-	for (std::vector<CGI>::iterator	cgi_it = _cgis.begin(); cgi_it != _cgis.end(); ++cgi_it)
+	for (std::map<pid_t, CGI>::iterator	cgi_it = _cgis.begin(); cgi_it != _cgis.end(); ++cgi_it)
 	{
-		if (INVALID_PID != cgi_it->getPid())
-			if (INVALID_PID == kill(cgi_it->getPid(), SIGTERM))
-				ERROR("Failed to kill " << *cgi_it);
+		CGI	&cgi(cgi_it->second);
+
+		if (!cgi.getStateTimedOut() && !cgi.getStateExited() && INVALID_PID != cgi.getPid())
+			if (INVALID_PID == kill(cgi.getPid(), SIGTERM))
+				ERROR("Failed to kill " << cgi << " while stoping server");
+		if (INVALID_FD != cgi.getInputfd())
+			close(cgi.getInputfd());
+		if (INVALID_FD != cgi.getOutputfd())
+			close(cgi.getOutputfd());
 	}
-	for (std::vector<pollfd>::iterator	pfds_it = _pfds.begin(); pfds_it != _pfds.end(); ++pfds_it)
+	for (std::map<int, Client>::iterator	client_it = _clients.begin(); client_it != _clients.end(); ++client_it)
 	{
-		if (pfds_it->fd != INVALID_FD)
-			close(pfds_it->fd);
-		pfds_it->fd = INVALID_FD;
+		Client	&client = client_it->second;
+
+		if (INVALID_SOCKET != client.getSocket())
+			close(client.getSocket());
 	}
-	_pfds_client_queue.clear();
-	_pfds_cgi_queue.clear();
-	_pfds.clear();
+	close(_socket);
 	_clients.clear();
 	_cgis.clear();
 	return ;
@@ -111,46 +108,54 @@ void	Server::update()
 {
 	if (Manager::stopRequested)
 		return ;
-	if (INVALID_SOCKET == _socket)
-		throw Exception("invalid socket");
 
-	loadQueues();
-	int	polled = poll(_pfds.data(), _pfds.size(), 0);
+	std::vector<pollfd>	pfds;
+	pfds.push_back((pollfd){_socket, POLLIN, 0});
+	for (std::map<pid_t, CGI>::iterator it = _cgis.begin(); it != _cgis.end(); ++it)
+	{
+		pfds.push_back((pollfd){it->second.getInputfd(), POLLOUT, 0});
+		pfds.push_back((pollfd){it->second.getOutputfd(), POLLIN, 0});
+	}
+	for (std::map<int, Client>::iterator it = _clients.begin(); it != _clients.end(); ++it)
+		pfds.push_back((pollfd){it->second.getSocket(), POLLIN | POLLOUT, 0});
+
+	int	polled = poll(pfds.data(), pfds.size(), 0);
 	if (polled < 0)
 		throw Exception("failed to poll clients");
 	if (0 == polled)
 		return ;
-	if (_pfds[0].revents & POLLIN)
+	if (pfds[0].revents & POLLIN)
 		AcceptClient();
-	updateCGIs();
-	updateClients();
-	eraseQueues();
+	updateCGIs(pfds);
+	updateClients(pfds);
 	return ;
 }
 
-void	Server::updateCGIs()
+void	Server::updateCGIs(const std::vector<pollfd> &pfds)
 {
 	if (_cgis.empty())
-	return ;
-for (size_t index = 0; index < _cgis.size(); ++ index)
-{
-		std::vector<pollfd>::iterator	it = getCgiPollfd(_cgis[index]);
+		return ;
+	size_t	index = 0;
+	std::map<pid_t, CGI>::iterator	cgi_it = _cgis.begin();
+	while (cgi_it != _cgis.end())
+	{
+		CGI	&cgi(cgi_it->second);
 
-		if (_pfds.end() == it)
-			continue;
-		_cgis[index].setInputAvailability(false);
-		if (it->revents & POLLOUT)
-			_cgis[index].setInputAvailability(true);
-		_cgis[index].setOutputAvailability(false);
-		if ((it + 1)->revents & POLLIN)
-			_cgis[index].setOutputAvailability(true);
-		_cgis[index].update();
-		if (_cgis[index].getStateExited() || _cgis[index].getStateTimedOut())
+		cgi.setInputAvailability(false);
+		cgi.setOutputAvailability(false);
+		if (cgi.getStateExited() || cgi.getStateTimedOut())
 		{
-			_pfds_erase_queue.push_back(it - _pfds.begin());
-			_pfds_erase_queue.push_back((it + 1) - _pfds.begin());
-			++_pfds_cgi_erase_count;
+			++index;
+			++cgi_it;
+			continue;
 		}
+		if (pfds[index * 2 + 1].revents & POLLOUT)
+			cgi.setInputAvailability(true);
+		if (pfds[index * 2 + 2].revents & POLLIN)
+			cgi.setOutputAvailability(true);
+		cgi.update();
+		++index;
+		++cgi_it;
 	}
 	return ;
 }
@@ -181,18 +186,17 @@ static bool	IsCgiBodyEmpty(const std::string &body)
 	return (data.empty());
 }
 
-void	Server::updateClients()
+void	Server::updateClients(const std::vector<pollfd> &pfds)
 {
 	if (_clients.empty())
 		return ;
 
-	size_t	index = (_pfds_cgi_count * 2) + 1;
-	while (_pfds.begin() + index < _pfds.end())
+	size_t	index = _cgis.size() * 2 + 1;
+	while (pfds.begin() + index < pfds.end())
 	{
-		const std::map<int, Client>::iterator	clientIt = _clients.find((_pfds.begin() + index)->fd);
+		const std::map<int, Client>::iterator	clientIt = _clients.find((pfds.begin() + index)->fd);
 		if (clientIt == _clients.end())
 		{
-			_pfds_erase_queue.push_back(index);
 			++index;
 			continue;
 		}
@@ -200,14 +204,10 @@ void	Server::updateClients()
 		Client	&client(clientIt->second);
 		if (true == client.getRequest().GetCreatedCgi())
 		{
-			size_t		index;
-
-			for (index = 0; index < _cgis.size(); ++index)
-				if (_cgis[index].getPid() == client.getRequest().GetCgiPid())
-					break;
-			if (index < _cgis.size())
+			std::map<pid_t, CGI>::iterator	cgi_it = getCGI(client.getRequest().GetCgiPid());
+			if (_cgis.end() != cgi_it)
 			{
-				CGI	&cgi = _cgis[index];
+				CGI	&cgi(cgi_it->second);
 
 				if (false == cgi.getIsExecuting())
 				{
@@ -218,7 +218,7 @@ void	Server::updateClients()
 				{
 					client.getRequest().SendRequest(504);
 					client.getRequest().SetCreatedCgi(false);
-					_cgis.erase(_cgis.begin() + index);
+					_cgis.erase(cgi.getPid());
 				}
 				else if (true == cgi.getStateExited())
 				{
@@ -232,11 +232,11 @@ void	Server::updateClients()
 						client.getRequest().SendRequest(200, cgi_data);
 
 					client.getRequest().SetCreatedCgi(false);
-					_cgis.erase(_cgis.begin() + index);
+					_cgis.erase(cgi.getPid());
 				}
 			}
 		}
-		if (_pfds[index].revents & POLLERR)
+		if (pfds[index].revents & POLLERR)
 		{
 			socklen_t	err;
 			uint32_t	errsize = sizeof(err);
@@ -247,13 +247,13 @@ void	Server::updateClients()
 				std::cerr << __FILE__"(l:" << __LINE__ << "): " << "client returned an error: " << strerror(err) << std::endl;
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (_pfds[index].revents & (POLLHUP | POLLNVAL))
+		if (pfds[index].revents & (POLLHUP | POLLNVAL))
 		{
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (_pfds[index].revents & POLLIN)
+		if (pfds[index].revents & POLLIN)
 			Receive(client);
-		if (_pfds[index].revents & POLLOUT && FinishedReceiveHeader(client.getData()))
+		if (pfds[index].revents & POLLOUT && FinishedReceiveHeader(client.getData()))
 		{
 			Request	clientRequest(client, *this);
 			client.setRequest(clientRequest);
@@ -274,10 +274,8 @@ void	Server::updateClients()
 		}
 		if (CLIENT_DISCONNECTED == client.getStatus() && false == client.getRequest().GetCreatedCgi())
 		{
-			_pfds_erase_queue.push_back(index);
 			close(client.getSocket());
 			_clients.erase(clientIt);
-			// std::cout << *this << std::endl;
 		}
 		++index;
 	}
@@ -295,66 +293,15 @@ void	Server::AcceptClient()
 		throw Exception("failed to accept new client");
 
 	Client	new_client(socket, sin);
-	// std::cout << "Server: " << new_client << " connected" << std::endl;
 	_clients[new_client.getSocket()] = new_client;
-
-	pollfd	cpfd = {new_client.getSocket(), POLLIN | POLLOUT, 0};
-	_pfds_client_queue.push_back(cpfd);
 	return ;
 }
 
 pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
 {
-	CGI	tmp(*this, timeout);
-	_cgis.push_back(tmp);
-	CGI	&cgi = _cgis.back();
-	cgi.exec(cgiArgs, cgiEnvp);
-
-	pollfd	ipfd = {cgi.getInputfd(), POLLOUT, 0};
-	pollfd	opfd = {cgi.getOutputfd(), POLLIN, 0};
-	_pfds_cgi_queue.push_back(ipfd);
-	_pfds_cgi_queue.push_back(opfd);
-	++_pfds_cgi_count;
-	// std::cout << "Server: " << cgi << " added" << std::endl;
+	CGI	cgi(*this, timeout, cgiArgs, cgiEnvp);
+	_cgis[cgi.getPid()] = cgi;
 	return (cgi.getPid());
-}
-
-void	Server::loadQueues()
-{
-	if (!_pfds_client_queue.empty())
-		_pfds.insert(_pfds.end(), _pfds_client_queue.begin(), _pfds_client_queue.end());
-	if (!_pfds_cgi_queue.empty())
-		_pfds.insert(_pfds.begin() + 1, _pfds_cgi_queue.begin(), _pfds_cgi_queue.end());
-	if (_pfds_client_queue.size() || _pfds_cgi_queue.size())
-	{
-		std::cout << "LOAD CLIENT: " << _pfds_client_queue << std::endl;
-		std::cout << "LOAD CGI: " << _pfds_cgi_queue << std::endl;
-		std::cout << *this << std::endl;
-	}
-	_pfds_client_queue.clear();
-	_pfds_cgi_queue.clear();
-	return ;
-}
-
-void	Server::eraseQueues()
-{
-	if (_pfds_erase_queue.empty())
-		return ;
-	for (size_t index = 0; index < _pfds_erase_queue.size(); ++index)
-	{
-		// std::cout << index << ": " << _pfds_erase_queue[index] << std::endl;
-		std::vector<pollfd>::iterator it = _pfds.begin() + _pfds_erase_queue[index] - index;
-		_pfds.erase(it);
-	}
-	if (_pfds_erase_queue.size())
-	{
-		std::cout << "ERASE: " << _pfds_erase_queue << std::endl;
-		std::cout << *this << std::endl;
-	}
-	_pfds_cgi_count -= _pfds_cgi_erase_count;
-	_pfds_cgi_erase_count = 0;
-	_pfds_erase_queue.clear();
-	return ;
 }
 
 bool	Server::FinishedReceiveHeader(const std::string &str)
@@ -386,6 +333,7 @@ void	Server::Receive(Client &client)
 	}
 	data.resize(_lastReceivedBytes);
 	client.addData(data);
+	return ;
 }
 
 void	Server::Send(const Client &client, const std::string &data) const
@@ -435,14 +383,17 @@ const std::map<int, Client>	&Server::getClients() const
 	return (_clients);
 }
 
-const std::vector<CGI>	&Server::getCGIs() const
+const std::map<pid_t, CGI>	&Server::getCGIs() const
 {
 	return (_cgis);
 }
 
-const std::vector<pollfd>	&Server::getPollfds() const
+std::map<pid_t, CGI>::iterator	Server::getCGI(pid_t pid)
 {
-	return (_pfds);
+	std::map<pid_t, CGI>::iterator	it = _cgis.begin();
+	while (it != _cgis.end() && pid != it->second.getPid())
+		++it;
+	return (it);
 }
 
 const t_config	&Server::getConfig() const
@@ -455,24 +406,12 @@ ssize_t	Server::getLastReceivedBytes() const
 	return (_lastReceivedBytes);
 }
 
-std::vector<pollfd>::iterator	Server::getCgiPollfd(const CGI &cgi)
-{
-	std::vector<pollfd>::iterator	it = _pfds.begin() + 1;
-	for (;it < _pfds.end(); ++it)
-	{
-		if (it->fd == cgi.getInputfd() && (it + 1)->fd == cgi.getOutputfd())
-			return (it);
-	}
-	return (_pfds.end());
-}
-
 std::ostream	&operator<<(std::ostream &os, const Server &serv)
 {
-	os << "\nServer Status:\n{\nsocket: " << serv.getSocket()
+	os << "Server Status:\n{\nsocket: " << serv.getSocket()
 	<< "\naddress: " << iptos(serv.getAddress())
 	<< "\nport: " << serv.getPort()
 	<< "\nclients:\n" << serv.getClients()
-	<< "\ncgis:\n" << serv.getCGIs()
-	<< "\npfds:\n" << serv.getPollfds() << "\n}\n";
+	<< "\ncgis:\n" << serv.getCGIs() << "\n}\n";
 	return (os);
 }
