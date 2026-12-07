@@ -77,7 +77,7 @@ void	Server::Start()
 	return ;
 }
 
-void	Server::Stop()
+void	Server::killCGIs()
 {
 	for (std::map<pid_t, CGI>::iterator	cgi_it = _cgis.begin(); cgi_it != _cgis.end(); ++cgi_it)
 	{
@@ -86,6 +86,16 @@ void	Server::Stop()
 		if (!cgi.getStateTimedOut() && !cgi.getStateExited() && INVALID_PID != cgi.getPid())
 			if (INVALID_PID == kill(cgi.getPid(), SIGTERM))
 				ERROR("Failed to kill " << cgi << " while stoping server");
+	}
+	return ;
+}
+
+void	Server::closefds()
+{
+	for (std::map<pid_t, CGI>::iterator	cgi_it = _cgis.begin(); cgi_it != _cgis.end(); ++cgi_it)
+	{
+		CGI	&cgi(cgi_it->second);
+
 		if (INVALID_FD != cgi.getInputfd())
 			close(cgi.getInputfd());
 		if (INVALID_FD != cgi.getOutputfd())
@@ -99,8 +109,21 @@ void	Server::Stop()
 			close(client.getSocket());
 	}
 	close(_socket);
+	return ;
+}
+
+void	Server::clear()
+{
 	_clients.clear();
 	_cgis.clear();
+	return ;
+}
+
+void	Server::Stop()
+{
+	killCGIs();
+	closefds();
+	clear();
 	return ;
 }
 
@@ -223,6 +246,7 @@ void	Server::updateClients(const std::vector<pollfd> &pfds)
 				else if (true == cgi.getStateExited())
 				{
 					std::string	cgi_data = cgi.getPendingData();
+					std::cout << cgi_data << std::endl;
 
 					if (true == IsCgiBodyEmpty(cgi_data))
 						client.getRequest().SendRequest(502);
@@ -303,7 +327,7 @@ void	Server::AcceptClient()
 	return ;
 }
 
-pid_t	Server::addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp)
+pid_t	Server::addCGI(time_t timeout, std::vector<char *> &cgiArgs, std::vector<char *> &cgiEnvp)
 {
 	CGI	cgi(*this, timeout, cgiArgs, cgiEnvp);
 	_cgis[cgi.getPid()] = cgi;

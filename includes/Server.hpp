@@ -33,10 +33,13 @@ class Server : public IDevice
 
 		void	Start();
 		void	update();
+		void	killCGIs();
+		void	closefds();
+		void	clear();
 		void	Stop();
 		void	Send(const Client &client, const std::string &data) const;
 		void	Receive(Client &client);
-		pid_t	addCGI(time_t timeout, char *const *cgiArgs, char *const *cgiEnvp);
+		pid_t	addCGI(time_t timeout, std::vector<char *> &cgiArgs, std::vector<char *> &cgiEnvp);
 
 		uint32_t					getAddress() const;
 		uint16_t					getPort() const;
