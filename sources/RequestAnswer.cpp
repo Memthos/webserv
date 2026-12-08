@@ -157,6 +157,7 @@ void	Request::GetSpecialHeaders(std::string &body)
 void	Request::SendRequest(const int code)
 {
 	std::string	body = "<!DOCTYPE html>\n<html>\n<body>\n\n<h1>" + to_string(code) + "</h1>\n\n</body>\n</html>";
+	_requestOutContentType = "text/html";
 
 	std::map<uint16_t, std::string>::const_iterator	error_page = getServer().getConfig().error_page.GetValue().find(code);
 
