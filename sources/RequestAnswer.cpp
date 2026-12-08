@@ -147,6 +147,7 @@ void	Request::GetSpecialHeaders(std::string &body)
 		if (curLine[curLine.length() - 1] != '\r' || curLine.find(": ") == std::string::npos || curLine.find(" ") < curLine.find(":"))
 			break ;
 
+		curLine.erase(curLine.length() - 1);
 		if (_requestOutSpecialHeaders.insert(ParseHeaderLine(curLine, getType())).second == false)
 			break ;
 	}
