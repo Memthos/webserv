@@ -161,7 +161,7 @@ void	Request::SendRequest(const int code)
 
 	std::map<uint16_t, std::string>::const_iterator	error_page = getServer().getConfig().error_page.GetValue().find(code);
 
-	if (code == 100 || (code >= 300 && code < 400))
+	if (code == 100 || (code >= 300 && code <= 308))
 	{
 		body.clear();
 		_requestOutContentType = "text/plain";

@@ -133,6 +133,9 @@ static void	RedirectionHandler(t_location &location, const std::vector<std::stri
 		throw Exception("Duplicate parameter for return at line: " + to_string(line_nb));
 
 	int	code = ParseNumber<int>(formattedLine.at(1), line_nb);
+	if (code < 300 || code > 308)
+		throw Exception("Wrong redirection code for return at line: " + to_string(line_nb));
+
 	location.redirection.SetValue(std::pair<int, std::string>(code, formattedLine.at(2)));
 }
 
