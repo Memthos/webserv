@@ -464,14 +464,14 @@ void	Request::GetRequestInFileRealPathDirectoryParsing(const std::string dirPath
 
 void	Request::GetRequestInFileRealPath()
 {
-	if (true == GetValidLocation().redirection.GetIsSet())
-	{
-		_requestInFileRealPath = GetValidLocation().redirection.GetValue().second;
-		throw GetValidLocation().redirection.GetValue().first;
-	}
-
 	std::string	fullpath = GetValidLocation().root.GetIsSet() ? GetValidLocation().root.GetValue() : getServer().getConfig().root.GetValue();
 	fullpath.append(_requestInFile);
+
+	if (true == GetValidLocation().redirection.GetIsSet())
+	{
+		_requestInFileRealPath = fullpath + GetValidLocation().redirection.GetValue().second;
+		throw GetValidLocation().redirection.GetValue().first;
+	}
 
 	struct stat	st;
 	GetPathType(fullpath, &st);
