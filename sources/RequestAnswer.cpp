@@ -72,7 +72,7 @@ void	Request::BuildHeaders(const int code, std::string &request, const std::stri
 	if (true == _closeConnection)
 		request.append("Connection: close\r\n");
 
-	if ((code >= 300 && code < 400) || (code == 201 && true == body.empty()))
+	if ((code >= 300 && code <= 308) || (code == 201 && true == body.empty()))
 		request.append("Location: " + _requestInFileRealPath + "\r\n");
 
 	std::map<std::string, std::string>::const_iterator	it;
