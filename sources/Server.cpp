@@ -363,26 +363,29 @@ void	Server::Receive(Client &client)
 	return ;
 }
 
-void	Server::Send(const Client &client, const std::string &data) const
+bool	Server::Send(const Client &client, const std::string &data) const
 {
 	size_t	total = 0;
 
 	if (INVALID_SOCKET == client.getSocket())
 		throw Exception("cannot send data to client: invalid socket");
 	if (data.empty())
-		return ;
+		return (true);
 	while ((size_t)total < data.length())
 	{
 		std::string	data_to_send = data.substr(total);
 
 		ssize_t	sent = send(client.getSocket(), data_to_send.c_str(), data_to_send.length(), 0);
 		if (INVALID_SOCKET == sent)
-			throw Exception("failed to send data to client");
+		{
+			ERROR("failed to send data to client");
+			return (false);
+		}
 		if (0 == sent)
 			break;
 		total += sent;
 	}
-	return ;
+	return (true);
 }
 
 uint32_t	Server::getAddress() const

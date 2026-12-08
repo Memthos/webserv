@@ -186,5 +186,6 @@ void	Request::SendRequest(const int code, std::string &body)
 	GetSpecialHeaders(body);
 	ParseSpecialHeaders();
 	std::string	request = BuildRequest(_requestAnswerCode, body);
-	getServer().Send(getClient(), request);
+	if (!getServer().Send(getClient(), request))
+		getClient().setStatus(CLIENT_DISCONNECTED);
 }

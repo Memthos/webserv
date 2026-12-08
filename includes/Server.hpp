@@ -37,7 +37,7 @@ class Server : public IDevice
 		void	closefds();
 		void	clear();
 		void	Stop();
-		void	Send(const Client &client, const std::string &data) const;
+		bool	Send(const Client &client, const std::string &data) const;
 		void	Receive(Client &client);
 		pid_t	addCGI(time_t timeout, std::vector<char *> &cgiArgs, std::vector<char *> &cgiEnvp);
 
