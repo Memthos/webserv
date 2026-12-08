@@ -162,7 +162,10 @@ void	Request::SendRequest(const int code)
 	std::map<uint16_t, std::string>::const_iterator	error_page = getServer().getConfig().error_page.GetValue().find(code);
 
 	if (code == 100 || (code >= 300 && code < 400))
+	{
 		body.clear();
+		_requestOutContentType = "text/plain";
+	}
 	else if (error_page != getServer().getConfig().error_page.GetValue().end())
 	{
 		std::string pagePath = getServer().getConfig().root.GetValue() + error_page->second;
