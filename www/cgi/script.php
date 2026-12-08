@@ -1,33 +1,24 @@
 <?php
-// script.php: CGI echo/test script for the webserv test page.
-// Query switches: status=CODE sleep=N big=BYTES empty=1 fail=1
+// Flags: sleep=N fail=1 empty=1 big=N
 
 set_time_limit(0);
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $q = $_GET;
 
-if (!in_array($method, ['GET', 'POST', 'DELETE'], true)) {
-    header('Status: 405 Method Not Allowed');
-    header('Allow: GET, POST, DELETE');
-    header('Content-Type: text/plain');
-    echo "405 method not allowed\n";
-    exit;
-}
-
 if (isset($q['sleep'])) {
     sleep(max(0, (int)$q['sleep']));
 }
 
 if (isset($q['fail'])) {
-    exit(1);                       // non-zero exit: the server should answer 500
+    exit(1);
 }
 
-if (isset($q['empty'])) {          // no output at all: the server should answer 502/500
+if (isset($q['empty'])) {
     exit(0);
 }
 
-if (isset($q['big'])) {            // exactly N bytes of 'a', text/plain
+if (isset($q['big'])) {
     header('Content-Type: text/plain');
     $n = max(0, (int)$q['big']);
     while ($n > 0) {
@@ -38,15 +29,7 @@ if (isset($q['big'])) {            // exactly N bytes of 'a', text/plain
     exit;
 }
 
-if (isset($q['status'])) {
-    $code = (int)$q['status'];
-    $reasons = [200 => 'OK', 201 => 'Created', 204 => 'No Content', 301 => 'Moved Permanently',
-                400 => 'Bad Request', 403 => 'Forbidden', 404 => 'Not Found',
-                500 => 'Internal Server Error', 502 => 'Bad Gateway'];
-    header('Status: ' . $code . ' ' . ($reasons[$code] ?? 'Custom'));
-}
-
-$raw = file_get_contents('php://input');   // empty for multipart in php-cgi (use $_FILES)
+$raw = file_get_contents('php://input');
 
 $env = [];
 foreach (['REQUEST_METHOD', 'QUERY_STRING', 'CONTENT_LENGTH', 'CONTENT_TYPE', 'SCRIPT_NAME',
