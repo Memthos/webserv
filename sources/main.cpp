@@ -7,9 +7,9 @@
 
 int	main(int ac, char **av)
 {
-	if (ac != 2)
+	if (ac > 2)
 	{
-		std::cerr << "Error: " << (ac < 2 ? "missing argument: configuration file" : "too much arguments") << std::endl;
+		std::cerr << "Error: too many arguments" << std::endl;
 		return (1);
 	}
 	try
