@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webserv</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<style>
+:root{--bg:#fafaf7;--fg:#1d1f21;--muted:#6b7076;--line:#d9dbd6;--panel:#fff;--accent:#1f6feb;--ok:#1a7f37;--err:#cf222e;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root{--bg:#16181a;--fg:#e6e8ea;--muted:#9aa0a6;--line:#30343a;--panel:#1e2124;--accent:#6ea8ff;--ok:#56d364;--err:#ff7b72;--warn:#d29922}}
+*{box-sizing:border-box}
+body{margin:0;padding:2rem 1rem 4rem;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto}
+h2{font-size:1.05rem;margin:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1rem 1.25rem;margin-bottom:1rem}
+label{display:block;font-size:.85rem;color:var(--muted);margin:.4rem 0 .15rem}
+input,textarea{width:100%;padding:.4rem .55rem;font:inherit;font-size:.9rem;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+textarea{min-height:4rem;font-family:ui-monospace,monospace}
+button{padding:.4rem .8rem;font:inherit;font-size:.9rem;cursor:pointer;color:#fff;background:var(--accent);border:0;border-radius:6px}
+button.plain{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.25rem}
+.ex{font-size:.82rem;color:var(--muted);margin:0}
+pre{margin:.5rem 0 0;padding:.6rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:.78rem;overflow:auto;white-space:pre-wrap;word-break:break-word}
+pre.cmd{user-select:all}
+.cmdrow{display:flex;gap:.75rem;align-items:center}.cmdrow pre{flex:1;margin:0}
+.send{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+small{color:var(--muted)}
+.code{font-weight:700;font-size:.95rem}.code small{font-weight:400}
+.code.c2{color:var(--ok)}.code.c3{color:var(--accent)}.code.c4{color:var(--warn)}.code.c5,.code.c0{color:var(--err)}
+</style>
+</head>
+<body>
+<main>
+  <div id="cmds"></div>
+
+  <section>
+    <div class="head"><h2>Request</h2></div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <div style="flex:0 0 8rem"><label for="cMethod">Method</label><input id="cMethod" value="GET" list="methods"><datalist id="methods"><option>GET<option>POST<option>DELETE<option>PUT<option>HEAD<option>OPTIONS<option>PATCH<option>FOO</datalist></div>
+      <div style="flex:1 1 12rem"><label for="cPath">Path</label><input id="cPath" value="/"></div>
+    </div>
+    <label for="cHeaders">Headers</label><textarea id="cHeaders" style="min-height:2.5rem"></textarea>
+    <label for="cBody">Body (optional)</label><textarea id="cBody"></textarea>
+    <label for="cFile">Upload file (multipart/form-data)</label><input id="cFile" type="file">
+    <p class="send"><button id="sendCustom">Send</button><span id="cSummary" class="code" role="status"></span></p>
+    <pre id="cOut" hidden></pre>
+  </section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- commands ---------- */
+const COMMANDS=[
+ "curl -i -F 'file=@file.txt' -F 'note=hello' http://127.0.0.1:6969/uploads",
+ "curl -i -X POST -H 'Transfer-Encoding: chunked' -H 'Content-Type: application/octet-stream' --data-binary @big_file.txt http://127.0.0.1:6969/script.php",
+ "curl -i 'http://127.0.0.1:6969/script.php?name=mathis&lang=c'",
+];
+COMMANDS.forEach(cmd=>{
+ const s=document.createElement('section');s.className='cmdrow';
+ s.innerHTML='<pre class="cmd"></pre>';
+ s.querySelector('pre').textContent=cmd;
+ $('#cmds').append(s)});
+
+/* ---------- custom request ---------- */
+const REASON={200:'OK',201:'Created',204:'No Content',301:'Moved Permanently',302:'Found',400:'Bad Request',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',411:'Length Required',413:'Payload Too Large',500:'Internal Server Error',501:'Not Implemented',502:'Bad Gateway',504:'Gateway Timeout'};
+async function req(method,path,o={}){const t=performance.now();
+ try{const r=await fetch(path,{method,cache:'no-store',redirect:'manual',...o});
+  const buf=method==='HEAD'?new ArrayBuffer(0):await r.arrayBuffer();const h={};r.headers.forEach((v,k)=>h[k]=v);
+  return{status:r.status,reason:r.statusText,redir:r.type==='opaqueredirect',h,len:buf.byteLength,ms:Math.round(performance.now()-t),method,path}}
+ catch(e){return{status:0,err:e.message,h:{},len:0,ms:Math.round(performance.now()-t),method,path}}}
+const sendCustom=async()=>{const m=$('#cMethod').value.trim().toUpperCase(),o={headers:{}};
+ $('#cHeaders').value.split('\n').forEach(l=>{const i=l.indexOf(':');if(i>0)o.headers[l.slice(0,i).trim()]=l.slice(i+1).trim()});
+ const f=$('#cFile').files[0];if(f){const fm=new FormData();fm.append('file',f,f.name);o.body=fm}else if($('#cBody').value&&!['GET','HEAD'].includes(m))o.body=$('#cBody').value;
+ const el=$('#cSummary'),out=$('#cOut');el.className='code';el.textContent='Sending…';out.hidden=true;
+ const r=await req(m,$('#cPath').value,o);
+ const note=t=>{const s=document.createElement('small');s.textContent=' '+t;el.append(s)};
+ if(r.err){el.className='code c0';el.textContent='No response';note('· '+r.err);return}
+ if(r.redir){el.className='code c3';el.textContent='3xx redirect';note('· hidden by the browser, see the Network tab');return}
+ el.className='code c'+String(r.status)[0];el.textContent=r.status+' '+(r.reason||REASON[r.status]||'');
+ note('· '+r.ms+' ms · '+r.len+' bytes');
+ out.textContent=r.method+' '+r.path+'\n\n'+Object.entries(r.h).map(([k,v])=>k+': '+v).join('\n');out.hidden=false};
+$('#sendCustom').onclick=sendCustom;
+</script>
+</body>
+</html>

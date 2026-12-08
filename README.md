@@ -64,3 +64,5 @@ make fclean
 [Socket programming](https://www.geeksforgeeks.org/cpp/socket-programming-in-cpp/)
 
 [Webserv condensed guide](https://hackmd.io/@laian/SJZHcOsmT)
+
+AI was used to make the website used in the corrections

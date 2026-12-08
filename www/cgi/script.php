@@ -1,6 +1,6 @@
 <?php
 // script.php: CGI echo/test script for the webserv test page.
-// Query switches: status=CODE header=1 cookie=1|clear sleep=N big=BYTES empty=1 fail=1
+// Query switches: status=CODE sleep=N big=BYTES empty=1 fail=1
 
 set_time_limit(0);
 
@@ -44,17 +44,6 @@ if (isset($q['status'])) {
                 400 => 'Bad Request', 403 => 'Forbidden', 404 => 'Not Found',
                 500 => 'Internal Server Error', 502 => 'Bad Gateway'];
     header('Status: ' . $code . ' ' . ($reasons[$code] ?? 'Custom'));
-}
-
-if (isset($q['header'])) {
-    header('X-Test: from-php');
-}
-
-if (isset($q['cookie'])) {
-    if ($q['cookie'] === 'clear')
-        header('Set-Cookie: session=; Path=/; Max-Age=0; HttpOnly');
-    else
-        header('Set-Cookie: session=abc123; Path=/; HttpOnly');
 }
 
 $raw = file_get_contents('php://input');   // empty for multipart in php-cgi (use $_FILES)
