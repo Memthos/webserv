@@ -1,10 +1,10 @@
-*This project has been created as part of the 42 curriculum by mperrine and juperrin*
+*This project has been created as part of the 42 curriculum by mperrine, juperrin*
 
 ## Description
 
 **webserv** is an HTTP server written in **C++98**, built from scratch as part of the 42 curriculum. The goal is to understand how the web works under the hood: how a server accepts connections, parses HTTP requests, and builds responses that standard web browsers can understand.
 
-The server is configured through a file inspired by the `server` section of NGINX, and is designed to remain **non-blocking and available at all times**.
+The server is configured through a file inspired by the `server` section of NGINX, is designed to remain **non-blocking and available at all times**  and respect the HTTP/1.1 norm.
 
 ### Features
 
@@ -13,7 +13,8 @@ The server is configured through a file inspired by the `server` section of NGIN
 - **HTTP methods**: `GET`, `POST` and `DELETE`.
 - **Static website hosting**: serves fully static content with accurate HTTP status codes.
 - **File uploads**: clients can upload files to a configurable location on the server.
-- **CGI support**: executes scripts (e.g. PHP, Python) based on file extension, with the proper environment variables, working directory, and handling of chunked requests (un-chunked before being passed to the CGI) and of responses without `Content-Length` (EOF marks the end of the output).
+- **CGI support**: executes scripts in php, with the proper environment variables and working directory
+- **Chunked request**: handling of chunked requests (un-chunked before being passed to the request handler).
 - **Default and custom error pages**: built-in error pages are provided when none are configured.
 - **Robustness**: client disconnections are handled properly, requests never hang indefinitely, and the server is designed to withstand stress tests.
 
@@ -29,8 +30,8 @@ The configuration file lets you define, per server and per route:
 - the root directory from which files are served (e.g. `/kapouet` rooted to `/tmp/www`);
 - enabling or disabling directory listing;
 - the default file served when the requested resource is a directory;
-- whether uploads are allowed and where they are stored;
-- CGI execution based on file extension.
+- whether or not uploads are allowed;
+- CGI executable location.
 
 ## Instructions
 
@@ -54,7 +55,9 @@ make fclean
 
 ## Resources
 
-[HTTP 1.1 RFC](https://datatracker.ietf.org/doc/html/rfc9112)
+[HTTP 1.1 RFC](https://datatracker.ietf.org/doc/html/rfc9110)
+
+[Mozilla HTTP guides](https://developer.mozilla.org/en-US/docs/Web/HTTP)
 
 [TCP programming](https://bousk.developpez.com/cours/reseau-c++/TCP/01-premiers-pas/)
 
