@@ -25,7 +25,7 @@ pre{margin:.5rem 0 0;padding:.6rem;background:var(--bg);border:1px solid var(--l
 pre.cmd{user-select:all}
 .cmdrow{display:flex;gap:.75rem;align-items:center}.cmdrow pre{flex:1;margin:0}
 .send{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
-details{margin-top:.5rem}details summary{cursor:pointer;font-size:.85rem;color:var(--accent)}details pre{max-height:20rem}
+details{margin-top:.5rem}.lbl{margin-top:.5rem;font-size:.85rem;color:var(--accent)}details summary{cursor:pointer;font-size:.85rem;color:var(--accent)}details pre{max-height:20rem}
 small{color:var(--muted)}
 .code{font-weight:700;font-size:.95rem}.code small{font-weight:400}
 .code.c2{color:var(--ok)}.code.c3{color:var(--accent)}.code.c4{color:var(--warn)}.code.c5,.code.c0{color:var(--err)}
@@ -46,6 +46,7 @@ small{color:var(--muted)}
     <label for="cFile">Upload file (multipart/form-data)</label><input id="cFile" type="file">
     <p class="send"><button id="sendCustom">Send</button><span id="cSummary" class="code" role="status"></span></p>
     <details id="cReqBox" hidden><summary>Request sent</summary><pre id="cReq"></pre></details>
+    <div class="lbl" id="cRespLabel" hidden>Response</div>
     <pre id="cOut" hidden></pre>
     <details id="cRespBox" hidden><summary>Response body</summary><pre id="cResp"></pre></details>
   </section>
@@ -66,10 +67,11 @@ COMMANDS.forEach(cmd=>{
  $('#cmds').append(s)});
 
 const REASON={200:'OK',201:'Created',204:'No Content',301:'Moved Permanently',302:'Found',400:'Bad Request',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',411:'Length Required',413:'Payload Too Large',500:'Internal Server Error',501:'Not Implemented',502:'Bad Gateway',504:'Gateway Timeout'};
+const SHOW=20000;
 async function req(method,path,o={}){const t=performance.now();
  try{const r=await fetch(path,{method,cache:'no-store',redirect:'manual',...o});
   const buf=method==='HEAD'?new ArrayBuffer(0):await r.arrayBuffer();const h={};r.headers.forEach((v,k)=>h[k]=v);
-  return{status:r.status,reason:r.statusText,redir:r.type==='opaqueredirect',h,len:buf.byteLength,text:new TextDecoder().decode(buf),ms:Math.round(performance.now()-t),method,path}}
+  return{status:r.status,reason:r.statusText,redir:r.type==='opaqueredirect',h,len:buf.byteLength,text:new TextDecoder().decode(buf.slice(0,SHOW)),ms:Math.round(performance.now()-t),method,path}}
  catch(e){return{status:0,err:e.message,h:{},len:0,text:'',ms:Math.round(performance.now()-t),method,path}}}
 const enc=new TextEncoder();
 function sentText(m,path,o,f){
@@ -80,11 +82,11 @@ function sentText(m,path,o,f){
   body='file: filename="'+f.name+'" ('+(f.type||'application/octet-stream')+', '+f.size+' bytes)'}
  else if(typeof o.body==='string'){h.push('Content-Length: '+enc.encode(o.body).length);
   body=o.body}
- return h.join('\n')+'\n\n'+(body||'(no body)')+'\n\nThe browser adds User-Agent, Accept, etc. itself; the Network tab shows them.'}
+ return h.join('\n')+'\n\n'+body}
 const sendCustom=async()=>{const m=$('#cMethod').value.trim().toUpperCase(),o={headers:{}};
  $('#cHeaders').value.split('\n').forEach(l=>{const i=l.indexOf(':');if(i>0)o.headers[l.slice(0,i).trim()]=l.slice(i+1).trim()});
  const f=$('#cFile').files[0];if(f){const fm=new FormData();fm.append('file',f,f.name);o.body=fm}else if($('#cBody').value&&!['GET','HEAD'].includes(m))o.body=$('#cBody').value;
- const el=$('#cSummary'),out=$('#cOut'),box=$('#cRespBox');el.className='code';el.textContent='Sending…';out.hidden=true;box.hidden=true;box.open=false;
+ const el=$('#cSummary'),out=$('#cOut'),box=$('#cRespBox');el.className='code';el.textContent='Sending…';out.hidden=true;$('#cRespLabel').hidden=true;box.hidden=true;box.open=false;
  const rb=$('#cReqBox');$('#cReq').textContent=sentText(m,$('#cPath').value,o,f);rb.hidden=false;rb.open=false;
  const r=await req(m,$('#cPath').value,o);
  const note=t=>{const s=document.createElement('small');s.textContent=' '+t;el.append(s)};
@@ -92,8 +94,8 @@ const sendCustom=async()=>{const m=$('#cMethod').value.trim().toUpperCase(),o={h
  if(r.redir){el.className='code c3';el.textContent='3xx redirect';note('· hidden by the browser, see the Network tab');return}
  el.className='code c'+String(r.status)[0];el.textContent=r.status;
  note('· '+r.ms+' ms · '+r.len+' bytes');
- out.textContent='HTTP/1.1 '+r.status+' '+r.reason+'\n'+Object.entries(r.h).map(([k,v])=>k+': '+v).join('\n');out.hidden=false;
- $('#cResp').textContent=r.len?r.text:'(empty body)';box.hidden=false};
+ out.textContent='HTTP/1.1 '+r.status+' '+r.reason+'\n'+Object.entries(r.h).map(([k,v])=>k+': '+v).join('\n');out.hidden=false;$('#cRespLabel').hidden=false;
+ $('#cResp').textContent=(r.len?r.text:'(empty body)')+(r.len>SHOW?'\n[… truncated, '+r.len+' bytes in total]':'');box.hidden=false};
 $('#sendCustom').onclick=sendCustom;
 </script>
 </body>
