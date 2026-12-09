@@ -209,6 +209,19 @@ static bool	IsCgiBodyEmpty(const std::string &body)
 	return (data.empty());
 }
 
+static bool	FinishedReceiveHeader(const std::string &str)
+{
+	std::stringstream	ss(str);
+	std::string			curLine;
+
+	while (std::getline(ss, curLine))
+	{
+		if (curLine == "\r")
+			return (true);
+	}
+	return (false);
+}
+
 void	Server::updateClients(const std::vector<pollfd> &pfds)
 {
 	if (_clients.empty())
@@ -225,74 +238,97 @@ void	Server::updateClients(const std::vector<pollfd> &pfds)
 		}
 
 		Client	&client(clientIt->second);
-		if (true == client.getRequest().GetCreatedCgi())
+		try
 		{
-			std::map<pid_t, CGI>::iterator	cgi_it = getCGI(client.getRequest().GetCgiPid());
-			if (_cgis.end() != cgi_it)
+			if (true == client.getRequest().GetCreatedCgi())
 			{
-				CGI	&cgi(cgi_it->second);
-
-				if (false == cgi.getIsExecuting())
+				std::map<pid_t, CGI>::iterator	cgi_it = getCGI(client.getRequest().GetCgiPid());
+				if (_cgis.end() != cgi_it)
 				{
-					if (true == cgi.sendData(client.getRequest().GetRequestInBody()))
-						cgi.setIsExecuting(true);
-				}
-				if (true == cgi.getStateTimedOut())
-				{
-					client.getRequest().SendRequest(504);
-					client.getRequest().SetCreatedCgi(false);
-					_cgis.erase(cgi.getPid());
-				}
-				else if (true == cgi.getStateExited())
-				{
-					std::string	cgi_data = cgi.getPendingData();
+					CGI	&cgi(cgi_it->second);
 
-					if (true == IsCgiBodyEmpty(cgi_data))
-						client.getRequest().SendRequest(502);
-					else if (cgi.getExitStatus() != 0)
-						client.getRequest().SendRequest(500);
-					else
-						client.getRequest().SendRequest(200, cgi_data);
+					if (true == cgi.getFailure())
+						throw CloseConnection();
 
-					client.getRequest().SetCreatedCgi(false);
-					_cgis.erase(cgi.getPid());
-					// std::cout << *this << std::endl;
+					if (false == cgi.getIsExecuting())
+					{
+						if (true == cgi.sendData(client.getRequest().GetRequestInBody()))
+							cgi.setIsExecuting(true);
+					}
+					if (true == cgi.getStateTimedOut())
+					{
+						client.getRequest().SendRequest(504);
+						client.getRequest().SetCreatedCgi(false);
+						_cgis.erase(cgi.getPid());
+					}
+					else if (true == cgi.getStateExited())
+					{
+						std::string	cgi_data = cgi.getPendingData();
+
+						if (true == IsCgiBodyEmpty(cgi_data))
+							client.getRequest().SendRequest(502);
+						else if (cgi.getExitStatus() != 0)
+							client.getRequest().SendRequest(500);
+						else
+							client.getRequest().SendRequest(200, cgi_data);
+
+						client.getRequest().SetCreatedCgi(false);
+						_cgis.erase(cgi.getPid());
+						// std::cout << *this << std::endl;
+					}
 				}
 			}
-		}
-		if (pfds[index].revents & POLLERR)
-		{
-			socklen_t	err;
-			uint32_t	errsize = sizeof(err);
-
-			if (getsockopt(client.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
-				ERROR("failed to retrieve error for " << client);
-			else
-				std::cerr << __FILE__"(l:" << __LINE__ << "): " << "client returned an error: " << strerror(err) << std::endl;
-			client.setStatus(CLIENT_DISCONNECTED);
-		}
-		if (pfds[index].revents & (POLLHUP | POLLNVAL))
-		{
-			client.setStatus(CLIENT_DISCONNECTED);
-		}
-		if (pfds[index].revents & POLLIN)
-			Receive(client);
-		if (pfds[index].revents & POLLOUT && FinishedReceiveHeader(client.getData()))
-		{
-			Request	clientRequest(client, *this);
-			client.setRequest(clientRequest);
-
-			client.clearData();
-			client.getRequest().exec();
-			client.resetStartTime();
-		}
-		if (time(NULL) > client.getStartTime() + client.getTimeout())
-		{
-			if (false == client.getData().empty())
+			if (pfds[index].revents & POLLERR)
 			{
-				Request	req(client, *this);
-				req.SetCloseConnection(true);
-				req.SendRequest(408);
+				socklen_t	err;
+				uint32_t	errsize = sizeof(err);
+
+				if (getsockopt(client.getSocket(), SOL_SOCKET, SO_ERROR, &err, &errsize) < 0)
+					ERROR("failed to retrieve error for " << client);
+				else
+					std::cerr << __FILE__"(l:" << __LINE__ << "): " << "client returned an error: " << strerror(err) << std::endl;
+				client.setStatus(CLIENT_DISCONNECTED);
+			}
+			if (pfds[index].revents & (POLLHUP | POLLNVAL))
+			{
+				client.setStatus(CLIENT_DISCONNECTED);
+			}
+			if (pfds[index].revents & POLLIN)
+				Receive(client);
+			if (pfds[index].revents & POLLOUT && FinishedReceiveHeader(client.getData()))
+			{
+				Request	clientRequest(client, *this);
+				client.setRequest(clientRequest);
+
+				client.clearData();
+				client.getRequest().exec();
+				client.resetStartTime();
+			}
+			if (time(NULL) > client.getStartTime() + client.getTimeout())
+			{
+				if (false == client.getData().empty())
+				{
+					Request	req(client, *this);
+					req.SetCloseConnection(true);
+					req.SendRequest(408);
+				}
+				client.setStatus(CLIENT_DISCONNECTED);
+			}
+		}
+		catch (CloseConnection)
+		{
+			if (true == client.getRequest().GetCreatedCgi())
+			{
+				std::map<pid_t, CGI>::iterator	cgi_it = getCGI(client.getRequest().GetCgiPid());
+				if (_cgis.end() != cgi_it)
+				{
+					if (INVALID_PID == kill(cgi_it->second.getPid(), SIGTERM))
+						ERROR("Failed to kill" << *this);
+					close(cgi_it->second.getInputfd());
+					close(cgi_it->second.getOutputfd());
+					_cgis.erase(cgi_it->second.getPid());
+				}
+				client.getRequest().SetCreatedCgi(false);
 			}
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
@@ -331,19 +367,6 @@ pid_t	Server::addCGI(time_t timeout, std::vector<char *> &cgiArgs, std::vector<c
 	return (cgi.getPid());
 }
 
-bool	Server::FinishedReceiveHeader(const std::string &str)
-{
-	std::stringstream	ss(str);
-	std::string			curLine;
-
-	while (std::getline(ss, curLine))
-	{
-		if (curLine == "\r")
-			return (true);
-	}
-	return (false);
-}
-
 void	Server::Receive(Client &client)
 {
 	std::string	data(BUFFER_SIZE, '\0');
@@ -352,25 +375,21 @@ void	Server::Receive(Client &client)
 	if (INVALID_SOCKET == _lastReceivedBytes)
 	{
 		ERROR("failed to receive data from " << client);
-		client.setStatus(CLIENT_DISCONNECTED);
-	}
-	if (0 == _lastReceivedBytes && false == FinishedReceiveHeader(client.getData()))
-	{
-		client.setStatus(CLIENT_DISCONNECTED);
+		throw CloseConnection();
 	}
 	data.resize(_lastReceivedBytes);
 	client.addData(data);
 	return ;
 }
 
-bool	Server::Send(const Client &client, const std::string &data) const
+void	Server::Send(const Client &client, const std::string &data) const
 {
 	size_t	total = 0;
 
 	if (INVALID_SOCKET == client.getSocket())
 		throw Exception("cannot send data to client: invalid socket");
 	if (data.empty())
-		return (true);
+		return ;
 	while ((size_t)total < data.length())
 	{
 		std::string	data_to_send = data.substr(total);
@@ -379,13 +398,13 @@ bool	Server::Send(const Client &client, const std::string &data) const
 		if (INVALID_SOCKET == sent)
 		{
 			ERROR("failed to send data to client");
-			return (false);
+			throw CloseConnection();
 		}
 		if (0 == sent)
 			break;
 		total += sent;
 	}
-	return (true);
+	return ;
 }
 
 uint32_t	Server::getAddress() const

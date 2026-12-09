@@ -22,4 +22,6 @@ class __Exception : public std::exception
 		const char*	what() const throw();
 };
 
+class CloseConnection : public std::exception {};
+
 #endif

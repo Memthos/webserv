@@ -20,6 +20,7 @@ CGI::CGI()
 	_server = NULL;
 	_startTime = time(NULL);
 	_timeout = 15;
+	_failure = false;
 	return ;
 }
 
@@ -37,6 +38,7 @@ CGI::CGI(Server &serv, time_t timeout, std::vector<char *> &args, std::vector<ch
 	_server = &serv;
 	_startTime = time(NULL);
 	_timeout = timeout;
+	_failure = false;
 	if (_timeout < 0)
 		_timeout = 15;
 	exec();
@@ -59,6 +61,7 @@ CGI::CGI(const CGI &other)
 	_envp = other._envp;
 	_startTime = other.getStartTime();
 	_timeout = other._timeout;
+	_failure = other._failure;
 	exec();
 	return ;
 }
@@ -81,6 +84,7 @@ CGI	&CGI::operator=(const CGI &other)
 		_envp = other._envp;
 		_startTime = other._startTime;
 		_timeout = other._timeout;
+		_failure = other._failure;
 	}
 	return (*this);
 }
@@ -96,6 +100,9 @@ void	CGI::update()
 
 	if (true == receiveData(tmp))
 		_pendingData.append(tmp);
+
+	if (true == _failure)
+		return ;
 
 	checkProcess();
 	if (!_exited && time(NULL) > getStartTime() + getTimeout())
@@ -149,7 +156,10 @@ bool	CGI::sendData(const std::string &data)
 
 		ssize_t sent = write(_inputfd, data_to_send.c_str(), data_to_send.length());
 		if (-1 == sent)
-			throw Exception("failed send data to CGI");
+		{
+			std::cerr << "failed send data to CGI" << std::endl;
+			throw CloseConnection();
+		}
 		if (0 == sent)
 			break;
 		total += sent;
@@ -168,7 +178,11 @@ bool	CGI::receiveData(std::string &data)
 	{
 		int nread = read(_outputfd, (void *)buffer.c_str(), BUFFER_SIZE);
 		if (-1 == nread)
-			throw Exception("failed to receive data from CGI");
+		{
+			std::cerr << "Error: failed to receive data from CGI" << std::endl;
+			_failure = true;
+			return (false);
+		}
 		if (0 == nread)
 			break;
 		data.append(buffer.substr(0, nread));
