@@ -22,8 +22,8 @@ class Server : public IDevice
 		ssize_t					_lastReceivedBytes;
 
 		void	AcceptClient();
-		void	updateCGIs(const std::vector<pollfd> &pfds);
-		void	updateClients(const std::vector<pollfd> &pfds);
+		void	updateCGIs(const std::vector<pollfd>::iterator &pfds);
+		void	updateClients(const std::vector<pollfd>::iterator &pfds);
 		bool	FinishedReceiveHeader(const std::string &str);
 
 	public:
@@ -32,7 +32,7 @@ class Server : public IDevice
 		~Server();
 
 		void	Start();
-		void	update();
+		void	update(const std::vector<pollfd>::iterator &pfds);
 		void	killCGIs();
 		void	closefds();
 		void	clear();

@@ -127,34 +127,20 @@ void	Server::Stop()
 	return ;
 }
 
-void	Server::update()
+void	Server::update(const std::vector<pollfd>::iterator &pfds)
 {
 	if (Manager::stopRequested)
 		return ;
-
-	std::vector<pollfd>	pfds;
-	pfds.push_back((pollfd){_socket, POLLIN, 0});
-	for (std::map<pid_t, CGI>::iterator it = _cgis.begin(); it != _cgis.end(); ++it)
-	{
-		pfds.push_back((pollfd){it->second.getInputfd(), POLLOUT, 0});
-		pfds.push_back((pollfd){it->second.getOutputfd(), POLLIN, 0});
-	}
-	for (std::map<int, Client>::iterator it = _clients.begin(); it != _clients.end(); ++it)
-		pfds.push_back((pollfd){it->second.getSocket(), POLLIN | POLLOUT, 0});
-
-	int	polled = poll(pfds.data(), pfds.size(), 0);
-	if (polled < 0)
-		throw Exception("failed to poll clients");
-	if (0 == polled)
-		return ;
-	if (pfds[0].revents & POLLIN)
+	if (pfds->revents & POLLIN){
 		AcceptClient();
+		return ;
+	}
 	updateCGIs(pfds);
 	updateClients(pfds);
 	return ;
 }
 
-void	Server::updateCGIs(const std::vector<pollfd> &pfds)
+void	Server::updateCGIs(const std::vector<pollfd>::iterator &pfds)
 {
 	if (_cgis.empty())
 		return ;
@@ -172,9 +158,9 @@ void	Server::updateCGIs(const std::vector<pollfd> &pfds)
 			++cgi_it;
 			continue;
 		}
-		if (pfds[index * 2 + 1].revents & POLLOUT)
+		if ((pfds + index * 2 + 1)->revents & POLLOUT)
 			cgi.setInputAvailability(true);
-		if (pfds[index * 2 + 2].revents & POLLIN)
+		if ((pfds + index * 2 + 2)->revents & POLLIN)
 			cgi.setOutputAvailability(true);
 		cgi.update();
 		++index;
@@ -209,15 +195,15 @@ static bool	IsCgiBodyEmpty(const std::string &body)
 	return (data.empty());
 }
 
-void	Server::updateClients(const std::vector<pollfd> &pfds)
+void	Server::updateClients(const std::vector<pollfd>::iterator &pfds)
 {
 	if (_clients.empty())
 		return ;
 
 	size_t	index = _cgis.size() * 2 + 1;
-	while (pfds.begin() + index < pfds.end())
+	while (pfds + index < pfds + _cgis.size() * 2 + _clients.size() + 1)
 	{
-		const std::map<int, Client>::iterator	clientIt = _clients.find((pfds.begin() + index)->fd);
+		const std::map<int, Client>::iterator	clientIt = _clients.find((pfds + index)->fd);
 		if (clientIt == _clients.end())
 		{
 			++index;
@@ -260,7 +246,7 @@ void	Server::updateClients(const std::vector<pollfd> &pfds)
 				}
 			}
 		}
-		if (pfds[index].revents & POLLERR)
+		if ((pfds + index)->revents & POLLERR)
 		{
 			socklen_t	err;
 			uint32_t	errsize = sizeof(err);
@@ -271,13 +257,13 @@ void	Server::updateClients(const std::vector<pollfd> &pfds)
 				std::cerr << __FILE__"(l:" << __LINE__ << "): " << "client returned an error: " << strerror(err) << std::endl;
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (pfds[index].revents & (POLLHUP | POLLNVAL))
+		if ((pfds + index)->revents & (POLLHUP | POLLNVAL))
 		{
 			client.setStatus(CLIENT_DISCONNECTED);
 		}
-		if (pfds[index].revents & POLLIN)
+		if ((pfds + index)->revents & POLLIN)
 			Receive(client);
-		if (pfds[index].revents & POLLOUT && FinishedReceiveHeader(client.getData()))
+		if ((pfds + index)->revents & POLLOUT && FinishedReceiveHeader(client.getData()))
 		{
 			Request	clientRequest(client, *this);
 			client.setRequest(clientRequest);
