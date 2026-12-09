@@ -127,7 +127,7 @@ void	Server::Stop()
 	return ;
 }
 
-void	Server::update(const std::vector<pollfd>::iterator &pfds)
+void	Server::update(const std::vector<pollfd>::iterator &pfds, size_t cgi_count)
 {
 	if (Manager::stopRequested)
 		return ;
@@ -136,7 +136,7 @@ void	Server::update(const std::vector<pollfd>::iterator &pfds)
 		return ;
 	}
 	updateCGIs(pfds);
-	updateClients(pfds);
+	updateClients(pfds, cgi_count);
 	return ;
 }
 
@@ -208,13 +208,13 @@ static bool	FinishedReceiveHeader(const std::string &str)
 	return (false);
 }
 
-void	Server::updateClients(const std::vector<pollfd>::iterator &pfds)
+void	Server::updateClients(const std::vector<pollfd>::iterator &pfds, size_t cgi_count)
 {
 	if (_clients.empty())
 		return ;
 
-	size_t	index = _cgis.size() * 2 + 1;
-	while (pfds + index < pfds + _cgis.size() * 2 + _clients.size() + 1)
+	size_t	index = cgi_count * 2 + 1;
+	while (pfds + index < pfds + cgi_count * 2 + _clients.size() + 1)
 	{
 		const std::map<int, Client>::iterator	clientIt = _clients.find((pfds + index)->fd);
 		if (clientIt == _clients.end())

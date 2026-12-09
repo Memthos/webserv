@@ -23,7 +23,7 @@ class Server : public IDevice
 
 		void	AcceptClient();
 		void	updateCGIs(const std::vector<pollfd>::iterator &pfds);
-		void	updateClients(const std::vector<pollfd>::iterator &pfds);
+		void	updateClients(const std::vector<pollfd>::iterator &pfds, size_t cgi_count);
 
 	public:
 		Server(t_config &config);
@@ -31,7 +31,7 @@ class Server : public IDevice
 		~Server();
 
 		void	Start();
-		void	update(const std::vector<pollfd>::iterator &pfds);
+		void	update(const std::vector<pollfd>::iterator &pfds, size_t cgi_count);
 		void	killCGIs();
 		void	closefds();
 		void	clear();

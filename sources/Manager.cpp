@@ -47,7 +47,7 @@ void	Manager::runServers()
 			size_t	CGI_count = _servers[index].getCGIs().size();
 			try
 			{
-				_servers[index].update(pfds.begin() + delta);
+				_servers[index].update(pfds.begin() + delta, CGI_count);
 			}
 			catch (const std::exception &e)
 			{
