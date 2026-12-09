@@ -20,6 +20,7 @@ class	CGI
 		bool		_exited;
 		bool		_timed_out;
 		bool		_isExecuting;
+		bool		_failure;
 		time_t		_timeout;
 		time_t		_startTime;
 		std::vector<char *>	_args;
@@ -49,6 +50,8 @@ class	CGI
 		void			setStateTimedOut(bool state);
 		bool			getIsExecuting() const;
 		void			setIsExecuting(bool state);
+		bool			getFailure() const;
+		void			setFailure(bool state);
 		const Server	&getServer() const;
 		time_t			getStartTime() const;
 		time_t			getTimeout() const;

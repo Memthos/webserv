@@ -24,7 +24,6 @@ class Server : public IDevice
 		void	AcceptClient();
 		void	updateCGIs(const std::vector<pollfd>::iterator &pfds);
 		void	updateClients(const std::vector<pollfd>::iterator &pfds);
-		bool	FinishedReceiveHeader(const std::string &str);
 
 	public:
 		Server(t_config &config);
@@ -37,7 +36,7 @@ class Server : public IDevice
 		void	closefds();
 		void	clear();
 		void	Stop();
-		bool	Send(const Client &client, const std::string &data) const;
+		void	Send(const Client &client, const std::string &data) const;
 		void	Receive(Client &client);
 		pid_t	addCGI(time_t timeout, std::vector<char *> &cgiArgs, std::vector<char *> &cgiEnvp);
 
