@@ -180,7 +180,7 @@ bool	CGI::receiveData(std::string &data)
 		if (-1 == nread)
 		{
 			std::cerr << "Error: failed to receive data from CGI" << std::endl;
-			_failure = true;
+			setFailure(true);
 			return (false);
 		}
 		if (0 == nread)
@@ -351,6 +351,16 @@ bool	CGI::getIsExecuting() const
 void	CGI::setIsExecuting(bool state)
 {
 	_isExecuting = state;
+}
+
+bool	CGI::getFailure() const
+{
+	return (_failure);
+}
+
+void	CGI::setFailure(bool state)
+{
+	_failure = state;
 }
 
 const std::string	&CGI::getPendingData() const
